@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engineering Lab · Ajay Mekala</title>
+<meta name="description" content="Replay a payment failure, isolate a slow network hop or check a revenue calculation in these interactive engineering projects by Ajay Mekala.">
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#15273f;--muted:#485d71;--accent:#114ec8;--line:#ced9e6}
+*{box-sizing:border-box}
+body{font:17px/1.5 system-ui,sans-serif;margin:0;background:#f5f8fc;color:var(--ink)}
+main,nav,body>footer{width:min(100% - 40px,1030px);margin:auto}
+nav,footer{display:flex;gap:1rem;justify-content:space-between;align-items:center;flex-wrap:wrap}
+nav,body>footer{padding:18px 0;font-size:.9rem}
+nav{border-bottom:1px solid var(--line)}
+nav strong{display:flex;align-items:center;gap:.7rem}
+svg{color:var(--accent)}
+a{color:var(--accent);font-weight:600;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
+a:hover{color:#123777}a:focus-visible{outline:3px solid #bf4812;outline-offset:4px}
+h1,h2{letter-spacing:-.045em;line-height:1.06;margin:0}
+h1{font-size:clamp(2.6rem,7vw,5.2rem);margin-top:clamp(36px,6vw,74px)}
+h2{font-size:clamp(1.75rem,4vw,2.3rem);overflow-wrap:anywhere}
+p,small{color:var(--muted);margin:16px 0}
+main>p{font-size:1.15rem;max-width:60ch;margin-bottom:38px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:18px}
+article{display:flex;flex-direction:column;border:1px solid var(--line);background:white;border-radius:18px;padding:clamp(20px,3vw,32px);overflow-wrap:anywhere}
+.area{font:600 .75rem/1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;margin:0 0 1.2rem;color:var(--accent)}
+small{display:block;margin-top:auto;font-size:.9rem}
+article footer{border-top:1px solid var(--line);padding-top:10px}
+article a:first-child{background:#eaf0ff;border-radius:9px;padding:0 16px;text-decoration:none}
+body>footer{margin-top:28px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><strong><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 9h20l8 9-8 9H4m0-9h18M12 3 4 9l8 6"/></svg>Ajay Mekala</strong><a href="https://mekala27-45.github.io/">Portfolio ↗</a></nav>
+<main>
+<h1>Engineering Lab</h1>
+<p>Where did the extra payment come from? Which part of a request slowed down? Pick an experiment and follow the evidence.</p>
+<section aria-label="Interactive projects">{{cards}}</section>
+</main>
+<footer><a href="https://github.com/mekala27-45/engineering-lab/commit/{{revision}}">Source revision</a><a href="https://github.com/mekala27-45/engineering-lab/actions">Build history</a></footer>
+</body>
+</html>

@@ -1,0 +1,115 @@
+name: Cloud build and Pages
+on:
+  push:
+    branches: [main, 'candidate/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 7 * * *'
+      timezone: America/New_York
+
+permissions:
+  contents: read
+concurrency:
+  group: cloud-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Validate project submissions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+      - name: Exercise success, failure and invalid input paths
+        run: python -m unittest -v test_pipeline
+      - name: Validate the static site using a clean checkout
+        run: python pipeline.py build --commit "$GITHUB_SHA"
+      - name: Run project tests
+        run: python pipeline.py verify
+
+  replay:
+    name: Reproduce the StreamRecovery baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: mekala27-45/stream-recovery
+          ref: d146d35f66ae3ffb91293a5e3d56bd3398c270c9
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+      - name: Run the crash recovery matrix and the browser logic tests
+        run: |
+          python -m stream_recovery examples/deliveries.json --check docs/report.json
+          node --test web-tests/*.test.mjs
+
+  package:
+    name: Prepare the verified site
+    needs: [verify, replay]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Rebuild from source in a separate job
+        run: python3 pipeline.py build --commit "$GITHUB_SHA"
+      - id: check
+        name: Skip an unchanged scheduled deployment
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] && python3 check_live.py; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        if: steps.check.outputs.publish == 'true'
+        with:
+          path: _site
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: package
+    if: github.ref == 'refs/heads/main' && needs.package.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Deploy the Pages artifact
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        id: pages
+
+  live:
+    name: Verify the published bytes
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 pipeline.py build --commit "$GITHUB_SHA"
+      - run: python3 check_live.py --retry
