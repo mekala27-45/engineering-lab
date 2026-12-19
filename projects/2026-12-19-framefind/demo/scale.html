@@ -18,9 +18,11 @@
 <label>Test report<select id="example"></select></label>
 <label>Image weight<select id="weight"><option value="0">Text only</option><option selected value="0.4">40%</option><option value="0.8">80%</option><option value="1">Image only</option></select></label>
 <label>Text shortlist<select id="depth"><option>5</option><option selected>20</option><option>100</option></select></label>
+<label>Worker 2<select id="fault"><option value="0">Normal</option><option value="1">Stop once</option><option value="2">Stop twice</option></select></label>
 <button type="submit" disabled>Run search</button>
 </form>
 <p id="status" role="status">Training the encoder and preparing the archive…</p>
+<details><summary>Test a worker failure</summary><p>Choose <b>Stop once</b> to terminate worker 2 after sending a search. FrameFind restores only that partition and replays the query once. Choose <b>Stop twice</b> to lose the replacement too. The incomplete ranking stays hidden.</p></details>
 <section id="output" hidden>
 <div id="query"><canvas id="image" width="64" height="48" role="img" aria-label="Synthetic report screenshot"></canvas>
 <div><small id="attachment"></small><h2 id="report"></h2><p id="target"></p></div></div>

@@ -11,7 +11,7 @@ import subprocess
 # The test explicitly releases the HTTP barrier on completion or failure.
 PAGE = """<!doctype html><meta charset="utf-8">
 <output id="verdict">waiting</output>
-<iframe width="WIDTH" height="1400" src="scale.html"></iframe>
+<iframe width="WIDTH" height="1400" src="ENTRY"></iframe>
 <script>
 const frame = document.querySelector('iframe')
 const wait = () => new Promise(resolve => setTimeout(resolve, 40))
@@ -31,6 +31,18 @@ frame.onload = async () => {
     await idle()
     check(get('retain').textContent === '3 / 5', 'default shortlist')
     check(doc.querySelectorAll('.missed').length === 2, 'miss markers')
+    const rows = () => get('ranking').textContent
+    const expected = rows()
+    get('fault').value = '1'
+    doc.querySelector('button').click()
+    await idle()
+    check(get('status').textContent.includes('Rebuilt worker 2 from 7,500'), 'no recovery')
+    check(rows() === expected, 'changed ranking after recovery')
+    get('fault').value = '2'
+    doc.querySelector('button').click()
+    for (let i = 0; i < 250 && get('count').disabled; i++) await wait()
+    check(get('output').hidden && get('status').textContent.includes('budget exhausted'), 'partial ranking')
+    get('fault').value = '0'
     get('depth').value = '5'
     get('weight').value = '0'
     get('weight').dispatchEvent(new Event('change', {bubbles:true}))
@@ -71,8 +83,11 @@ class Handler(SimpleHTTPRequestHandler):
 with TemporaryDirectory() as tmp:
     root = Path(tmp) / "site"
     shutil.copytree("demo", root)
-    for width in (1180, 360):
-        (root / "check.html").write_text(PAGE.replace("WIDTH", str(width)))
+    shutil.copy("FrameFind-Scale.html", root)
+    for entry, width in (("scale.html", 1180), ("scale.html", 360),
+                         ("FrameFind-Scale.html", 1180), ("FrameFind-Scale.html", 360)):
+        html = PAGE.replace("WIDTH", str(width)).replace("ENTRY", entry)
+        (root / "check.html").write_text(html)
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=root)) as server:
             server.done = Event()
             Thread(target=server.serve_forever, daemon=True).start()
@@ -80,12 +95,12 @@ with TemporaryDirectory() as tmp:
                 url = f"http://127.0.0.1:{server.server_port}/check.html"
                 response = subprocess.run(
                     ["google-chrome", "--headless", "--disable-background-networking",
-                     f"--user-data-dir={tmp}/profile{width}", "--dump-dom", url],
+                     f"--user-data-dir={tmp}/profile{entry}{width}", "--dump-dom", url],
                     capture_output=True, text=True, timeout=50,
                 )
                 if response.returncode or '<output id="verdict">passed</output>' not in response.stdout:
                     raise RuntimeError(response.stdout[:350] + response.stderr[-350:])
-                print(f"FrameFind scale controls passed at {width}px")
+                print(f"FrameFind {entry} recovery controls passed at {width}px")
             finally:
                 server.done.set()
                 server.shutdown()

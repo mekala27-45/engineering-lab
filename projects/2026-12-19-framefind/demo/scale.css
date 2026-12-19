@@ -12,7 +12,7 @@ h1{font-size:clamp(34px,5vw,57px);line-height:1.08;letter-spacing:-.048em}
 h2{font-size:20px;line-height:1.25;letter-spacing:-.02em}
 p,footer,header span{color:#486166}
 form,.stats,.split,#query{display:grid;gap:14px;align-items:stretch}
-form{grid-template-columns:1fr 1.2fr 1fr 1fr auto;align-items:end;margin:26px 0 12px}
+form{grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;align-items:end;margin:26px 0 12px}
 label{font-size:14px;font-weight:650;min-width:0}
 select,button{display:block;font:inherit;min-height:45px;width:100%;border:1px solid #8ea59f;background:white;color:var(--ink);border-radius:8px;padding:8px;margin-top:5px}
 button{background:var(--green);color:white;font-weight:650;padding:8px 20px;border:0;cursor:pointer}
@@ -38,5 +38,6 @@ th,td,#hits div{padding:9px 0;border-top:1px solid var(--mist)}
 .missed{color:#99400b;text-decoration:underline 2px;text-underline-offset:3px}
 #hits b{color:var(--green);margin-right:12px}
 footer{margin-top:26px;font-size:14px;max-width:85ch}
-@media(max-width:800px){form,.split{grid-template-columns:1fr 1fr}button{grid-column:1/-1}.split{grid-template-columns:1fr}.stats>div{padding:12px}.stats strong{font-size:23px}}
+details{margin:0 0 16px;color:var(--green);font-size:14px}summary{cursor:pointer;font-weight:650}details p{margin:6px 0}
+@media(max-width:940px){form,.split{grid-template-columns:1fr 1fr}button{grid-column:1/-1}.split{grid-template-columns:1fr}.stats>div{padding:12px}.stats strong{font-size:23px}}
 @media(max-width:590px){header span{display:none}main{padding-top:22px}.stats,#query{grid-template-columns:1fr}.stats>div{display:flex;justify-content:space-between;gap:10px;align-items:center}.stats strong{white-space:nowrap}.panel{padding:14px}table{font-size:13px}}

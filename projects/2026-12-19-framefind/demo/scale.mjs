@@ -6,13 +6,26 @@ const put = (id, text) => { el(id).textContent = text }
 const fmt = n => n.toLocaleString('en-US')
 const controls = el('controls')
 const wait = () => new Promise(resolve => setTimeout(resolve, 0))
-let snapshot, pool
+let snapshot, searchPool
 
-function factory(answer, fail) {
+let stopsLeft = 0
+
+function factory(answer, fail, shard) {
   const worker = new Worker(new URL('./worker.mjs', import.meta.url), {type: 'module'})
   worker.onmessage = event => answer(event.data)
-  worker.onerror = () => fail(new Error('worker error'))
-  return worker
+  worker.onerror = worker.onmessageerror = () => fail(new Error('worker error'))
+  return {
+    postMessage(message) {
+      worker.postMessage(message)
+      if (message.type === 'search' && shard === 1 && stopsLeft > 0) {
+        stopsLeft--
+        worker.terminate()
+        // Browser terminate() has no exit callback. Report the deliberate stop.
+        queueMicrotask(() => fail(new Error('simulated worker loss')))
+      }
+    },
+    terminate: () => worker.terminate()
+  }
 }
 
 function add(where, tag, value = '') {
@@ -74,7 +87,7 @@ async function runSearch() {
   for (const field of controls.elements) field.disabled = true
   try {
     if (snapshot?.rows.length !== size) {
-      pool?.close()
+      searchPool?.close()
       put('status', 'Training and indexing ' + fmt(size) + ' tickets…')
       await wait()
       snapshot = prepare(size)
@@ -86,17 +99,23 @@ async function runSearch() {
           await wait()
         }
       }
-      pool = openPool(factory)
-      await pool.load(vectors)
+      searchPool = openPool(factory)
+      await searchPool.load(vectors)
     }
     const q = snapshot.cases[el('example').selectedIndex]
-    const result = await pool.search(snapshot.features.query(q, weight), 5, depth)
+    stopsLeft = Number(el('fault').value)
+    const result = await searchPool.search(snapshot.features.query(q, weight), 5, depth)
     paint(q, result)
-    put('status', 'All four workers replied. ' + (q.image ? 'Image weight ' + (100 * weight) + '%.' : 'No screenshot. Using text only.'))
+    const recovery = result.recovery
+    const note = recovery
+      ? 'Rebuilt worker ' + (recovery.shard + 1) + ' from ' + fmt(recovery.reloaded) +
+        ' tickets. Replayed one partition and kept three replies. '
+      : 'All four workers replied. '
+    put('status', note + (q.image ? 'Image weight ' + (100 * weight) + '%.' : 'No screenshot. Using text only.'))
   } catch (error) {
-    pool?.close()
+    searchPool?.close()
     snapshot = null
-    put('status', 'No complete result. Run again to rebuild the index. ' + error.message)
+    put('status', 'No complete result. ' + error.message + '. Choose Normal and run again to rebuild.')
   } finally {
     for (const field of controls.elements) field.disabled = false
   }
@@ -108,5 +127,5 @@ controls.addEventListener('change', () => {
   put('status', 'Settings changed. Run search to compare.')
 })
 controls.addEventListener('submit', event => { event.preventDefault(); runSearch() })
-window.addEventListener('pagehide', () => { pool?.close(); snapshot = null })
+window.addEventListener('pagehide', () => { searchPool?.close(); snapshot = null })
 runSearch()

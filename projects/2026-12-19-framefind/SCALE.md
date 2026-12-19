@@ -8,13 +8,31 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 Open [the search comparison](http://127.0.0.1:8000/scale.html). Report 101 describes loading placeholders in Inventory. With 40% image weight, reranking 20 text matches retains three of the full scan's first five tickets. Select **Text only** and **Run search**. All five return. Underlined ticket numbers identify substitutions.
 
+## Lose one search worker
+
+For a standalone walkthrough, save the raw [FrameFind-Scale.html](FrameFind-Scale.html) file and open it in a current browser with JavaScript and Web Workers enabled. It includes the encoder, index, fixtures and worker code. The page blocks network requests. Regenerate it with `node bundle-scale.mjs`.
+
+1. Start with 30,000 tickets and keep the five ranked ticket IDs visible.
+2. Set **Worker 2** to **Stop once** and run search. The coordinator terminates that worker after dispatch. A replacement receives 7,500 ticket vectors, then the same read-only query. Compare the five IDs with the first run.
+3. Select **Stop twice** to terminate the replacement too. No partial ranking appears. Choose **Normal** and run again to load a fresh snapshot.
+
+The [coordinator](demo/pool.mjs) retains an independent copy of the vectors and clones each query before dispatch. A worker slot accepts replies only from its current instance. An old message or exit callback cannot overwrite a replacement. The request number rejects stale replies from an active worker.
+
+Recovery has one retry across the entire query. A reported failure can trigger it immediately. At half of the 20-second deadline a single silent worker can also trigger recovery. The original deadline stays in effect. Cancellation, initial loading errors and malformed replies stop the run. A late response from a retired worker is ignored.
+
+The [failure matrix](recovery.test.mjs) compares the same workload with recovery disabled and enabled. It terminates each Node worker in turn after dispatch, discards in-flight messages and waits for its exit. The browser control reports its own deliberate termination because Web Workers lack a Node-style exit event. Additional tests cover cancellation, stale messages, timeouts, bad acknowledgements and mutations of caller-owned inputs.
+
+Recovery costs one extra snapshot in coordinator memory. It only handles an isolated worker loss on the same machine. Losing the browser tab discards the entire in-memory archive. These replays are safe because search cannot mutate tickets.
+
+See [Node worker events](https://nodejs.org/api/worker_threads.html) and [the HTML worker standard](https://html.spec.whatwg.org/multipage/workers.html).
+
 ## Reproduce the comparison
 
 Use Node 22. No package installation, model download or API key is required.
 
 ```sh
 node scale-benchmark.mjs
-node --test scale.test.mjs
+node --test scale.test.mjs recovery.test.mjs
 ./verify.sh
 ```
 
@@ -35,7 +53,7 @@ The index scored 1,460,983 of 5,400,000 possible ticket pairs plus 383,176 block
 1. [Build features](demo/market.mjs) from 1,000 combinations of client, region and build. Each has five screens and six symptoms. Randomize ticket order, generate separate screenshot bytes and fit one binary TF-IDF vocabulary before distributing tickets. Worker-local IDF would make scores incomparable. Training uses 480 original synthetic training images. The image weight is frozen from the original validation experiment.
 2. [Partition](demo/pool.mjs) by ticket number across four workers. Each builds a binary tree over normalized text and 16 nonnegative image features. Split the widest coordinate near its midpoint. If one side gets under 10% of the rows, split at the median instead. Identical vectors share a leaf.
 3. [Search](demo/tree.mjs) the more promising child first. A block stores the maximum in each dimension. Multiplying by nonnegative query coordinates and summing gives an upper bound on each dot product. Clipping each channel at one and taking a nonnegative weighted sum preserve that bound. Skip only if the bound is strictly below the current kth score. A tie could still win by ID. Missing screenshots use text alone.
-4. Merge the four ordered lists. A ticket outside its shard's first five already has five tickets ahead of it globally. The same argument applies to the text shortlist before reranking. The shortcut still scans every text vector and reranks up to four local shortlists before selecting the global text finalists. A stale, missing or duplicate reply invalidates the search. Run again to rebuild the snapshot.
+4. Merge the four ordered lists. A ticket outside its shard's first five already has five tickets ahead of it globally. The same argument applies to the text shortlist before reranking. The shortcut still scans every text vector and reranks up to four local shortlists before selecting the global text finalists. Every partition must contribute exactly one valid reply before any ranking appears.
 
 ## Cost and limits
 

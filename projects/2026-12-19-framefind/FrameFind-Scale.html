@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FrameFind | Search at scale</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:">
+<style>:root{color-scheme:light;--ink:#0c2931;--green:#006753;--line:#cfddd9;--mist:#e2ebe8}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f8f6;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main{width:min(1080px,92%);margin:auto}
+header{display:flex;align-items:center;gap:22px;padding:22px 0;border-bottom:1px solid var(--line)}
+header strong{font-size:22px;letter-spacing:-1px}
+header a{margin-left:auto;color:var(--green)}
+main{padding:38px 0}
+.over,small{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase;color:var(--green)}
+h1,h2,p{margin:0 0 12px}
+h1{font-size:clamp(34px,5vw,57px);line-height:1.08;letter-spacing:-.048em}
+h2{font-size:20px;line-height:1.25;letter-spacing:-.02em}
+p,footer,header span{color:#486166}
+form,.stats,.split,#query{display:grid;gap:14px;align-items:stretch}
+form{grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;align-items:end;margin:26px 0 12px}
+label{font-size:14px;font-weight:650;min-width:0}
+select,button{display:block;font:inherit;min-height:45px;width:100%;border:1px solid #8ea59f;background:white;color:var(--ink);border-radius:8px;padding:8px;margin-top:5px}
+button{background:var(--green);color:white;font-weight:650;padding:8px 20px;border:0;cursor:pointer}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #a54b0e;outline-offset:3px}
+#status{font-size:14px;min-height:22px}
+#query{background:var(--ink);color:white;padding:22px;grid-template-columns:auto 1fr;align-items:center;border-radius:14px}
+#query p,#query small{color:#b2e7da;margin:0}
+#query h2{margin:5px 0}
+canvas{width:104px;image-rendering:pixelated;border-radius:5px}
+.stats{grid-template-columns:repeat(3,1fr);margin:14px 0}
+.stats>div,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+.stats strong{font:650 32px/1.35 system-ui;display:block;letter-spacing:-.04em}
+.split{grid-template-columns:1fr 1fr;margin-bottom:14px}
+.panel p{font-size:14px}
+.track{height:9px;background:var(--mist);border-radius:3px;overflow:hidden;margin:4px 0 14px}
+.track div,i{display:block;background:var(--green);height:100%}
+i{display:inline-block;width:11px;height:11px;border-radius:2px}
+i.muted{background:var(--mist);margin-left:14px}
+#bars,#hits,table{font-size:14px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td,#hits div{padding:9px 0;border-top:1px solid var(--mist)}
+.missed{color:#99400b;text-decoration:underline 2px;text-underline-offset:3px}
+#hits b{color:var(--green);margin-right:12px}
+footer{margin-top:26px;font-size:14px;max-width:85ch}
+details{margin:0 0 16px;color:var(--green);font-size:14px}summary{cursor:pointer;font-weight:650}details p{margin:6px 0}
+@media(max-width:940px){form,.split{grid-template-columns:1fr 1fr}button{grid-column:1/-1}.split{grid-template-columns:1fr}.stats>div{padding:12px}.stats strong{font-size:23px}}
+@media(max-width:590px){header span{display:none}main{padding-top:22px}.stats,#query{grid-template-columns:1fr}.stats>div{display:flex;justify-content:space-between;gap:10px;align-items:center}.stats strong{white-space:nowrap}.panel{padding:14px}table{font-size:13px}}
+</style>
+<script type="module">
+const workerURL = URL.createObjectURL(new Blob(["// All features and query weights are nonnegative. The componentwise maximum\n// of a subtree bounds every dot product in that subtree, even with rounding.\n// Both dot products are clipped at one in the scorer and in the bound.\nconst order = (a, b) => b.score - a.score || a.id - b.id\n\nfunction offer(best, item, limit) {\n  if (best.length === limit && order(item, best[limit - 1]) >= 0) return\n  let i = best.length\n  while (i && order(item, best[i - 1]) < 0) i--\n  best.splice(i, 0, item)\n  if (best.length > limit) best.pop()\n}\n\nfunction lexical(v, q) {\n  let total = 0\n  for (const i of q.active) total += v[i] * q.v[i]\n  return Math.min(1, total)\n}\n\nfunction blend(v, q, text) {\n  if (!q.weight) return text\n  let image = 0\n  for (let i = q.offset; i < v.length; i++) image += v[i] * q.v[i]\n  return (1 - q.weight) * text + q.weight * Math.min(1, image)\n}\n\nconst score = (v, q) => blend(v, q, lexical(v, q))\n\n// Split the widest coordinate at its midrange. A median fallback keeps\n// outliers from producing a tree with nearly linear depth.\nfunction build(rows, leaf = 24) {\n  if (!rows.length || !Number.isInteger(leaf) || leaf < 1) throw new RangeError('bad leaf or empty shard')\n  const dim = rows[0].v.length\n  const ids = new Set()\n  for (const {v, id} of rows) {\n    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || dim < 16 || v.length !== dim ||\n        v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001)) throw new TypeError('bad row')\n    ids.add(id)\n  }\n  function split(items) {\n    const hi = new Float64Array(dim), lo = new Float64Array(dim).fill(Infinity)\n    for (const {v} of items) {\n      for (let i = 0; i < dim; i++) {\n        if (v[i] > hi[i]) hi[i] = v[i]\n        if (v[i] < lo[i]) lo[i] = v[i]\n      }\n    }\n    const node = {hi, size: items.length}\n    if (items.length <= leaf) return {...node, items}\n    let axis = 0\n    for (let i = 1; i < dim; i++) {\n      if (hi[i] - lo[i] > hi[axis] - lo[axis]) axis = i\n    }\n    if (hi[axis] === lo[axis]) return {...node, items}\n    const cut = (hi[axis] + lo[axis]) / 2\n    let left = [], right = []\n    for (const row of items) (row.v[axis] < cut ? left : right).push(row)\n    if (Math.min(left.length, right.length) * 10 < items.length) {\n      const sorted = items.slice().sort((a, b) => a.v[axis] - b.v[axis] || a.id - b.id)\n      const mid = Math.floor(sorted.length / 2)\n      left = sorted.slice(0, mid)\n      right = sorted.slice(mid)\n    }\n    return {...node, left: split(left), right: split(right)}\n  }\n  return split(rows)\n}\n\nfunction valid(dim, q, k) {\n  if (!Number.isInteger(k) || k < 1 || k > 100 || q.offset !== dim - 16 ||\n      q.v.length !== dim || !Number.isFinite(q.weight) || q.weight < 0 || q.weight > 1 ||\n      q.v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001) ||\n      q.active.some(i => !Number.isInteger(i) || i < 0 || i >= q.offset)) {\n    throw new TypeError('invalid request')\n  }\n}\n\nfunction lookup(root, q, k) {\n  valid(root.hi.length, q, k)\n  const top = []\n  let visited = 0, skipped = 0, bounds = 0\n  function walk(node, upper) {\n    // Scores equal to the cutoff may win by ticket number.\n    if (top.length === k && upper < top[k - 1].score) {\n      skipped += node.size\n      return\n    }\n    if (node.items) {\n      visited += node.size\n      for (const {id, v} of node.items) offer(top, {id, score: score(v, q)}, k)\n      return\n    }\n    const a = score(node.left.hi, q), b = score(node.right.hi, q)\n    bounds += 2\n    if (a > b) { walk(node.left, a); walk(node.right, b) }\n    else { walk(node.right, b); walk(node.left, a) }\n  }\n  walk(root, Infinity)\n  return {top, visited, skipped, bounds}\n}\n\nfunction scan(rows, q, k) {\n  valid(rows[0].v.length, q, k)\n  const top = []\n  for (const {id, v} of rows) offer(top, {id, score: score(v, q)}, k)\n  return top\n}\n\nfunction shortlist(rows, q, depth) {\n  valid(rows[0].v.length, q, depth)\n  const list = []\n  for (const {id, v} of rows) {\n    const text = lexical(v, q)\n    offer(list, {id, score: text, v}, depth)\n  }\n  return list.map(({id, score: text, v}) => ({id, score: text, hybrid: blend(v, q, text)}))\n}\n\n// Local top k suffices because every shard uses the same total order.\n// Require every partition from this request before making a completeness claim.\nfunction combine(parts, request, sizes, k, depth) {\n  if (!sizes.length || parts.length !== sizes.length || depth < k) throw new Error('incomplete search')\n  const seen = new Set()\n  let visited = 0, skipped = 0, bounds = 0\n  for (const p of parts) {\n    if (p.request !== request || seen.has(p.shard) || !Number.isInteger(p.shard) ||\n        p.shard < 0 || p.shard >= sizes.length || p.visited + p.skipped !== sizes[p.shard] ||\n        p.top.length !== Math.min(k, sizes[p.shard]) || p.full.length !== p.top.length ||\n        p.lex.length !== Math.min(depth, sizes[p.shard])) throw new Error('inconsistent shard')\n    seen.add(p.shard)\n    visited += p.visited\n    skipped += p.skipped\n    bounds += p.bounds\n  }\n  const merge = field => parts.flatMap(p => p[field]).sort(order)\n  const full = merge('full').slice(0, k), top = merge('top').slice(0, k)\n  const limited = merge('lex').slice(0, depth).map(x => ({id: x.id, score: x.hybrid})).sort(order).slice(0, k)\n  const overlap = list => list.filter(x => full.some(y => x.id === y.id)).length\n  return {full, top, limited, visited, skipped, bounds, retained: overlap(limited),\n    exact: full.every((x, i) => x.id === top[i].id && x.score === top[i].score)}\n}\n\nfunction partition(shard, rows) {\n  const root = build(rows)\n  return ({request, q, k, depth}) => ({\n    shard, request, ...lookup(root, q, k), full: scan(rows, q, k), lex: shortlist(rows, q, depth)\n  })\n}\n\n\n\n// A shard owns one immutable sample. Initialization and search use the\n// same message format in Node worker_threads and browser workers.\nfunction serve(send) {\n  let search\n  return msg => {\n    if (msg.type === 'load') {\n      if (search) throw new Error('snapshot already loaded')\n      search = partition(msg.shard, msg.rows)\n      send({type: 'ready', shard: msg.shard, size: msg.rows.length})\n    } else if (msg.type === 'search' && search) {\n      send(search(msg))\n    } else throw new Error('unexpected message')\n  }\n}\n\n\n\nconst receive = serve(answer => self.postMessage(answer))\nself.onmessage = event => receive(event.data)\n"], {type: 'text/javascript'}))
+// The renderer produces the actual bytes consumed by both the model and the UI.
+const screens = ['Billing', 'Inventory', 'Orders', 'Shipping', 'Returns']
+const failures = [
+  'Side menu covers first column', 'Empty table after refresh',
+  'Dialog stuck over results', 'Footer hides last row',
+  'Loading bars never finish', 'Rows squeezed to the left'
+]
+function random(seed) {
+  let state = seed >>> 0
+  return () => ((state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296)
+}
+function render(kind, seed) {
+  if (!Number.isInteger(kind) || !failures[kind]) throw new RangeError('unknown symptom')
+  const rng = random(seed)
+  const int = n => Math.floor(rng() * n)
+  const ink = 20 + int(55), accent = 80 + int(70)
+  const p = new Uint8Array(64 * 48).fill(236 + int(20))
+  function rect(x,y,w,h,tone) {
+    for (let row=y; row<Math.min(48,y+h); row++) {
+      p.fill(tone, row*64+x, row*64+Math.min(64,x+w))
+    }
+  }
+  const left = 9 + int(5), top = 11 + int(4)
+  rect(0,0,left-2,48,ink)
+  rect(2,2,3,3,240)
+  for (let y=9; y<42; y+=6) rect(2,y,left-6,2,145+int(100))
+  rect(left,3,10+int(13),3,ink)
+  rect(49,2,12,5,accent)
+  rect(left,top-3,61-left,2,189)
+  if (kind !== 1) {
+    for (let y=top+1; y<46; y+=6) {
+      rect(left,y,3,3,accent)
+      const gap = kind === 5 ? 7 : 14
+      for (let i=0;i<3;i++) {
+        const width = 3 + int(gap-4)
+        rect(left+5+gap*i,y,width,2,kind === 4 ? 207+int(17) : ink+int(80))
+      }
+      rect(left,y+4,61-left,1,221)
+    }
+  }
+  if (kind === 0) {
+    rect(0,0,21+int(6),48,ink)
+    for (let y=4; y<43; y+=7) rect(3,y,9+int(8),2,224)
+  }
+  if (kind === 2) {
+    const x = 15+int(5), y = 10+int(7)
+    for (let i=0;i<p.length;i++) p[i] *= 0.58
+    rect(x,y,32,21,255)
+    rect(x+3,y+3,15,2,ink)
+    rect(x+3,y+8,26,1,accent)
+    rect(x+18,y+14,11,4,ink)
+  }
+  if (kind === 3) {
+    const y = 35+int(5)
+    rect(0,y,64,48-y,ink)
+    rect(5,y+3,22,2,220)
+    rect(50,y+2,10,5,240)
+  }
+  return p
+}
+
+const paraphrase = ['Navigation overlaps data','No entries on reload','Popup will not close',
+  'Bottom entry cut off','Placeholders stay forever','Cells bunched up']
+const vague = ['Layout problem','Cannot see items','View broken','List looks wrong']
+const variants = ['on a tablet','when switching tabs','in compact view','after changing filters',
+  'on mobile','in landscape','at full zoom','after signing in','in the preview','after sorting',
+  'when returning','at narrow widths']
+function reports(split) {
+  // Separate random streams and phrase sets. Every screen has every symptom.
+  const rounds = {archive:1, validation:6, test:6}[split]
+  if (!Number.isInteger(rounds)) throw new RangeError('unknown split')
+  const rng = random({archive:31,validation:427,test:863}[split])
+  const rows = []
+  for (let n=0; n<rounds; n++) {
+    for (const screen of screens) {
+      for (let k=0; k<failures.length; k++) {
+        const key = screen+' / '+failures[k]
+        let text = key, attachment = 'correct'
+        if (split !== 'archive') {
+          const issue = [failures[k],paraphrase[k],vague[Math.floor(rng()*4)]][n%3]
+          text = screen+' • '+issue+' '+variants[n+(split==='test'?6:0)]
+          const chance = rng()
+          attachment = chance<0.12 ? 'missing' : chance<0.27 ? 'stale' : 'correct'
+        }
+        const kind = attachment==='stale' ? (k+1+Math.floor(rng()*5))%6 : k
+        const image = attachment==='missing' ? null : render(kind,Math.floor(rng()*2**32))
+        rows.push({text,key,image,attachment,description:image ? failures[kind] : 'No attachment'})
+      }
+    }
+  }
+  // Break ties by a stable ticket order independent of the query.
+  for (let i=rows.length-1;i>0;i--) {
+    const j=Math.floor(rng()*(i+1))
+    ;[rows[i],rows[j]]=[rows[j],rows[i]]
+  }
+  return rows.map((r,i)=>({...r,id:101+i}))
+}
+
+
+
+function pool(image) {
+  if (!(image instanceof Uint8Array) || image.length!==3072) throw new TypeError('expected 64×48 grayscale')
+  const x = new Float64Array(192)
+  for (let i=0;i<image.length;i++) {
+    const cell=(i>>8)*16 + ((i%64)>>2)
+    x[cell]+=(1-image[i]/255)/16
+  }
+  return x
+}
+
+const hidden=16, classes=6
+function layer(inputs,outputs,rng) {
+  return Array.from({length:outputs},()=>Float64Array.from({length:inputs+1},
+    ()=> (rng()-0.5)*Math.sqrt(12/inputs)))
+}
+function forward(weights,x) {
+  return weights.map(row=>{
+    let v=row[x.length]
+    for (let i=0;i<x.length;i++) v+=x[i]*row[i]
+    return v
+  })
+}
+function update(weights,x,gradient,rate) {
+  for (let j=0;j<gradient.length;j++) {
+    const row=weights[j], step=rate*gradient[j]
+    for (let i=0;i<x.length;i++) row[i]-=step*x[i]
+    row[x.length]-=step
+  }
+}
+
+function train() {
+  const rng=random(1701), a=layer(192,hidden,rng), b=layer(hidden,classes,rng)
+  const data=Array.from({length:480},(_,i)=>({
+    label:i%classes, x:pool(render(i%classes,Math.floor(rng()*2**32)))
+  }))
+  const encode=x=>forward(a,x).map(v=>Math.max(0,v))
+  const losses=[]
+  for (let epoch=0;epoch<16;epoch++) {
+    let loss=0
+    for (let i=data.length-1;i>=0;i--) {
+      const j=Math.floor(rng()*(i+1))
+      ;[data[i],data[j]]=[data[j],data[i]]
+      const {x,label}=data[i], h=encode(x), logits=forward(b,h)
+      const max=Math.max(...logits), exp=logits.map(v=>Math.exp(v-max))
+      const total=exp.reduce((s,v)=>s+v,0)
+      loss-=Math.log(exp[label]/total)
+      const g=exp.map((v,k)=>v/total-Number(k===label))
+      const back=h.map((v,k)=>v>0 ? g.reduce((s,d,c)=>s+b[c][k]*d,0) : 0)
+      const rate=0.035/(1+epoch/10)
+      update(b,h,g,rate)
+      update(a,x,back,rate)
+    }
+    losses.push(loss/data.length)
+  }
+  return {encode,losses,data}
+}
+
+// Deterministic load generator. One distinct ticket per release, client, region,
+// screen and symptom. No label or attachment quality reaches the scorer.
+
+
+
+function context(i) {
+  const clients = ['desktop', 'tablet', 'mobile', 'kiosk', 'web']
+  const regions = ['west', 'east', 'north', 'south', 'central']
+  return [clients[i % 5], regions[Math.floor(i / 5) % 5], 'build' + (100 + Math.floor(i / 25))].join(' ')
+}
+
+const terms = text => [...new Set(text.toLowerCase().match(/[a-z0-9]+/g) || [])]
+
+function makeArchive(count) {
+  if (!Number.isInteger(count) || count < 30 || count > 30000 || count % 30) {
+    throw new RangeError('expected 1 to 1000 groups of 30 tickets')
+  }
+  const rows = [], rng = random(99187)
+  for (let i = 0; i < count / 30; i++) {
+    for (const screen of screens) {
+      for (const [kind, symptom] of failures.entries()) {
+        rows.push({text: context(i) + ' / ' + screen + ' / ' + symptom, kind,
+          seed: Math.floor(rng() * 2 ** 32)})
+      }
+    }
+  }
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    ;[rows[i], rows[j]] = [rows[j], rows[i]]
+  }
+  return rows.map((row, i) => ({...row, id: i + 1}))
+}
+
+function challenges(count) {
+  const rng = random(78121)
+  return reports('test').map(q => {
+    const ctx = context(Math.floor(rng() * count / 30))
+    return {...q, text: ctx + ' / ' + q.text, key: ctx + ' / ' + q.key}
+  })
+}
+
+// Fit once on the complete snapshot so scores from different shards agree.
+function fit(rows, encode) {
+  const counts = new Map()
+  for (const row of rows) {
+    for (const t of terms(row.text)) counts.set(t, (counts.get(t) || 0) + 1)
+  }
+  const words = new Map([...counts].map(([t, df], i) =>
+    [t, {i, value: 1 + Math.log((1 + rows.length) / (1 + df))}]))
+  function vector(text, image) {
+    const v = new Float64Array(words.size + 16)
+    const active = []
+    for (const t of terms(text)) {
+      const word = words.get(t)
+      if (word) { v[word.i] = word.value; active.push(word.i) }
+    }
+    const norm = Math.sqrt(active.reduce((s, i) => s + v[i] ** 2, 0))
+    for (const i of active) v[i] /= norm
+    if (image) {
+      const h = encode(pool(image))
+      const length = Math.sqrt(h.reduce((s, x) => s + x * x, 0)) || 1
+      h.forEach((x, i) => { v[words.size + i] = x / length })
+    }
+    return {v, active}
+  }
+  return {
+    ticket: ({id, text, kind, seed}) => ({id, v: vector(text, render(kind, seed)).v}),
+    query({text, image}, weight) {
+      if (typeof text !== 'string' || text.length > 250 || !Number.isFinite(weight)
+          || weight < 0 || weight > 1) throw new TypeError('invalid query or weight')
+      const {v, active} = vector(text, image)
+      if (!image && !active.length) throw new RangeError('no indexed evidence')
+      return {v, active, offset: words.size, weight: image ? weight : 0}
+    }
+  }
+}
+
+function prepare(count) {
+  const rows = makeArchive(count)
+  const model = train()
+  const features = fit(rows, model.encode)
+  return {rows, features, cases: challenges(count)}
+}
+
+// All features and query weights are nonnegative. The componentwise maximum
+// of a subtree bounds every dot product in that subtree, even with rounding.
+// Both dot products are clipped at one in the scorer and in the bound.
+const order = (a, b) => b.score - a.score || a.id - b.id
+
+function offer(best, item, limit) {
+  if (best.length === limit && order(item, best[limit - 1]) >= 0) return
+  let i = best.length
+  while (i && order(item, best[i - 1]) < 0) i--
+  best.splice(i, 0, item)
+  if (best.length > limit) best.pop()
+}
+
+function lexical(v, q) {
+  let total = 0
+  for (const i of q.active) total += v[i] * q.v[i]
+  return Math.min(1, total)
+}
+
+function blend(v, q, text) {
+  if (!q.weight) return text
+  let image = 0
+  for (let i = q.offset; i < v.length; i++) image += v[i] * q.v[i]
+  return (1 - q.weight) * text + q.weight * Math.min(1, image)
+}
+
+const score = (v, q) => blend(v, q, lexical(v, q))
+
+// Split the widest coordinate at its midrange. A median fallback keeps
+// outliers from producing a tree with nearly linear depth.
+function build(rows, leaf = 24) {
+  if (!rows.length || !Number.isInteger(leaf) || leaf < 1) throw new RangeError('bad leaf or empty shard')
+  const dim = rows[0].v.length
+  const ids = new Set()
+  for (const {v, id} of rows) {
+    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || dim < 16 || v.length !== dim ||
+        v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001)) throw new TypeError('bad row')
+    ids.add(id)
+  }
+  function split(items) {
+    const hi = new Float64Array(dim), lo = new Float64Array(dim).fill(Infinity)
+    for (const {v} of items) {
+      for (let i = 0; i < dim; i++) {
+        if (v[i] > hi[i]) hi[i] = v[i]
+        if (v[i] < lo[i]) lo[i] = v[i]
+      }
+    }
+    const node = {hi, size: items.length}
+    if (items.length <= leaf) return {...node, items}
+    let axis = 0
+    for (let i = 1; i < dim; i++) {
+      if (hi[i] - lo[i] > hi[axis] - lo[axis]) axis = i
+    }
+    if (hi[axis] === lo[axis]) return {...node, items}
+    const cut = (hi[axis] + lo[axis]) / 2
+    let left = [], right = []
+    for (const row of items) (row.v[axis] < cut ? left : right).push(row)
+    if (Math.min(left.length, right.length) * 10 < items.length) {
+      const sorted = items.slice().sort((a, b) => a.v[axis] - b.v[axis] || a.id - b.id)
+      const mid = Math.floor(sorted.length / 2)
+      left = sorted.slice(0, mid)
+      right = sorted.slice(mid)
+    }
+    return {...node, left: split(left), right: split(right)}
+  }
+  return split(rows)
+}
+
+function valid(dim, q, k) {
+  if (!Number.isInteger(k) || k < 1 || k > 100 || q.offset !== dim - 16 ||
+      q.v.length !== dim || !Number.isFinite(q.weight) || q.weight < 0 || q.weight > 1 ||
+      q.v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001) ||
+      q.active.some(i => !Number.isInteger(i) || i < 0 || i >= q.offset)) {
+    throw new TypeError('invalid request')
+  }
+}
+
+function lookup(root, q, k) {
+  valid(root.hi.length, q, k)
+  const top = []
+  let visited = 0, skipped = 0, bounds = 0
+  function walk(node, upper) {
+    // Scores equal to the cutoff may win by ticket number.
+    if (top.length === k && upper < top[k - 1].score) {
+      skipped += node.size
+      return
+    }
+    if (node.items) {
+      visited += node.size
+      for (const {id, v} of node.items) offer(top, {id, score: score(v, q)}, k)
+      return
+    }
+    const a = score(node.left.hi, q), b = score(node.right.hi, q)
+    bounds += 2
+    if (a > b) { walk(node.left, a); walk(node.right, b) }
+    else { walk(node.right, b); walk(node.left, a) }
+  }
+  walk(root, Infinity)
+  return {top, visited, skipped, bounds}
+}
+
+function scan(rows, q, k) {
+  valid(rows[0].v.length, q, k)
+  const top = []
+  for (const {id, v} of rows) offer(top, {id, score: score(v, q)}, k)
+  return top
+}
+
+function shortlist(rows, q, depth) {
+  valid(rows[0].v.length, q, depth)
+  const list = []
+  for (const {id, v} of rows) {
+    const text = lexical(v, q)
+    offer(list, {id, score: text, v}, depth)
+  }
+  return list.map(({id, score: text, v}) => ({id, score: text, hybrid: blend(v, q, text)}))
+}
+
+// Local top k suffices because every shard uses the same total order.
+// Require every partition from this request before making a completeness claim.
+function combine(parts, request, sizes, k, depth) {
+  if (!sizes.length || parts.length !== sizes.length || depth < k) throw new Error('incomplete search')
+  const seen = new Set()
+  let visited = 0, skipped = 0, bounds = 0
+  for (const p of parts) {
+    if (p.request !== request || seen.has(p.shard) || !Number.isInteger(p.shard) ||
+        p.shard < 0 || p.shard >= sizes.length || p.visited + p.skipped !== sizes[p.shard] ||
+        p.top.length !== Math.min(k, sizes[p.shard]) || p.full.length !== p.top.length ||
+        p.lex.length !== Math.min(depth, sizes[p.shard])) throw new Error('inconsistent shard')
+    seen.add(p.shard)
+    visited += p.visited
+    skipped += p.skipped
+    bounds += p.bounds
+  }
+  const merge = field => parts.flatMap(p => p[field]).sort(order)
+  const full = merge('full').slice(0, k), top = merge('top').slice(0, k)
+  const limited = merge('lex').slice(0, depth).map(x => ({id: x.id, score: x.hybrid})).sort(order).slice(0, k)
+  const overlap = list => list.filter(x => full.some(y => x.id === y.id)).length
+  return {full, top, limited, visited, skipped, bounds, retained: overlap(limited),
+    exact: full.every((x, i) => x.id === top[i].id && x.score === top[i].score)}
+}
+
+function partition(shard, rows) {
+  const root = build(rows)
+  return ({request, q, k, depth}) => ({
+    shard, request, ...lookup(root, q, k), full: scan(rows, q, k), lex: shortlist(rows, q, depth)
+  })
+}
+
+
+
+// One immutable index per pool. A search may replace one missing worker once.
+// Snapshot construction, malformed replies and cancellation are never retried.
+function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
+  if (!Number.isInteger(size) || size < 1 || size > 8) throw new RangeError('bad shard count')
+  if (!Number.isInteger(timeout) || timeout < 1 || timeout > 60000 ||
+      ![0, 1].includes(retryLimit)) throw new RangeError('invalid recovery policy')
+  const slots = [], sizes = [], bins = Array.from({length: size}, () => [])
+  let closed = false, ready = false, pending, serial = 0
+
+  function clearTimers() {
+    clearTimeout(pending.timer)
+    clearTimeout(pending.watchdog)
+  }
+
+  function close(error = new Error('search cancelled')) {
+    if (closed) return
+    closed = true
+    for (const slot of slots) slot?.worker?.terminate()
+    bins.length = 0
+    if (pending) {
+      clearTimers()
+      pending.reject(error)
+      pending = null
+    }
+  }
+
+  function replace(shard, reason) {
+    if (!ready || !pending || pending.replies.has(shard) || !retryLimit) {
+      return close(new Error('worker unavailable'))
+    }
+    if (pending.recovery) return close(new Error('recovery budget exhausted'))
+    clearTimeout(pending.watchdog)
+    pending.recovery = {shard, reason, reloaded: sizes[shard]}
+    const old = slots[shard]
+    // Invalidate the old callbacks before terminate can emit another event.
+    slots[shard] = null
+    old.worker.terminate()
+    try { start(shard) } catch (error) { close(error) }
+  }
+
+  function start(shard) {
+    const slot = {loading: true}
+    slots[shard] = slot
+    const current = () => !closed && slots[shard] === slot
+    slot.worker = factory(answer => {
+      if (!current()) return
+      try { collect(shard, slot, answer) } catch (error) { close(error) }
+    }, () => {
+      if (current()) replace(shard, 'failure')
+    }, shard)
+    slot.worker.postMessage({type: 'load', shard, rows: bins[shard]})
+  }
+
+  function collect(shard, slot, answer) {
+    if (!pending || !answer || answer.shard !== shard || pending.replies.has(shard)) {
+      throw new Error('unexpected worker reply')
+    }
+    if (slot.loading) {
+      if (answer.type !== 'ready' || answer.size !== sizes[shard]) {
+        throw new Error('unexpected worker initialization')
+      }
+      slot.loading = false
+      if (ready) {
+        // Only the replacement needs the original query. Healthy results stand.
+        slot.worker.postMessage(pending.message)
+        return
+      }
+    } else if (!ready || answer.request !== pending.message.request) {
+      throw new Error('unexpected worker reply')
+    }
+    pending.replies.set(shard, answer)
+    if (pending.replies.size !== size) return
+    const {message, replies, resolve, recovery} = pending
+    const parts = [...replies.values()].sort((a, b) => a.shard - b.shard)
+    const result = ready
+      ? {...combine(parts, message.request, sizes, message.k, message.depth), parts, recovery}
+      : sizes.slice()
+    clearTimers()
+    ready = true
+    pending = null
+    resolve(result)
+  }
+
+  function sendAll(task, message) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => close(new Error('incomplete search timed out')), timeout)
+      pending = {timer, resolve, reject, replies: new Map(), message, recovery: null}
+      if (ready && retryLimit) {
+        // Reserve the second half of the original deadline for one silent shard.
+        pending.watchdog = setTimeout(() => {
+          if (closed || pending?.message !== message || pending.recovery) return
+          const missing = slots.map((_, i) => i).filter(i => !pending.replies.has(i))
+          if (missing.length === 1) replace(missing[0], 'silence')
+        }, Math.floor(timeout / 2))
+      }
+      try {
+        for (let i = 0; i < size && !closed; i++) task(i)
+      } catch (error) { close(error) }
+    })
+  }
+
+  return {
+    close,
+    async load(rows) {
+      if (closed || ready || pending || rows.length < size) throw new Error('invalid snapshot')
+      const ids = new Set()
+      for (const row of rows) {
+        if (!Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id)) throw new Error('invalid ticket id')
+        ids.add(row.id)
+      }
+      const snapshot = structuredClone(rows)
+      for (const row of snapshot) bins[row.id % size].push(row)
+      if (bins.some(bin => !bin.length)) {
+        bins.forEach(bin => { bin.length = 0 })
+        throw new Error('empty partition')
+      }
+      return sendAll(i => {
+        sizes[i] = bins[i].length
+        start(i)
+      })
+    },
+    async search(q, k = 5, depth = 20) {
+      if (closed || !ready || pending) throw new Error('workers unavailable or busy')
+      if (!Number.isInteger(k) || !Number.isInteger(depth) || k < 1 || depth < k || depth > 100) {
+        throw new RangeError('bad result depth')
+      }
+      const message = {type: 'search', q: structuredClone(q), k, depth, request: ++serial}
+      return sendAll(i => slots[i].worker.postMessage(message), message)
+    }
+  }
+}
+
+
+
+
+const el = id => document.getElementById(id)
+const put = (id, text) => { el(id).textContent = text }
+const fmt = n => n.toLocaleString('en-US')
+const controls = el('controls')
+const wait = () => new Promise(resolve => setTimeout(resolve, 0))
+let snapshot, searchPool
+
+let stopsLeft = 0
+
+function factory(answer, fail, shard) {
+  const worker = new Worker(workerURL, {type: 'module'})
+  worker.onmessage = event => answer(event.data)
+  worker.onerror = worker.onmessageerror = () => fail(new Error('worker error'))
+  return {
+    postMessage(message) {
+      worker.postMessage(message)
+      if (message.type === 'search' && shard === 1 && stopsLeft > 0) {
+        stopsLeft--
+        worker.terminate()
+        // Browser terminate() has no exit callback. Report the deliberate stop.
+        queueMicrotask(() => fail(new Error('simulated worker loss')))
+      }
+    },
+    terminate: () => worker.terminate()
+  }
+}
+
+function add(where, tag, value = '') {
+  const node = document.createElement(tag)
+  node.textContent = value
+  where.append(node)
+  return node
+}
+
+function paint(q, result) {
+  const {rows} = snapshot
+  const {top, full, limited, visited, skipped, bounds, parts, retained, exact} = result
+  const canvas = el('image')
+  canvas.hidden = !q.image
+  if (q.image) {
+    const ctx = canvas.getContext('2d')
+    const pixels = ctx.createImageData(64, 48)
+    q.image.forEach((v, i) => pixels.data.set([v, v, v, 255], i * 4))
+    ctx.putImageData(pixels, 0, 0)
+  }
+  put('report', q.text)
+  put('attachment', 'Attachment · ' + q.attachment)
+  const target = rows.find(row => row.text === q.key)
+  put('target', 'Labeled ticket #' + target.id + ' · ' + q.key +
+    (full[0].id === target.id ? ' · Ranked first' : ' · Missed at rank one'))
+  put('parity', exact ? '5 / 5 exact' : 'Mismatch')
+  put('skip', (100 * skipped / rows.length).toFixed(1) + '%')
+  put('retain', retained + ' / 5')
+  put('cost', fmt(visited) + ' of ' + fmt(rows.length) + ' tickets scored, plus ' + fmt(bounds) + ' block checks.')
+  el('bars').replaceChildren()
+  for (const part of parts) {
+    const total = part.visited + part.skipped
+    add(el('bars'), 'div', 'Worker ' + (part.shard + 1) + ' · ' + fmt(part.visited) + ' of ' + fmt(total))
+    const track = add(el('bars'), 'div')
+    track.className = 'track'
+    add(track, 'div').style.width = (100 * part.visited / total) + '%'
+  }
+  el('ranking').replaceChildren()
+  el('hits').replaceChildren()
+  full.forEach((hit, i) => {
+    const tr = add(el('ranking'), 'tr')
+    add(tr, 'th', i + 1).scope = 'row'
+    for (const item of [hit, top[i], limited[i]]) {
+      const cell = add(tr, 'td', item.id)
+      if (!full.some(x => x.id === item.id)) cell.className = 'missed'
+    }
+    const line = add(el('hits'), 'div')
+    add(line, 'b', '#' + hit.id + ' · ' + hit.score.toFixed(4))
+    add(line, 'span', rows[hit.id - 1].text)
+  })
+  el('output').hidden = false
+}
+
+async function runSearch() {
+  el('output').hidden = true
+  const size = Number(el('count').value)
+  const weight = Number(el('weight').value)
+  const depth = Number(el('depth').value)
+  for (const field of controls.elements) field.disabled = true
+  try {
+    if (snapshot?.rows.length !== size) {
+      searchPool?.close()
+      put('status', 'Training and indexing ' + fmt(size) + ' tickets…')
+      await wait()
+      snapshot = prepare(size)
+      const vectors = []
+      for (const row of snapshot.rows) {
+        vectors.push(snapshot.features.ticket(row))
+        if (row.id % 1500 === 0) {
+          put('status', 'Encoded ' + fmt(row.id) + ' of ' + fmt(size) + ' tickets…')
+          await wait()
+        }
+      }
+      searchPool = openPool(factory)
+      await searchPool.load(vectors)
+    }
+    const q = snapshot.cases[el('example').selectedIndex]
+    stopsLeft = Number(el('fault').value)
+    const result = await searchPool.search(snapshot.features.query(q, weight), 5, depth)
+    paint(q, result)
+    const recovery = result.recovery
+    const note = recovery
+      ? 'Rebuilt worker ' + (recovery.shard + 1) + ' from ' + fmt(recovery.reloaded) +
+        ' tickets. Replayed one partition and kept three replies. '
+      : 'All four workers replied. '
+    put('status', note + (q.image ? 'Image weight ' + (100 * weight) + '%.' : 'No screenshot. Using text only.'))
+  } catch (error) {
+    searchPool?.close()
+    snapshot = null
+    put('status', 'No complete result. ' + error.message + '. Choose Normal and run again to rebuild.')
+  } finally {
+    for (const field of controls.elements) field.disabled = false
+  }
+}
+
+for (let i = 101; i <= 280; i++) el('example').add(new Option('Report ' + i, i))
+controls.addEventListener('change', () => {
+  el('output').hidden = true
+  put('status', 'Settings changed. Run search to compare.')
+})
+controls.addEventListener('submit', event => { event.preventDefault(); runSearch() })
+window.addEventListener('pagehide', () => { searchPool?.close(); snapshot = null })
+runSearch()
+
+</script>
+</head>
+<body>
+<header><strong>FrameFind</strong><span>Retrieval benchmark</span><span>Offline edition</span></header>
+<main>
+<p class="over">Four workers · Synthetic reports</p>
+<h1>Which matches survive a shortcut?</h1>
+<p>Compare full search with an index that skips blocks and a shortcut that reranks only the strongest text matches.</p>
+<form id="controls">
+<label>Archive<select id="count"><option value="3000">3,000 tickets</option><option value="30000" selected>30,000 tickets</option></select></label>
+<label>Test report<select id="example"></select></label>
+<label>Image weight<select id="weight"><option value="0">Text only</option><option selected value="0.4">40%</option><option value="0.8">80%</option><option value="1">Image only</option></select></label>
+<label>Text shortlist<select id="depth"><option>5</option><option selected>20</option><option>100</option></select></label>
+<label>Worker 2<select id="fault"><option value="0">Normal</option><option value="1">Stop once</option><option value="2">Stop twice</option></select></label>
+<button type="submit" disabled>Run search</button>
+</form>
+<p id="status" role="status">Training the encoder and preparing the archive…</p>
+<details><summary>Test a worker failure</summary><p>Choose <b>Stop once</b> to terminate worker 2 after sending a search. FrameFind restores only that partition and replays the query once. Choose <b>Stop twice</b> to lose the replacement too. The incomplete ranking stays hidden.</p></details>
+<section id="output" hidden>
+<div id="query"><canvas id="image" width="64" height="48" role="img" aria-label="Synthetic report screenshot"></canvas>
+<div><small id="attachment"></small><h2 id="report"></h2><p id="target"></p></div></div>
+<div class="stats">
+<div><small>Index vs. full scan</small><strong id="parity"></strong></div>
+<div><small>Tickets skipped by index</small><strong id="skip"></strong></div>
+<div><small>Full top five kept by shortcut</small><strong id="retain"></strong></div>
+</div>
+<div class="split">
+<section class="panel"><h2>Index search</h2><p id="cost"></p><div id="bars"></div>
+<p><i></i> Scored tickets <i class="muted"></i> Skipped tickets</p></section>
+<section class="panel"><h2>Where search disagrees</h2><p>The numbers are ticket IDs in rank order. Underlined tickets fall outside the full scan’s top five.</p>
+<table><thead><tr><th>Rank</th><th>Full</th><th>Index</th><th>Shortcut</th></tr></thead><tbody id="ranking"></tbody></table></section>
+</div>
+<section class="panel"><h2>Full scan evidence</h2><div id="hits"></div></section>
+</section>
+<footer>Exact agreement measures whether two search methods return the same ranking. Only the labeled ticket tells us whether the ranking is useful. These examples use repeated synthetic layouts. All computation stays in this tab.</footer>
+</main>
+</body></html>
