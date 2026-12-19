@@ -1,0 +1,6 @@
+{
+  "title": "FrameFind",
+  "area": "Computer vision and search",
+  "summary": "Find duplicate bug reports using text and screenshots. Replay a stale attachment to see why the top match can be wrong.",
+  "stack": "JavaScript · Neural networks · Information retrieval"
+}

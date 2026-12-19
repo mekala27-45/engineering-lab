@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameFind | Duplicate issue search</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><div class="brand"><b aria-hidden="true">▣</b> FrameFind</div><small>01 / ISSUE TRIAGE</small></header>
+<main>
+<h1>Find the duplicate.</h1>
+<p>Compare a bug report with 30 open tickets. Change how much the screenshot counts.</p>
+<noscript>Enable JavaScript to train and run the search.</noscript>
+<div class="grid">
+<section class="query">
+  <h2>Incoming report</h2>
+  <label for="example">Replay a test case</label>
+  <select id="example"></select>
+  <div class="frame" id="preview"></div>
+  <label for="query">Report text</label>
+  <textarea id="query" maxlength="250" rows="3" spellcheck="false"></textarea>
+  <label class="line" for="weight">Screenshot weight <output id="amount" for="weight"></output></label>
+  <input type="range" min="0" max="100" step="5" value="40" id="weight">
+  <div class="line"><button id="text">Text only</button><button id="reset">Reset case</button></div>
+</section>
+<section class="results">
+  <div class="line"><h2>Closest tickets</h2><small>TOP 3</small></div>
+  <div role="status" id="status">Training the encoder…</div>
+  <div id="results"></div>
+  <p class="note">Scores combine two cosine similarities. A high score does not establish that a ticket is a duplicate.</p>
+</section>
+</div>
+<section class="bench">
+  <h2>Which method ranked the right ticket first?</h2>
+  <p>Fixed benchmark · 180 synthetic reports · One known match per report</p>
+  <div id="bars"></div>
+  <p id="warning"></p>
+  <details><summary>Training and evaluation</summary>
+  <p>The browser trains a 16-unit neural encoder on 480 synthetic screen images. It uses 180 separate validation queries to select a weight for each image method. The bars show the untouched test set. Editing a report only changes the interactive ranking.</p>
+  <p>All screens follow one layout family. The images are schematic, the vocabulary is small and every query has a match. Check the original report before acting. No data leaves this page when you search.</p>
+  </details>
+</section>
+</main>
+</body></html>
