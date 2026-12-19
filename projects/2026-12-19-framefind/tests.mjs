@@ -1,5 +1,7 @@
 import {scopeStudy,scoped,screenField} from './demo/scope.mjs'
-import {stressRows,stressStudy} from './stress.mjs'
+import {stressStudy,captureStudy} from './stress.mjs'
+import {capture,stressRows,timeline,scenarios} from './demo/capture-cases.mjs'
+import {review,screenAt} from './demo/capture.mjs'
 import {fitCutoff,pairBuilder,screening,suggest} from './demo/screening.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -178,3 +180,60 @@ test('missing and ambiguous screens defer, mislabeled inputs can still fail',()=
   }
 })
 console.log(JSON.stringify({policy,incorrectScreen:expectedScope.stress.incorrect.sameCutoff}))
+
+test('last screen lookup respects event time, tab and session',()=>{
+  const row=stressRows()[0], events=timeline(row,'observed')
+  const expected={state:'fresh',screen:'Billing',age:5000}
+  assert.deepEqual(screenAt(events,capture),expected)
+  assert.deepEqual(screenAt(events.toReversed(),capture),expected)
+  assert.deepEqual(screenAt([...events,...events],capture),expected)
+  assert.deepEqual(screenAt(timeline(row,'missing'),capture),{state:'missing'})
+  assert.deepEqual(screenAt(timeline(row,'conflict'),capture),{state:'conflict'})
+})
+test('age is inclusive and later unknown events invalidate older evidence',()=>{
+  const event={...capture,at:30000,screen:'Billing'}
+  assert.equal(screenAt([event],capture).age,30000)
+  assert.equal(screenAt([{...event,at:29999}],capture).state,'stale')
+  assert.equal(screenAt([{...event,at:capture.at}],capture,0).age,0)
+  const unknown={...capture,screen:'unrecognized payload'}
+  assert.deepEqual(screenAt([event,unknown],capture),{state:'unknown'})
+  assert.deepEqual(screenAt([unknown,event],capture),{state:'unknown'})
+  for (const at of [NaN,Infinity,-1,1.5,'30000',Number.MAX_SAFE_INTEGER+1]) {
+    assert.equal(screenAt([{...event,at}],capture).state,'invalid')
+    assert.equal(screenAt([event],{...capture,at}).state,'invalid')
+  }
+  assert.throws(()=>screenAt([],capture,-1),RangeError)
+})
+test('context can withhold a candidate but never manufacture or replace it',()=>{
+  const row=stressRows()[0]
+  const list=[{text:'Billing / table',score:.96,id:12}]
+  const text='Billing • table'
+  for (const scenario of scenarios) {
+    const events=timeline(row,scenario)
+    for (const mode of ['optional','require']) {
+      const choose=(items,query)=>review(items,query,.9,events,capture,mode).id
+      assert.equal(choose([],text),null)
+      assert.equal(choose(list,'Orders • table'),null)
+      assert.equal(choose([{...list[0],score:.8}],text),null)
+      const allowed=scenario==='observed' || mode==='optional' && ['missing','expired'].includes(scenario)
+      assert.equal(choose(list,text),allowed ? 12 : null)
+    }
+  }
+  for (const screen of ['unknown',null]) {
+    assert.equal(review(list,text,.9,[{...capture,screen}],capture,'optional').id,null)
+  }
+  assert.throws(()=>review(list,text,.9,[],capture,'other'),RangeError)
+})
+test('paired event stress includes the cost of unreliable and correlated evidence',()=>{
+  const metrics=captureStudy(model.encode,report.hybrid.weight,policy.cutoff)
+  const expected=JSON.parse(readFileSync(new URL('./capture-results.json',import.meta.url)))
+  assert.deepEqual(metrics,expected)
+  const {clean,incorrect}=metrics
+  assert.equal(clean.observed.require.right,clean.baseline.right)
+  assert.equal(incorrect.observed.require.wrong,0)
+  assert.equal(incorrect.misreported.require.wrong,incorrect.baseline.wrong)
+  assert.ok(incorrect.mixed.require.wrong>0)
+  assert.ok(incorrect.mixed.require.wrong<incorrect.mixed.optional.wrong)
+  assert.ok(clean.mixed.require.right<clean.mixed.optional.right)
+  console.log(JSON.stringify({clean:clean.mixed,incorrect:incorrect.mixed}))
+})

@@ -1,3 +1,5 @@
+import {capture,stressRows,timeline} from './capture-cases.mjs'
+import {review} from './capture.mjs'
 import {scopeStudy,scoped,agrees} from './scope.mjs'
 import {screening,suggest} from './screening.mjs'
 import {run,rank} from './search.mjs'
@@ -123,3 +125,42 @@ function compareArchives() {
 }
 ruleSelect.onchange=pairSelect.onchange=compareArchives
 compareArchives()
+
+const incident=stressRows()[0]
+const explanations={
+  mismatch:'The reported screen and captured screen disagree.',
+  missing:'The capture has no matching event.',
+  stale:'The most recent matching event expired.',
+  conflict:'Two screens share the latest timestamp.',
+  fallback:'Using the report alone because the event is missing or expired.',
+  confirmed:'The report and app agree. Both can still be wrong.',
+  baseline:'No ticket passed the original score and screen checks.'
+}
+function replayCapture() {
+  const text=incident.variants[byId('declared').value]
+  const events=timeline(incident,byId('event').value)
+  const list=rank(search({text,image:incident.image}),summary.weight)
+  const lead=list[0]
+  byId('captureTitle').textContent=text
+  byId('candidate').textContent='Highest score '+lead.score.toFixed(3)+' · #'+lead.id+' '+lead.text
+  for (const mode of ['require','optional']) {
+    const {id,reason}=review(list,text,policy.cutoff,events,capture,mode)
+    // Only evaluation sees the answer. Neither search nor review receives it.
+    const good=lead.text===incident.key
+    const verdict=id===null ? 'Defer to reviewer' :
+      (good ? 'Correct suggestion' : 'Wrong suggestion')+' #'+id
+    byId(mode).replaceChildren(
+      el('div',mode==='require' ? 'Require a fresh event' : 'Allow fallback to report','num'),
+      el('strong',verdict,id===null ? '' : good ? 'right' : 'wrong'),
+      el('div',explanations[reason],'sub'))
+  }
+  const entries=events.slice().sort((a,b)=>a.at-b.at).map(event=>{
+    const note=event.session!==capture.session ? 'previous session' :
+      event.tab!==capture.tab ? 'another tab' : event.at>capture.at ? 'after capture' :
+      capture.at-event.at>30000 ? 'expired' : 'eligible'
+    return el('li',event.at/1000+' s · '+event.screen+' · '+note)
+  })
+  byId('events').replaceChildren(...entries)
+}
+byId('declared').onchange=byId('event').onchange=replayCapture
+replayCapture()

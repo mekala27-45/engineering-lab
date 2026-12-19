@@ -13,6 +13,7 @@
 <h1>Find the duplicate.</h1>
 <p>Compare a bug report with 30 open tickets. Change how much the screenshot counts.</p>
 <noscript>Enable JavaScript to train and run the search.</noscript>
+<p class="note"><a href="#capture">Jump to the wrong-screen replay</a></p>
 <div class="grid">
 <section class="query">
   <h2>Incoming report</h2>
@@ -70,6 +71,40 @@
   <details><summary>How was the cutoff chosen?</summary>
     <p>Remove the answer for each validation query, rebuild the archive and record the top score. Set the cutoff at the tenth highest of 180 scores. Requiring a unique winner strictly above it allows at most nine false suggestions on validation. The screen check requires a single declared screen matching the top ticket. The lower cutoff repeats the same validation procedure after counting blocked winners as zero. The limit applies only to validation.</p>
     <p>Each pair shares one input. These 180 reports were already used in the ranking benchmark. Deferring a report means leaving the decision to a reviewer. The screen check assumes the report names the correct screen. A valid but wrong name can still send the reviewer to the wrong ticket.</p>
+  </details>
+</section>
+<section class="bench replay" id="capture">
+  <h2>Which screen was open?</h2>
+  <p>A tester captured the Billing screen after switching workspaces. Change the report label or the app event to see when a second check helps.</p>
+  <div class="controls">
+    <div><label for="declared">Report label</label>
+      <select id="declared">
+        <option value="incorrect">Inventory (wrong)</option>
+        <option value="clean">Billing (correct)</option>
+      </select>
+    </div>
+    <div><label for="event">Simulated app event</label>
+      <select id="event">
+        <option value="observed">Billing, 5 seconds ago</option>
+        <option value="missing">No matching event</option>
+        <option value="expired">Billing, over 30 seconds ago</option>
+        <option value="conflict">Two screens at the same time</option>
+        <option value="misreported">Inventory, 5 seconds ago</option>
+      </select>
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <h3 id="captureTitle"></h3>
+    <p id="candidate"></p>
+    <div class="compare">
+      <div id="require"></div>
+      <div id="optional"></div>
+    </div>
+  </div>
+  <details><summary>Inspect the event timeline</summary>
+    <p>Capture at 60 seconds in tab A. Only earlier or simultaneous events in the same tab and session qualify. An observation expires after 30 seconds.</p>
+    <ol id="events"></ol>
+    <p>These are generated events. The demo does not read browser history or install analytics.</p>
   </details>
 </section>
 </main>

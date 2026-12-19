@@ -93,6 +93,31 @@ Each row shows the screen check with the original cutoff. The field is the prefi
 
 Run `./verify.sh` for the original benchmarks, both cutoff fits and [all four stress conditions](scope-results.json). The [GitHub form schema](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema) supports dropdowns, and [GitHub's August 2026 release](https://github.blog/changelog/2026-08-07-connecting-issues-and-multi-select-field-support/) describes multi-select fields. The demo simulates these cases offline.
 
+## Check the app screen at capture time
+
+Open **Which screen was open?** in the branch demo. The report names Inventory, but the simulated app was on Billing. The Inventory ticket scores 0.955. A fresh Billing event blocks it. Select **Inventory, 5 seconds ago** to reproduce a shared error. A bad app event and a bad label can agree.
+
+The [lookup](demo/capture.mjs) uses the latest screen change at or before capture in the same session and tab. It ignores later events, tolerates reordering and collapses duplicates. The 30-second freshness limit is inclusive and chosen for this demonstration. Conflicting simultaneous events, unrecognized screens and invalid times cause deferral. Neither policy can promote a runner-up.
+
+- **Require** a fresh event that agrees with the report.
+- **Allow fallback** to the existing screen check only for missing or expired events.
+
+### A deliberately noisy event stream
+
+Reuse the 120 stress reports with both correct and incorrect labels. Each report receives the same event condition under both labels. A fixed shuffle assigns 72 accurate observations, plus 12 each missing, expired, conflicting or incorrectly recorded. The incorrect event repeats the incorrect label to test a shared failure.
+
+| Rule | Correct suggestions with clean labels | Wrong suggestions with incorrect labels |
+| --- | ---: | ---: |
+| Screen check alone | 45/120 | 45/120 |
+| Require fresh agreement | 22/120 | 4/120 |
+| Allow fallback | 33/120 | 15/120 |
+
+The matching ticket is present in both columns. In this replay, fallback recovers 11 correct suggestions and also lets 11 more wrong ones through. A reviewer deciding whether to enable fallback has to weigh those costs. With accurate events throughout, fresh agreement keeps all 45 correct suggestions and blocks all 45 wrong ones. With consistently incorrect events, all 45 wrong suggestions survive.
+
+These are sensitivity tests on generated events. The simulator knows the original screen and separately corrupts the report and event. The decision receives only the ranked list, report text, cutoff and capture context. Results depend on the fault mix and random seed. The screen events are simulated inputs, not inferred from pixels. The demo collects no telemetry.
+
+Run `./verify.sh` for [all event conditions](capture-results.json), including the archive with the duplicate removed. The [Firebase screen-view guide](https://firebase.google.com/docs/analytics/screenviews/) describes screen changes. [DuckDB's February 2025 article](https://duckdb.org/2025/02/19/asof-plans) explains the temporal lookup. The implementation uses plain JavaScript.
+
 ## Context and credit
 
 [GitHub’s January 2026 issue search preview](https://github.blog/changelog/2026-01-29-improved-search-for-github-issues-in-public-preview/) addresses vocabulary mismatch with semantic text search. [JANUS, 2024](https://arxiv.org/abs/2407.08610) studies visual scene matching and alignment for duplicate video reports. This smaller experiment isolates the value of one still attachment with a raw-pixel control. All fixtures and model weights are generated here. No external datasets, code packages or pretrained weights are required. See the repository [license](../../LICENSE).

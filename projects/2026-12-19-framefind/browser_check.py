@@ -66,6 +66,26 @@ window.onload=()=>{
     get('pair').dispatchEvent(new Event('change'))
     check(get('present').textContent.includes('Defer to reviewer'),'cost of screening')
     check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'pair overflow')
+    function choose(id,value) {
+      get(id).value=value
+      get(id).dispatchEvent(new Event('change'))
+    }
+    check(get('require').textContent.includes('disagree'),'wrong label veto')
+    check(get('candidate').textContent.includes('#128'),'wrong inventory lead')
+    choose('declared','clean')
+    check(get('require').textContent.includes('Correct suggestion #101'),'correct billing lead')
+    choose('event','expired')
+    check(get('require').textContent.includes('expired'),'freshness required')
+    check(get('optional').textContent.includes('Correct suggestion #101'),'optional fallback')
+    choose('declared','incorrect')
+    choose('event','missing')
+    check(get('optional').textContent.includes('Wrong suggestion #128'),'missing evidence')
+    choose('event','conflict')
+    check(get('optional').textContent.includes('Defer to reviewer'),'ambiguous capture')
+    choose('event','misreported')
+    check(get('require').textContent.includes('Wrong suggestion #128'),'correlated error')
+    check(get('events').textContent.includes('another tab'),'timeline')
+    check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'capture overflow')
     document.getElementById('result').textContent='passed'
   }catch(e){document.getElementById('result').textContent=e.message}
 }

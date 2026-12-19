@@ -1,30 +1,8 @@
-// Extra reports for the CLI benchmark only. Each profile changes the text
-// seen by both retrieval and the screen check, keeping the same ground truth.
-import {screens,failures,random,render,reports} from './demo/fixtures.mjs'
+import {reports,random} from './demo/fixtures.mjs'
 import {pairBuilder} from './demo/screening.mjs'
-import {comparePolicies} from './demo/scope.mjs'
-
-export function stressRows() {
-  const rng=random(71377)
-  const rows=[]
-  const context=['after a workspace switch','while scrolling','at login','in split view']
-  const loose=['Menu over the data','Table appears blank','Window blocks the list',
-    'Bottom control covers data','Content keeps loading','Columns shifted sideways']
-  for (const [i,screen] of screens.entries()) {
-    const other=screens[(i+1)%screens.length]
-    for (const [j,failure] of failures.entries()) {
-      for (const [k,suffix] of context.entries()) {
-        const body=(k<2 ? failure : loose[j])+' '+suffix
-        const kind=k===1 ? (j+1)%failures.length : j
-        const image=render(kind,Math.floor(rng()*2**32))
-        rows.push({key:screen+' / '+failure,image,
-          variants:{clean:screen+' • '+body,missing:body,
-            multiple:screen+', '+other+' • '+body,incorrect:other+' • '+body}})
-      }
-    }
-  }
-  return rows
-}
+import {comparePolicies,scoped} from './demo/scope.mjs'
+import {capture,timeline,stressRows,scenarios} from './demo/capture-cases.mjs'
+import {review} from './demo/capture.mjs'
 
 export function stressStudy(encode,weight,{cutoff,adjusted}) {
   const build=pairBuilder(reports('archive'),encode,weight)
@@ -32,6 +10,44 @@ export function stressStudy(encode,weight,{cutoff,adjusted}) {
   for (const field of Object.keys(rows[0].variants)) {
     const pairs=rows.map(({key,image,variants})=>build({key,image,text:variants[field]}))
     result[field]=comparePolicies(pairs,cutoff,adjusted)
+  }
+  return result
+}
+
+// Reuse the same 120 reports per condition. The mixed profile assigns
+// 60% normal events and 10% each of four faults, independent of ranking.
+export function captureStudy(encode,weight,cutoff) {
+  const build=pairBuilder(reports('archive'),encode,weight)
+  const rows=stressRows()
+  const mix=[...Array(6).fill('observed'),'missing','expired','conflict','misreported']
+  const schedule=Array.from({length:rows.length},(_,i)=>mix[i%mix.length])
+  const rngSeed=14397
+  const rng=random(rngSeed)
+  for (let i=schedule.length-1;i>0;i--) {
+    const j=Math.floor(rng()*(i+1))
+    ;[schedule[i],schedule[j]]=[schedule[j],schedule[i]]
+  }
+  function count(pairs,profile,mode) {
+    let right=0,wrong=0,falseAlerts=0
+    for (const [i,{id,present,absent,text}] of pairs.entries()) {
+      const events=timeline(rows[i],profile==='mixed' ? schedule[i] : profile)
+      const decision=list=>mode==='baseline' ? scoped(list,text,cutoff) :
+        review(list,text,cutoff,events,capture,mode).id
+      const choice=decision(present)
+      if (choice===id) right++
+      else if (choice!==null) wrong++
+      if (decision(absent)!==null) falseAlerts++
+    }
+    return {right,wrong,deferred:pairs.length-right-wrong,falseAlerts}
+  }
+  const result={pairs:rows.length,cutoff,seed:rngSeed}
+  for (const field of ['clean','incorrect']) {
+    const pairs=rows.map(({key,image,variants})=>build({key,image,text:variants[field]}))
+    const metrics={baseline:count(pairs,'observed','baseline')}
+    for (const profile of [...scenarios,'mixed']) {
+      metrics[profile]={require:count(pairs,profile,'require'),optional:count(pairs,profile,'optional')}
+    }
+    result[field]=metrics
   }
   return result
 }
