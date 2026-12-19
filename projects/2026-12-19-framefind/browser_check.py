@@ -34,7 +34,7 @@ window.onload=()=>{
     check(get('weight').disabled,'missing image')
     get('query').value='<img onerror=alert(1)>'
     get('query').dispatchEvent(new Event('input'))
-    check(!doc.querySelector('article,img'),'unknown input')
+    check(!doc.querySelector('article,img:not(#assignment)'),'unknown input')
     get('query').value='Shipping'
     get('query').dispatchEvent(new Event('input'))
     check(doc.querySelectorAll('article').length===3,'edited query')
@@ -86,6 +86,9 @@ window.onload=()=>{
     check(get('require').textContent.includes('Wrong suggestion #128'),'correlated error')
     check(get('events').textContent.includes('another tab'),'timeline')
     check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'capture overflow')
+    get('variation').open=true
+    check(get('assignment').naturalWidth===1060,'assignment chart loaded')
+    check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'chart overflow')
     document.getElementById('result').textContent='passed'
   }catch(e){document.getElementById('result').textContent=e.message}
 }

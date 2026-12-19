@@ -1,3 +1,5 @@
+import {assignmentStudy,distribution} from './assignment.mjs'
+import {assignmentChart} from './assignment-chart.mjs'
 import {scopeStudy,scoped,screenField} from './demo/scope.mjs'
 import {stressStudy,captureStudy} from './stress.mjs'
 import {capture,stressRows,timeline,scenarios} from './demo/capture-cases.mjs'
@@ -236,4 +238,58 @@ test('paired event stress includes the cost of unreliable and correlated evidenc
   assert.ok(incorrect.mixed.require.wrong<incorrect.mixed.optional.wrong)
   assert.ok(clean.mixed.require.right<clean.mixed.optional.right)
   console.log(JSON.stringify({clean:clean.mixed,incorrect:incorrect.mixed}))
+})
+
+test('exact counts agree with enumeration for every subset size up to eight',()=>{
+  for (let n=1;n<=8;n++) {
+    const bits=x=>x.toString(2).split('1').length-1
+    for (let k=0;k<=n;k++) {
+      for (let draws=0;draws<=n;draws++) {
+        const d=distribution(n,k,draws)
+        const histogram=d.weights.map(()=>0n)
+        for (let mask=0;mask<2**n;mask++) {
+          if (bits(mask)===draws) histogram[bits(mask & (2**k-1))-d.first]++
+        }
+        assert.deepEqual(d.weights,histogram)
+        assert.equal(d.total,histogram.reduce((x,y)=>x+y,0n))
+      }
+    }
+  }
+})
+test('quantiles include boundary mass and reject impossible counts',()=>{
+  assert.equal(distribution(20,19,1).low,0) // P(X = 0) is exactly 5%
+  assert.equal(distribution(20,1,1).high,0) // P(X = 0) is exactly 95%
+  assert.equal(distribution(120,45,120).low,45)
+  for (const args of [[0,0,0],[2,-1,1],[3,4,1],[3,1,4],[3,1,0.5],[501,1,1]]) {
+    assert.throws(()=>distribution(...args),RangeError)
+  }
+})
+test('independent sequential draws reproduce the assignment table and chart',()=>{
+  const metrics=JSON.parse(readFileSync(new URL('./capture-results.json',import.meta.url)))
+  const result=assignmentStudy(search,report.hybrid.weight,policy.cutoff,metrics)
+  assert.deepEqual(result,JSON.parse(readFileSync(new URL('./assignment-results.json',import.meta.url))))
+  const svg=readFileSync(new URL('./demo/assignment.svg',import.meta.url)).toString()
+  assert.equal(assignmentChart(result),svg)
+  const {n,eligible}=result
+  for (const row of result.results) {
+    let probabilities=[1]
+    for (let i=0;i<row.slots;i++) {
+      const next=Array(i+2).fill(0)
+      probabilities.forEach((mass,k)=>{
+        if (!mass) return
+        const chance=(eligible-k)/(n-i)
+        next[k+1]+=mass*chance
+        next[k]+=mass*(1-chance)
+      })
+      probabilities=next
+    }
+    const d=distribution(n,eligible,row.slots)
+    probabilities.forEach((p,k)=>{
+      const weight=d.weights[k-d.first] ?? 0n
+      assert.ok(Math.abs(p-Number(weight)/Number(d.total))<1e-12)
+    })
+    const expected=probabilities.reduce((sum,p,i)=>sum+p*i,0)
+    assert.ok(Math.abs(row.mean-expected)<1e-10)
+  }
+  console.log(JSON.stringify(result))
 })

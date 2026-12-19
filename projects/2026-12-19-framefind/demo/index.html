@@ -106,6 +106,14 @@
     <ol id="events"></ol>
     <p>These are generated events. The demo does not read browser history or install analytics.</p>
   </details>
+  <details id="variation">
+    <summary>How much does one shuffle tell us?</summary>
+    <p>Keep the 120 synthetic reports fixed. Randomly assign 72 accurate, 12 missing, 12 expired, 12 conflicting and 12 incorrect events. The duplicate is present in both label conditions.</p>
+    <a href="./assignment.svg" aria-label="Open the full event assignment chart">
+      <img id="assignment" src="./assignment.svg" width="1060" height="534" style="width:100%;height:auto" alt="Requiring a fresh event gave 22 correct suggestions with clean labels and 4 wrong with incorrect labels. Allowing fallback gave 33 and 15.">
+    </a>
+    <p>With incorrect labels and a required event, the 5th to 95th percentile spans 2 to 7 wrong suggestions. Fallback raises that range to 10 to 18. These ranges cover shuffled event placements on this fixture. They cannot predict performance on new reports.</p>
+  </details>
 </section>
 </main>
 </body></html>

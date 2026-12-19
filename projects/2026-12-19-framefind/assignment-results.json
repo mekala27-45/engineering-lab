@@ -1,0 +1,56 @@
+{
+  "n": 120,
+  "eligible": 45,
+  "results": [
+    {
+      "label": "Correct · require",
+      "slots": 72,
+      "observed": 22,
+      "mean": 27,
+      "low": 23,
+      "high": 31,
+      "first": 0,
+      "last": 45
+    },
+    {
+      "label": "Correct · fallback",
+      "slots": 96,
+      "observed": 33,
+      "mean": 36,
+      "low": 32,
+      "high": 39,
+      "first": 21,
+      "last": 45
+    },
+    {
+      "label": "Wrong · require",
+      "slots": 12,
+      "observed": 4,
+      "mean": 4.5,
+      "low": 2,
+      "high": 7,
+      "first": 0,
+      "last": 12
+    },
+    {
+      "label": "Wrong · fallback",
+      "slots": 36,
+      "observed": 15,
+      "mean": 13.5,
+      "low": 10,
+      "high": 18,
+      "first": 0,
+      "last": 36
+    },
+    {
+      "label": "Extra from fallback",
+      "slots": 24,
+      "observed": 11,
+      "mean": 9,
+      "low": 6,
+      "high": 13,
+      "first": 0,
+      "last": 24
+    }
+  ]
+}

@@ -118,6 +118,18 @@ These are sensitivity tests on generated events. The simulator knows the origina
 
 Run `./verify.sh` for [all event conditions](capture-results.json), including the archive with the duplicate removed. The [Firebase screen-view guide](https://firebase.google.com/docs/analytics/screenviews/) describes screen changes. [DuckDB's February 2025 article](https://duckdb.org/2025/02/19/asof-plans) explains the temporal lookup. The implementation uses plain JavaScript.
 
+### What changes if we shuffle the faults?
+
+With fresh evidence required, the seeded replay made four wrong suggestions on incorrectly labeled reports. Across uniform assignments of the same event mix, the mean is 4.5 and the 5th to 95th percentiles are 2 and 7. On clean labels, the replay kept 22 correct suggestions, below the 5th percentile of 23.
+
+![Replay counts and percentiles across assignments of the same synthetic events](demo/assignment.svg)
+
+The [calculation](assignment.mjs) checks every report against every event type. The same 45 reports pass the baseline under both label conditions. A wrong suggestion survives the strict check only when one of those reports gets one of the 12 incorrect app events. The overlap of two fixed-size groups under uniform shuffling follows a hypergeometric distribution.
+
+Fallback also accepts the 24 missing or expired events. On these fixtures, every assignment adds exactly as many correct suggestions under clean labels as wrong ones under incorrect labels. The increase averages nine in each condition. Real reports can have a different mix of label errors.
+
+[Exact counts and ranges](assignment-results.json) describe these fixed reports and fault counts. They do not quantify performance on future reports. The tests verify the calculation by sequential sampling probabilities and enumerate all small subsets through eight reports. See [SciPy's sampling definition](https://docs.scipy.org/doc/scipy/tutorial/stats/discrete_hypergeom.html) and [R's discrete quantile definition](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Hypergeometric.html).
+
 ## Context and credit
 
 [GitHub’s January 2026 issue search preview](https://github.blog/changelog/2026-01-29-improved-search-for-github-issues-in-public-preview/) addresses vocabulary mismatch with semantic text search. [JANUS, 2024](https://arxiv.org/abs/2407.08610) studies visual scene matching and alignment for duplicate video reports. This smaller experiment isolates the value of one still attachment with a raw-pixel control. All fixtures and model weights are generated here. No external datasets, code packages or pretrained weights are required. See the repository [license](../../LICENSE).

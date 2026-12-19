@@ -14,13 +14,14 @@ export function stressStudy(encode,weight,{cutoff,adjusted}) {
   return result
 }
 
+export const eventMix=Object.freeze([...Array(6).fill('observed'),'missing','expired','conflict','misreported'])
+
 // Reuse the same 120 reports per condition. The mixed profile assigns
 // 60% normal events and 10% each of four faults, independent of ranking.
 export function captureStudy(encode,weight,cutoff) {
   const build=pairBuilder(reports('archive'),encode,weight)
   const rows=stressRows()
-  const mix=[...Array(6).fill('observed'),'missing','expired','conflict','misreported']
-  const schedule=Array.from({length:rows.length},(_,i)=>mix[i%mix.length])
+  const schedule=Array.from({length:rows.length},(_,i)=>eventMix[i%eventMix.length])
   const rngSeed=14397
   const rng=random(rngSeed)
   for (let i=schedule.length-1;i>0;i--) {
