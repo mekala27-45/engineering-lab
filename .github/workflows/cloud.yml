@@ -6,7 +6,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '37 7 * * *'
+    - cron: '37 14 * * *'
       timezone: America/New_York
 
 permissions:

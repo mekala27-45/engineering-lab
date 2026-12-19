@@ -10,7 +10,7 @@ The [workflow](.github/workflows/cloud.yml) validates project metadata, runs the
 
 A push to a `candidate/` branch or a pull request into main runs checks without deploying. After a successful main build, a fresh runner packages the catalog and static demos. Only the deployment job receives Pages publishing permissions. A final read-only job compares the resulting public files against the exact source revision.
 
-A daily check at 7:37 a.m. New York time repeats the verification. If the live site matches the current revision, it skips deployment. If the site is stale, it can republish the passing revision. This check only operates on committed code. It does not generate projects or promote a branch.
+A daily check at 2:37 p.m. New York time repeats the verification. If the live site matches the current revision, it skips deployment. If the site is stale, it can republish the passing revision. This check only operates on committed code. It does not generate projects or promote a branch.
 
 ## Add a project
 
