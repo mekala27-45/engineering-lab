@@ -11,6 +11,9 @@ h1{margin:32px 0 8px;font-size:clamp(38px,6vw,74px);letter-spacing:-.06em;line-h
 h2{font-size:22px;letter-spacing:-.04em}
 h3{font-size:16px;line-height:1.4;letter-spacing:-.015em}
 p,.sub{color:#50635f}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:10px}
+nav a{color:var(--teal);font-size:14px;font-weight:650;padding:5px 0;text-underline-offset:4px}
+nav a:hover{color:var(--ink);text-decoration-thickness:2px}
 .grid{display:grid;grid-template-columns:2fr 3fr;gap:18px;margin:28px 0 18px}
 section{padding:clamp(16px,2.6vw,30px);border-radius:18px;background:white;border:1px solid var(--line);min-width:0}
 .query{background:var(--ink);color:white}

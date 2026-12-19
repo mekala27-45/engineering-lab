@@ -17,6 +17,10 @@ window.onload=()=>{
   function check(ok,msg){if(!ok)throw Error(msg)}
   try {
     check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'overflow')
+    const links=[...doc.querySelectorAll('nav a')]
+    check(links.length===2 && links.every(a=>a.getClientRects().length),'visible project links')
+    check(links.some(a=>a.href==='https://mekala27-45.github.io/writing/framefind-screenshot-search'),'case study link')
+    check(links.some(a=>a.href==='https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-19-framefind'),'source link')
     check(get('example').options.length===180,'case count')
     check(doc.querySelectorAll('article').length===3,'initial ranking')
     get('text').click()

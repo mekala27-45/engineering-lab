@@ -63,4 +63,25 @@ test('weight selected by validation MRR, with a fixed holdout regression check',
   assert.ok(report.hybrid.three>=150)
   assert.ok(report.groups.stale.hybrid<report.groups.stale.text)
 })
+test('paired rankings distinguish new first matches from broken text ties',()=>{
+  const groups={}
+  for (const {scores,key,attachment} of cases) {
+    const text=rank(scores,0)
+    const before=text[0].text===key
+    const after=rank(scores,report.hybrid.weight)[0].text===key
+    const group=groups[attachment]??={both:0,gained:0,lost:0,neither:0,tieGains:0}
+    if (before && after) group.both++
+    else if (before) group.lost++
+    else if (after) {
+      group.gained++
+      if (text.find(ticket=>ticket.text===key).score===text[0].score) group.tieGains++
+    } else group.neither++
+  }
+  console.table(groups)
+  assert.deepEqual(groups,{
+    correct:{both:61,gained:52,lost:1,neither:20,tieGains:24},
+    stale:{both:4,gained:0,lost:1,neither:19,tieGains:0},
+    missing:{both:13,gained:0,lost:0,neither:9,tieGains:0}
+  })
+})
 console.log(JSON.stringify({n:report.n,text:report.text,raw:report.raw,hybrid:report.hybrid,groups:report.groups}))

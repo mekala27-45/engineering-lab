@@ -2,7 +2,7 @@
 
 A tester writes “Inventory • Popup will not close when returning.” The existing ticket says “Dialog stuck over results.” With text alone, the ticket ranks fourth. Adding the screenshot moves it to first.
 
-[Try the demo](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/) · [Benchmark results](results.json)
+[Try the demo](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/) · [Interactive case study](https://mekala27-45.github.io/writing/framefind-screenshot-search) · [Benchmark results](results.json)
 
 ## Run
 
@@ -38,6 +38,8 @@ The regression checks require the encoder to beat both baselines at rank one and
 | Relevant | 62/134 | 113/134 |
 | Stale | 5/24 | 4/24 |
 | Missing | 13/22 | 13/22 |
+
+Comparing the same reports side by side, the right ticket moved into first place 52 times and dropped out twice. In 24 of those 52 gains, the correct ticket was already tied for first on text alone. Run `node --test --test-name-pattern=paired tests.mjs` to reproduce the breakdown by attachment type.
 
 The hybrid missed 50 first choices. Shared screen names can produce ties, and the screenshot can describe another problem. Scores support human review. Nothing closes a ticket automatically.
 
