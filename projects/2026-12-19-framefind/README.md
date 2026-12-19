@@ -2,7 +2,11 @@
 
 A tester writes “Inventory • Popup will not close when returning.” The existing ticket says “Dialog stuck over results.” With text alone, the ticket ranks fourth. Adding the screenshot moves it to first.
 
-[Try the demo](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/) · [Interactive case study](https://mekala27-45.github.io/writing/framefind-screenshot-search) · [Benchmark results](results.json)
+![FrameFind compares the incoming screenshot with a ranked ticket and shows five selectable previews](review.png)
+
+[Phone preview](phone.png) · [Standalone comparison](FrameFind-Scale.html) · [Reproduce the measurements](SCALE.md)
+
+[Try the published 30-ticket demo](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/) · [Interactive case study](https://mekala27-45.github.io/writing/framefind-screenshot-search) · [Benchmark results](results.json)
 
 [Search at scale](SCALE.md) compares a four-worker index with a full scan and a text shortlist over 30,000 synthetic tickets. [The standalone demo](FrameFind-Scale.html) lets you inspect ranked screenshot pairs, highlight changed pixels, enter a new report and check its ranking on demand. Try an indexed search with Node 22 from this directory.
 
@@ -10,7 +14,7 @@ A tester writes “Inventory • Popup will not close when returning.” The exi
 node search.mjs --verify "mobile north build120 Inventory loading bars never finish"
 ```
 
-The first hit is ticket 11121. The command checks all five ranked results against a separate scan.
+The first hit is ticket 11121. The command checks all five ranked results against a separate scan. For a visual walkthrough, save the raw standalone HTML file and open it in a browser. Try **Highlight changes** and select another thumbnail.
 
 ## Run
 
@@ -21,6 +25,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 ```
 
 Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **Reset case**. Try **Stale screenshot** next. Adding an unrelated attachment drops the right ticket from seventh to seventeenth. Editing the report hides the answer because the original label may no longer apply.
+
+From the small archive, choose **Inspect report 104 in 30,000 tickets**. The comparison opens the same synthetic screenshot and report with an added client, region and build. **Original demo** returns to the corresponding small example. The link only carries the synthetic report number. Edits, image weight and failure settings stay in their original view.
 
 Run `./verify.sh` with Node 22 or newer. It checks syntax, trains the model, reproduces the results and tests input handling. The hosted run also requires Python and Google Chrome for the browser controls at 360 and 1180 pixels. Without Chrome, local runs report that skip.
 

@@ -1,3 +1,4 @@
+import {sampleFromHash, sampleLink} from './sample.mjs'
 import {run,rank} from './search.mjs'
 
 const byId=id=>document.getElementById(id)
@@ -7,7 +8,7 @@ const featured=[3,142,cases.findIndex(c=>!c.image),158]
 const labels=['Popup with different wording','Stale screenshot','No screenshot','Misleading match']
 for (const i of new Set([...featured,...cases.keys()])) {
   const name=labels[featured.indexOf(i)] ?? cases[i].text.split(' • ')[0]
-  picker.add(new Option(name+' · '+(i+1),i))
+  picker.add(new Option(cases[i].id+' · '+name,i))
 }
 function el(tag,text,cls='') {
   const node=document.createElement(tag)
@@ -59,6 +60,8 @@ function refresh() {
 }
 function reset() {
   const item=cases[Number(picker.value)]
+  byId('scale').setAttribute('href', sampleLink('scale', item.id))
+  byId('scale').textContent = 'Inspect report ' + item.id + ' in 30,000 tickets →'
   byId('preview').replaceChildren(picture(item.image,item.description))
   input.value=item.text
   slider.disabled=!item.image
@@ -79,4 +82,10 @@ for (const [name,{first}] of [['Text only',report.text],['Text + raw pixels',rep
 const {stale,missing}=report.groups
 byId('warning').textContent='On '+stale.n+' stale screenshots, text alone got '+stale.text+
   ' right and the hybrid got '+stale.hybrid+'. All '+missing.n+' missing images fell back to text.'
-reset()
+function openSample() {
+  const index = cases.findIndex(row => row.id === sampleFromHash(location.hash))
+  picker.value = String(index < 0 ? featured[0] : index)
+  reset()
+}
+window.addEventListener('hashchange', openSample)
+openSample()

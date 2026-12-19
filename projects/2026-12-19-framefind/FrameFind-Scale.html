@@ -665,6 +665,20 @@ function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
   }
 }
 
+// The link carries only a fixed synthetic test ID. Never serialize an edit.
+function sampleFromHash(hash) {
+  const match = /^#report=([1-9][0-9]{2})$/.exec(hash)
+  const id = match && Number(match[1])
+  return id >= 101 && id <= 280 ? id : null
+}
+
+function sampleLink(view, id) {
+  if (!['index', 'scale'].includes(view) || !Number.isInteger(id) || id < 101 || id > 280) {
+    throw new RangeError('unknown demo or sample')
+  }
+  return './' + view + '.html#report=' + id
+}
+
 // The visual inspection layer operates on unpooled bytes. It never changes
 // a search vector, ticket score or label.
 function compareScreens(a, b, threshold) {
@@ -682,6 +696,7 @@ function compareScreens(a, b, threshold) {
   }
   return {changed, pixels}
 }
+
 
 
 
@@ -970,7 +985,17 @@ async function runSearch() {
 }
 
 for (let i = 101; i <= 280; i++) el('example').add(new Option('Report ' + i, i))
+function syncSampleLink() {
+  const back = document.querySelector('header a')
+  if (!back) return
+  const id = Number(el('example').value)
+  back.setAttribute('href', sampleLink('index', id))
+  back.setAttribute('aria-label', 'Original demo for sample ' + id)
+}
+el('example').value = String(sampleFromHash(location.hash) ?? 101)
+syncSampleLink()
 function changed() {
+  syncSampleLink()
   invalidate()
   enableControls(true)
   put('status', el('phrase').value.trim() ? 'Custom search uses the index only.' : 'Run search to compare the sample.')
@@ -978,6 +1003,9 @@ function changed() {
 controls.addEventListener('change', changed)
 el('phrase').addEventListener('input', changed)
 controls.addEventListener('submit', event => { event.preventDefault(); runSearch() })
+window.addEventListener('pageshow', event => {
+  if (event.persisted && !snapshot) runSearch()
+})
 window.addEventListener('pagehide', () => { invalidate(); searchPool?.close(); snapshot = null })
 runSearch()
 

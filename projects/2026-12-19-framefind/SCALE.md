@@ -8,6 +8,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 Open [the search comparison](http://127.0.0.1:8000/scale.html). Report 101 describes loading placeholders in Inventory. With 40% image weight, reranking 20 text matches retains three of the full scan's first five tickets. Select **Text only** and **Run search**. All five return. Underlined ticket numbers identify substitutions.
 
+## Move between archives
+
+On the served demo, try [the stale screenshot](http://127.0.0.1:8000/index.html#report=243). Follow the link to inspect the same example against 30,000 tickets, then use **Original demo** to go back. Only the synthetic sample ID travels between views. The report retains its screenshot and attachment label. The larger archive adds deployment context, so the numerical rank can change.
+
+[Desktop](review.png) and [phone](phone.png) previews show the standalone file at 1280 × 900 and 390 × 932. Run `python3 preview.py` from the project directory with Google Chrome on PATH as `google-chrome` to refresh both images. The capture waits for the worker results and checks the five thumbnails before saving.
+
 ## Inspect the screenshots
 
 The left screen belongs to the report. Select a thumbnail or use the left and right arrow keys to switch the ticket on the right. Toggle **Text shortcut** to see which matches the shortlist substitutes. Expand **Search evidence** for the ranking table and worker activity.

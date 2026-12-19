@@ -8,15 +8,16 @@
 <script type="module" src="./app.mjs"></script>
 </head>
 <body>
-<header><div class="brand"><b aria-hidden="true">▣</b> FrameFind</div><small>01 / ISSUE TRIAGE</small></header>
+<header><div class="brand"><svg aria-hidden="true" width="33" height="28" viewBox="0 0 33 28" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 3H3v22h8m11 0h8V3h-8M16.5 0v28"/></svg> FrameFind</div><small>30 TICKETS</small></header>
 <main>
-<h1>Find the duplicate.</h1>
-<p>Compare a bug report with 30 open tickets. Change how much the screenshot counts.</p>
+<h1>Replay a bug report</h1>
+<p>Change the screenshot weight to see which tickets move up or down.</p>
 <nav aria-label="Project links">
   <a href="https://mekala27-45.github.io/writing/framefind-screenshot-search">Read the case study</a>
   <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-19-framefind">View source on GitHub</a>
 </nav>
-<p><a href="./scale.html">Compare search methods on 30,000 synthetic tickets</a></p>
+<a class="jump" id="scale" href="./scale.html">Inspect this sample in 30,000 tickets</a>
+<p id="scope">Only the sample number carries over. The larger archive adds client, region and build.</p>
 <noscript>Enable JavaScript to train and run the search.</noscript>
 <div class="grid">
 <section class="query">

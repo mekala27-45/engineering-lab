@@ -1,3 +1,4 @@
+import {sampleFromHash, sampleLink} from './sample.mjs'
 import {render} from './fixtures.mjs'
 import {compareScreens} from './pixel.mjs'
 import {prepare} from './market.mjs'
@@ -285,7 +286,17 @@ async function runSearch() {
 }
 
 for (let i = 101; i <= 280; i++) el('example').add(new Option('Report ' + i, i))
+function syncSampleLink() {
+  const back = document.querySelector('header a')
+  if (!back) return
+  const id = Number(el('example').value)
+  back.setAttribute('href', sampleLink('index', id))
+  back.setAttribute('aria-label', 'Original demo for sample ' + id)
+}
+el('example').value = String(sampleFromHash(location.hash) ?? 101)
+syncSampleLink()
 function changed() {
+  syncSampleLink()
   invalidate()
   enableControls(true)
   put('status', el('phrase').value.trim() ? 'Custom search uses the index only.' : 'Run search to compare the sample.')
@@ -293,5 +304,8 @@ function changed() {
 controls.addEventListener('change', changed)
 el('phrase').addEventListener('input', changed)
 controls.addEventListener('submit', event => { event.preventDefault(); runSearch() })
+window.addEventListener('pageshow', event => {
+  if (event.persisted && !snapshot) runSearch()
+})
 window.addEventListener('pagehide', () => { invalidate(); searchPool?.close(); snapshot = null })
 runSearch()

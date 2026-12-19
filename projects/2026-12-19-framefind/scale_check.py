@@ -120,6 +120,33 @@ frame.onload = async () => {
     await idle()
     check(get('cost').textContent.includes('3,000 tickets'), 'wrong snapshot')
     check(get('description').textContent.includes('Returns'), 'wrong report')
+    const back = doc.querySelector('header a')
+    if (back) {
+      const visit = async link => {
+        const loaded = new Promise(resolve => { frame.onload = resolve })
+        link.click()
+        await loaded
+        return frame.contentDocument
+      }
+      check(back.getAttribute('href') === './index.html#report=103', 'incorrect return link')
+      const original = await visit(back)
+      const picker = original.getElementById('example')
+      check(picker.value === '2', 'lost report when opening original')
+      picker.value = '142'
+      picker.dispatchEvent(new Event('change'))
+      const box = original.getElementById('query')
+      box.value = 'example edit'
+      box.dispatchEvent(new Event('input'))
+      const jump = original.getElementById('scale')
+      check(jump.getAttribute('href') === './scale.html#report=243', 'edit leaked or wrong report')
+      const large = await visit(jump)
+      for (let i = 0; i < 300 && large.getElementById('stage').hidden; i++) await wait()
+      check(large.getElementById('source').textContent === 'Report 243', 'lost sample on return')
+      check(large.getElementById('target').textContent.includes('stale'), 'wrong attachment')
+      check(large.getElementById('phrase').value === '', 'edit crossed views')
+    } else {
+      check(frame.src.includes('FrameFind-Scale.html'), 'missing sample navigation')
+    }
     document.getElementById('verdict').textContent = 'passed'
   } catch(e) {
     document.getElementById('verdict').textContent = e.message
@@ -163,7 +190,7 @@ with TemporaryDirectory() as tmp:
                 )
                 if response.returncode or '<output id="verdict">passed</output>' not in response.stdout:
                     raise RuntimeError(response.stdout[:350] + response.stderr[-350:])
-                print(f"FrameFind {entry} comparison and recovery controls passed at {width}px")
+                print(f"FrameFind {entry} navigation, comparison and recovery controls passed at {width}px")
             finally:
                 server.done.set()
                 server.shutdown()
