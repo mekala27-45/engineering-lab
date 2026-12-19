@@ -231,6 +231,7 @@ el('audit').addEventListener('click', async () => {
 })
 
 async function runSearch() {
+  syncSampleLink()
   invalidate()
   const text = el('phrase').value.trim()
   const size = Number(el('count').value)
