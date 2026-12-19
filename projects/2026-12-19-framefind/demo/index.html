@@ -39,7 +39,27 @@
   <p id="warning"></p>
   <details><summary>Training and evaluation</summary>
   <p>The browser trains a 16-unit neural encoder on 480 synthetic screen images. It uses 180 separate validation queries to select a weight for each image method. The bars show the untouched test set. Editing a report only changes the interactive ranking.</p>
-  <p>All screens follow one layout family. The images are schematic, the vocabulary is small and every query has a match. Check the original report before acting. No data leaves this page when you search.</p>
+  <p>All screens follow one layout family. The images are schematic, the vocabulary is small and every query in this first benchmark has a match. Check the original report before acting. No data leaves this page when you search.</p>
+  </details>
+</section>
+<section class="bench replay">
+  <h2>What if the duplicate is missing?</h2>
+  <p>Replay the same report twice. The second search rebuilds the index without the correct ticket. This experiment uses the original reports and fixed model settings.</p>
+  <label for="pair">Compare two archives</label>
+  <select id="pair"></select>
+  <div aria-live="polite" aria-atomic="true">
+    <h3 id="reportTitle"></h3>
+    <p id="rule"></p>
+    <div class="compare">
+      <div id="present"></div>
+      <div id="absent"></div>
+    </div>
+  </div>
+  <h3>Cost of fewer false suggestions</h3>
+  <p id="cost"></p>
+  <details><summary>How was the cutoff chosen?</summary>
+    <p>Remove the answer for each validation query, rebuild the archive and record the top score. Set the cutoff at the tenth highest of 180 scores. Requiring a unique winner strictly above it allows at most nine false suggestions on validation. This is an experimental target, with no guarantee on future reports.</p>
+    <p>Each pair shares one input. These 180 reports were already used in the ranking benchmark. Deferring a report means leaving the decision to a reviewer.</p>
   </details>
 </section>
 </main>

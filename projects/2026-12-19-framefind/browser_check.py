@@ -38,6 +38,17 @@ window.onload=()=>{
     get('query').value='Shipping'
     get('query').dispatchEvent(new Event('input'))
     check(doc.querySelectorAll('article').length===3,'edited query')
+    check(get('present').textContent.includes('Correct suggestion'),'present match')
+    check(get('absent').textContent.includes('Defer to reviewer'),'absent deferred')
+    get('pair').value='76'
+    get('pair').dispatchEvent(new Event('change'))
+    check(get('absent').textContent.includes('False suggestion'),'false positive')
+    check(get('present').textContent.includes('#110'),'original ticket')
+    check(get('absent').textContent.includes('#125'),'other screen')
+    get('pair').value='3'
+    get('pair').dispatchEvent(new Event('change'))
+    check(get('present').textContent.includes('Defer to reviewer'),'cost of screening')
+    check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'pair overflow')
     document.getElementById('result').textContent='passed'
   }catch(e){document.getElementById('result').textContent=e.message}
 }

@@ -1,9 +1,10 @@
+import {fitCutoff,pairBuilder,screening,suggest} from './demo/screening.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {reports,render} from './demo/fixtures.mjs'
 import {pool} from './demo/encoder.mjs'
-import {run,rank,cosine} from './demo/search.mjs'
+import {run,rank,cosine,index} from './demo/search.mjs'
 
 const {model,search,cases,report}=run()
 test('each test query has exactly one relevant ticket and 29 negatives',()=>{
@@ -64,3 +65,51 @@ test('weight selected by validation MRR, with a fixed holdout regression check',
   assert.ok(report.groups.stale.hybrid<report.groups.stale.text)
 })
 console.log(JSON.stringify({n:report.n,text:report.text,raw:report.raw,hybrid:report.hybrid,groups:report.groups}))
+
+const study=screening(model.encode,report.hybrid.weight)
+test('cutoff handles ties and refuses empty or invalid inputs',()=>{
+  const a=score=>[{id:7,score}]
+  assert.equal(fitCutoff([a(.1),a(.8),a(.9),a(.8)],1),.8)
+  assert.equal(fitCutoff([a(.1),a(.8)],0),.8)
+  assert.equal(suggest(a(.8000001),.8),null)
+  assert.equal(suggest(a(.800001),.8),7)
+  assert.equal(suggest([...a(.9),{id:8,score:.9}],.8),null)
+  assert.equal(suggest([],.8),null)
+  assert.equal(suggest(a(NaN),.8),null)
+  for (const invalid of [NaN,1.1,-.1]) assert.throws(()=>suggest([],invalid),RangeError)
+  for (const n of [-1,0.1,1]) assert.throws(()=>fitCutoff([a(.7)],n),RangeError)
+  assert.throws(()=>fitCutoff([],0),RangeError)
+})
+test('all 180 ablations remove exactly the right ticket and preserve the original replay',()=>{
+  for (const [i,pair] of study.test.entries()) {
+    const original=rank(cases[i].scores,report.hybrid.weight)
+    assert.deepEqual(pair.present.map(d=>d.score),original.map(d=>d.score))
+    assert.equal(pair.present.find(d=>d.id===pair.id).text,cases[i].key)
+    assert.equal(pair.absent.length,29)
+    assert.deepEqual(new Set(pair.absent.map(d=>d.id)),
+      new Set(original.filter(d=>d.id!==pair.id).map(d=>d.id)))
+  }
+})
+test('removal refits text weights rather than filtering the original scores',()=>{
+  const archive=reports('archive')
+  const sample=cases[1], w=report.hybrid.weight
+  const refit=index(archive.filter(r=>r.text!==sample.key),model.encode)
+  const {absent,present}=study.test[1]
+  assert.deepEqual(absent,rank(refit(sample),w))
+  assert.notEqual(absent[0].lexical,present.find(d=>d.id===absent[0].id).lexical)
+  assert.throws(()=>pairBuilder(archive,model.encode,w)({...sample,key:'missing'}),/exactly one/)
+  assert.throws(()=>pairBuilder(archive.concat(archive),model.encode,w)(sample),/exactly one/)
+})
+test('paired replay reports lost coverage as well as false alerts',()=>{
+  const expected=JSON.parse(readFileSync(new URL('./screening.json',import.meta.url)))
+  assert.deepEqual(study.summary,expected)
+  const {validation,budget,screened,always,cutoff}=study.summary
+  assert.ok(validation.falseAlerts<=budget)
+  assert.equal(always.right,report.hybrid.first)
+  assert.equal(screened.right+screened.wrong+screened.deferred,cases.length)
+  assert.ok(screened.right>0 && screened.right<always.right)
+  assert.ok(screened.falseAlerts>0 && screened.falseAlerts<always.falseAlerts)
+  assert.equal(suggest(study.test[76].absent,cutoff),125)
+  assert.equal(suggest(study.test[3].present,cutoff),null)
+})
+console.log(JSON.stringify(study.summary))

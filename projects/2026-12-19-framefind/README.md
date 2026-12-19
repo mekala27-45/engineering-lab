@@ -43,6 +43,27 @@ The hybrid missed 50 first choices. Shared screen names can produce ties, and th
 
 These are schematic screens from a single renderer. The splits reuse symptom templates and screen names. The experiment measures new renderings and wording within that family. It does not establish performance on real applications, unseen layouts or reports without a duplicate. The text baseline uses lexical overlap and can miss synonyms. A learned text retriever would be a stronger comparison.
 
+## When the matching ticket is missing
+
+A search result can look convincing even if the bug has never been reported. In **What if the duplicate is missing?**, choose **False suggestion**. Issue 110 covers squeezed rows in Orders. With 110 removed, the model suggests issue 125 in Billing. It matched the symptom but missed the screen.
+
+For each report, search the original archive and then remove the matching issue and rebuild the text index. Keeping the other 29 tickets makes the second search a hard negative. These are 180 paired reports, not 360 independent samples.
+
+Using the original 40% image weight when available, allow at most 9 false suggestions on 180 validation queries with the answer removed. The tenth highest validation score sets a cutoff of 0.897433. Round to six decimals, require a unique top score strictly above the cutoff and defer the rest. The cutoff is fixed before the test replay.
+
+| Decision on the same 180 reports | Always suggest first | Apply cutoff |
+| --- | ---: | ---: |
+| Correct suggestion with duplicate present | 130 | 56 |
+| Wrong suggestion with duplicate present | 50 | 0 |
+| Deferred with duplicate present | 0 | 124 |
+| False suggestion with duplicate absent | 180 | 9 |
+
+This conservative rule gives up 74 correct suggestions. It is useful for a short review queue but costly when missing a duplicate matters. The validation budget gives no guarantee for new reports. This reuses the original ranking test set, and removing a ticket does not simulate every kind of new bug. The demonstration never changes an issue.
+
+Run `./verify.sh` to reproduce [the paired results](screening.json). The [decision code](demo/screening.mjs) sees ranked scores and IDs. Only the evaluation harness uses the known label to remove a ticket and check the outcome.
+
+The [CRUMQs paper, October 2025](https://arxiv.org/abs/2510.11956) studies missing evidence in question answering. The paired ticket experiment adapts that evaluation question to duplicate search. The [scikit-learn threshold guide](https://scikit-learn.org/stable/modules/classification_threshold.html) explains why tuning decisions should use separate validation data.
+
 ## Context and credit
 
 [GitHub’s January 2026 issue search preview](https://github.blog/changelog/2026-01-29-improved-search-for-github-issues-in-public-preview/) addresses vocabulary mismatch with semantic text search. [JANUS, 2024](https://arxiv.org/abs/2407.08610) studies visual scene matching and alignment for duplicate video reports. This smaller experiment isolates the value of one still attachment with a raw-pixel control. All fixtures and model weights are generated here. No external datasets, code packages or pretrained weights are required. See the repository [license](../../LICENSE).

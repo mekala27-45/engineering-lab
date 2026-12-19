@@ -1,7 +1,8 @@
+import {screening,suggest} from './screening.mjs'
 import {run,rank} from './search.mjs'
 
 const byId=id=>document.getElementById(id)
-const {cases,search,report}=run()
+const {cases,search,report,model}=run()
 const picker=byId('example'), input=byId('query'), slider=byId('weight')
 const featured=[3,142,cases.findIndex(c=>!c.image),158]
 const labels=['Popup with different wording','Stale screenshot','No screenshot','Misleading match']
@@ -80,3 +81,37 @@ const {stale,missing}=report.groups
 byId('warning').textContent='On '+stale.n+' stale screenshots, text alone got '+stale.text+
   ' right and the hybrid got '+stale.hybrid+'. All '+missing.n+' missing images fell back to text.'
 reset()
+
+const {summary,test}=screening(model.encode,report.hybrid.weight)
+const pairSelect=byId('pair')
+const examples=new Map([[1,'Correct suggestion'],[76,'False suggestion'],[3,'Deferred match']])
+for (const i of new Set([...examples.keys(),...cases.keys()])) {
+  pairSelect.add(new Option((examples.get(i) ?? cases[i].text.split(' • ')[0])+' · '+(i+1),i))
+}
+const {cutoff,screened,always}=summary
+byId('rule').textContent='Suggest a unique top result above '+cutoff.toFixed(6)+
+  '. Use '+Math.round(summary.weight*100)+'% image weight when attached.'
+byId('cost').textContent='With no duplicate, always suggesting the first ticket produced '+
+  always.falseAlerts+' false suggestions in '+always.pairs+' searches. Screening produced '+
+  screened.falseAlerts+'. With the duplicate present, correct suggestions fell from '+
+  always.right+' to '+screened.right+'. The cutoff deferred '+screened.deferred+
+  ' reports and suggested '+screened.wrong+' wrong tickets in that group.'
+function compareArchives() {
+  const i=Number(pairSelect.value), pair=test[i]
+  byId('reportTitle').textContent=cases[i].text
+  for (const side of ['present','absent']) {
+    const list=pair[side], chosen=suggest(list,cutoff)
+    const result=chosen===null ? 'Defer to reviewer' :
+      chosen===pair.id ? 'Correct suggestion' : 'False suggestion'
+    const style=chosen===null ? '' : chosen===pair.id ? 'right' : 'wrong'
+    const label=side==='present' ? 'Duplicate present' : 'Duplicate removed'
+    const lead=list[0]
+    byId(side).replaceChildren(
+      el('div',label+' · '+list.length+' tickets','num'),
+      el('h3',lead.text),
+      el('div','Top ticket #'+lead.id+' · '+lead.score.toFixed(6),'sub'),
+      el('strong',result,style))
+  }
+}
+pairSelect.onchange=compareArchives
+compareArchives()
