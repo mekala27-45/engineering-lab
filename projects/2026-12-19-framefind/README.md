@@ -4,6 +4,8 @@ A tester writes “Inventory • Popup will not close when returning.” The exi
 
 [Try the demo](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/) · [Interactive case study](https://mekala27-45.github.io/writing/framefind-screenshot-search) · [Benchmark results](results.json)
 
+[Search at scale](SCALE.md) compares a four-worker index with a full scan and a text shortlist over 30,000 synthetic tickets.
+
 ## Run
 
 From this directory, serve the demo with Python 3.12.

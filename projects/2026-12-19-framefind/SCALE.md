@@ -1,0 +1,46 @@
+# Searching 30,000 tickets in FrameFind
+
+A text shortlist can return the right first result while dropping other useful matches. To see it happen, run this from the FrameFind directory with Python 3.12.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
+```
+
+Open [the search comparison](http://127.0.0.1:8000/scale.html). Report 101 describes loading placeholders in Inventory. With 40% image weight, reranking 20 text matches retains three of the full scan's first five tickets. Select **Text only** and **Run search**. All five return. Underlined ticket numbers identify substitutions.
+
+## Reproduce the comparison
+
+Use Node 22. No package installation, model download or API key is required.
+
+```sh
+node scale-benchmark.mjs
+node --test scale.test.mjs
+./verify.sh
+```
+
+The benchmark trains the existing encoder, builds one fixed archive and runs the same 180 held-out descriptions against three methods. GitHub Actions also runs the original suite and tests real Web Workers in Chrome at 360 and 1180 pixels. The browser and Node use the same [worker handler](demo/engine.mjs).
+
+| Search method | Matches to full top five | Labeled ticket first |
+| --- | ---: | ---: |
+| Exhaustive scan | 900/900 | 147/180 |
+| Bounded tree | 900/900 | 147/180 |
+| Top 20 by text, then rerank | 635/900 | 147/180 |
+
+The tree matched the scan on every ticket ID, score and rank. Shortlist overlap counts IDs regardless of position. The shortcut lost 265 of 900 neighbors even though it matched every first result. Only one ticket per query is labeled, so lost neighbors measure disagreement with exhaustive retrieval. Their relevance is unknown.
+
+The index scored 1,460,983 of 5,400,000 possible ticket pairs plus 383,176 block bounds. A separate stress run increases image weight to 80% and cuts the text shortlist to five. It tests when the first result changes. The benchmark fails on any tree disagreement or if the default run scores over half the archive.
+
+## What the index guarantees
+
+1. [Build features](demo/market.mjs) from 1,000 combinations of client, region and build. Each has five screens and six symptoms. Randomize ticket order, generate separate screenshot bytes and fit one binary TF-IDF vocabulary before distributing tickets. Worker-local IDF would make scores incomparable. Training uses 480 original synthetic training images. The image weight is frozen from the original validation experiment.
+2. [Partition](demo/pool.mjs) by ticket number across four workers. Each builds a binary tree over normalized text and 16 nonnegative image features. Split the widest coordinate near its midpoint. If one side gets under 10% of the rows, split at the median instead. Identical vectors share a leaf.
+3. [Search](demo/tree.mjs) the more promising child first. A block stores the maximum in each dimension. Multiplying by nonnegative query coordinates and summing gives an upper bound on each dot product. Clipping each channel at one and taking a nonnegative weighted sum preserve that bound. Skip only if the bound is strictly below the current kth score. A tie could still win by ID. Missing screenshots use text alone.
+4. Merge the four ordered lists. A ticket outside its shard's first five already has five tickets ahead of it globally. The same argument applies to the text shortlist before reranking. The shortcut still scans every text vector and reranks up to four local shortlists before selecting the global text finalists. A stale, missing or duplicate reply invalidates the search. Run again to rebuild the snapshot.
+
+## Cost and limits
+
+The index trades build time and memory for fewer scored pairs. With d features and n tickets, dense ticket storage costs O(nd). Each tree node adds d maxima. A query can still visit every leaf. Timing includes local top-k maintenance over four partitions in sequence, excludes feature preparation, transport and global merge, and rotates method order after ten warm-ups. Browser comparisons execute all three paths to check parity. Their combined latency is unsuitable for estimating an individual method.
+
+These fixtures repeat layouts, use a small vocabulary and always include the answer. The original 30-ticket experiment has different text statistics, so its accuracy cannot establish improvement on this workload. The four workers share one machine and the index is read-only. This demo does not handle live ingestion, negative embedding coordinates or cross-host failures.
+
+[OpenSearch hybrid query documentation](https://docs.opensearch.org/latest/query-dsl/compound/hybrid/) describes the effect of per-shard candidate depth. [Elastic's 2019 article on Block-Max WAND](https://www.elastic.co/blog/faster-retrieval-of-top-hits-in-elasticsearch-with-block-max-wand) explains safe pruning with score bounds. This implementation uses a feature tree and a weighted cosine score. It reuses FrameFind's own renderer, fixtures and encoder.

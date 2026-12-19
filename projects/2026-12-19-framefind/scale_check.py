@@ -1,0 +1,91 @@
+"""Exercise the real module workers at desktop and phone widths in Chrome."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
+import shutil
+import subprocess
+
+# Keep the parent load pending while the iframe initializes four real workers.
+# The test explicitly releases the HTTP barrier on completion or failure.
+PAGE = """<!doctype html><meta charset="utf-8">
+<output id="verdict">waiting</output>
+<iframe width="WIDTH" height="1400" src="scale.html"></iframe>
+<script>
+const frame = document.querySelector('iframe')
+const wait = () => new Promise(resolve => setTimeout(resolve, 40))
+const check = (ok, why) => { if (!ok) throw new Error(why) }
+frame.onload = async () => {
+  const doc = frame.contentDocument
+  const get = id => doc.getElementById(id)
+  const idle = async () => {
+    for (let i = 0; i < 450 && get('count').disabled; i++) await wait()
+    check(!get('output').hidden, get('status').textContent)
+    check(get('parity').textContent === '5 / 5 exact', 'index diverged')
+    check(doc.querySelectorAll('.track').length === 4, 'worker bars')
+    check(doc.querySelectorAll('tbody tr').length === 5, 'rank rows')
+    check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'overflow')
+  }
+  try {
+    await idle()
+    check(get('retain').textContent === '3 / 5', 'default shortlist')
+    check(doc.querySelectorAll('.missed').length === 2, 'miss markers')
+    get('depth').value = '5'
+    get('weight').value = '0'
+    get('weight').dispatchEvent(new Event('change', {bubbles:true}))
+    check(get('output').hidden, 'stale result')
+    doc.querySelector('button').click()
+    await idle()
+    check(get('retain').textContent === '5 / 5', 'text parity')
+    get('count').value = '3000'
+    get('example').value = '103'
+    get('weight').value = '0.4'
+    doc.querySelector('button').click()
+    await idle()
+    check(get('cost').textContent.includes('3,000 tickets'), 'wrong snapshot')
+    check(get('report').textContent.includes('Returns'), 'wrong report')
+    document.getElementById('verdict').textContent = 'passed'
+  } catch(e) {
+    document.getElementById('verdict').textContent = e.message
+  } finally { await fetch('/done') }
+}
+</script>
+<img alt="" src="/barrier">"""
+
+class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path in ('/barrier', '/done'):
+            if self.path == '/barrier':
+                self.server.done.wait(32)
+            else:
+                self.server.done.set()
+            self.send_response(204)
+            self.end_headers()
+        else:
+            super().do_GET()
+
+    def log_message(self, *args):
+        pass
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp) / "site"
+    shutil.copytree("demo", root)
+    for width in (1180, 360):
+        (root / "check.html").write_text(PAGE.replace("WIDTH", str(width)))
+        with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=root)) as server:
+            server.done = Event()
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                url = f"http://127.0.0.1:{server.server_port}/check.html"
+                response = subprocess.run(
+                    ["google-chrome", "--headless", "--disable-background-networking",
+                     f"--user-data-dir={tmp}/profile{width}", "--dump-dom", url],
+                    capture_output=True, text=True, timeout=50,
+                )
+                if response.returncode or '<output id="verdict">passed</output>' not in response.stdout:
+                    raise RuntimeError(response.stdout[:350] + response.stderr[-350:])
+                print(f"FrameFind scale controls passed at {width}px")
+            finally:
+                server.done.set()
+                server.shutdown()
