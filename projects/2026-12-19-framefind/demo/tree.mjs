@@ -118,22 +118,45 @@ export function shortlist(rows, q, depth) {
 
 // Local top k suffices because every shard uses the same total order.
 // Require every partition from this request before making a completeness claim.
-export function combine(parts, request, sizes, k, depth) {
+function checkHits(hits, count) {
+  if (!Array.isArray(hits) || hits.length !== count) throw new Error('inconsistent shard')
+  const ids = new Set()
+  for (const [i, hit] of hits.entries()) {
+    if (!Number.isSafeInteger(hit.id) || hit.id < 1 || ids.has(hit.id) ||
+        !Number.isFinite(hit.score) || hit.score < 0 || hit.score > 1 ||
+        (i && order(hits[i - 1], hit) > 0)) throw new Error('invalid ranked hits')
+    ids.add(hit.id)
+  }
+}
+
+export function combine(parts, request, sizes, k, depth, mode = 'compare') {
+  if (!['compare', 'index', 'scan'].includes(mode)) throw new Error('invalid mode')
   if (!sizes.length || parts.length !== sizes.length || depth < k) throw new Error('incomplete search')
   const seen = new Set()
   let visited = 0, skipped = 0, bounds = 0
   for (const p of parts) {
     if (p.request !== request || seen.has(p.shard) || !Number.isInteger(p.shard) ||
         p.shard < 0 || p.shard >= sizes.length || p.visited + p.skipped !== sizes[p.shard] ||
-        p.top.length !== Math.min(k, sizes[p.shard]) || p.full.length !== p.top.length ||
-        p.lex.length !== Math.min(depth, sizes[p.shard])) throw new Error('inconsistent shard')
+        (p.mode ?? 'compare') !== mode ||
+        ![p.visited, p.skipped, p.bounds].every(n => Number.isSafeInteger(n) && n >= 0) ||
+        (mode === 'scan' && (p.skipped || p.bounds))) throw new Error('inconsistent shard')
+    const count = Math.min(k, sizes[p.shard])
+    checkHits(p.top, count)
+    if (mode === 'compare') {
+      checkHits(p.full, count)
+      checkHits(p.lex, Math.min(depth, sizes[p.shard]))
+      if (p.lex.some(h => !Number.isFinite(h.hybrid))) throw new Error('invalid hybrid score')
+    } else if (p.full || p.lex) throw new Error('unexpected comparison data')
     seen.add(p.shard)
     visited += p.visited
     skipped += p.skipped
     bounds += p.bounds
   }
   const merge = field => parts.flatMap(p => p[field]).sort(order)
-  const full = merge('full').slice(0, k), top = merge('top').slice(0, k)
+  const top = merge('top').slice(0, k)
+  checkHits(top, Math.min(k, sizes.reduce((a, b) => a + b, 0)))
+  if (mode !== 'compare') return {mode, top, visited, skipped, bounds}
+  const full = merge('full').slice(0, k)
   const limited = merge('lex').slice(0, depth).map(x => ({id: x.id, score: x.hybrid})).sort(order).slice(0, k)
   const overlap = list => list.filter(x => full.some(y => x.id === y.id)).length
   return {full, top, limited, visited, skipped, bounds, retained: overlap(limited),
@@ -142,7 +165,13 @@ export function combine(parts, request, sizes, k, depth) {
 
 export function partition(shard, rows) {
   const root = build(rows)
-  return ({request, q, k, depth}) => ({
-    shard, request, ...lookup(root, q, k), full: scan(rows, q, k), lex: shortlist(rows, q, depth)
-  })
+  return ({request, q, k, depth, mode = 'compare'}) => {
+    const header = {shard, request, mode}
+    if (mode === 'scan') {
+      return {...header, top: scan(rows, q, k), visited: rows.length, skipped: 0, bounds: 0}
+    }
+    if (mode === 'index') return {...header, ...lookup(root, q, k)}
+    if (mode !== 'compare') throw new Error('invalid mode')
+    return {...header, ...lookup(root, q, k), full: scan(rows, q, k), lex: shortlist(rows, q, depth)}
+  }
 }

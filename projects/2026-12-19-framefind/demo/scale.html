@@ -11,18 +11,35 @@
 <header><strong>FrameFind</strong><span>Retrieval benchmark</span><a href="./index.html">Original demo</a></header>
 <main>
 <p class="over">Four workers · Synthetic reports</p>
-<h1>Which matches survive a shortcut?</h1>
-<p>Compare full search with an index that skips blocks and a shortcut that reranks only the strongest text matches.</p>
-<form id="controls">
+<h1>Find a ticket. Check the ranking.</h1>
+<p>Search a synthetic issue archive or replay a labeled report to compare three search methods.</p>
+<form id="controls" autocomplete="off">
+<div class="editor">
+  <label for="phrase">Your bug report</label>
+  <input type="search" id="phrase" maxlength="250" spellcheck="false" aria-describedby="hint" placeholder="Try mobile north build120 Inventory loading bars">
+  <div class="options">
+    <span id="hint">Leave blank to replay the selected test report.</span>
+    <label><input id="attach" type="checkbox"> Include the sample screenshot with my text</label>
+  </div>
+</div>
 <label>Archive<select id="count"><option value="3000">3,000 tickets</option><option value="30000" selected>30,000 tickets</option></select></label>
 <label>Test report<select id="example"></select></label>
 <label>Image weight<select id="weight"><option value="0">Text only</option><option selected value="0.4">40%</option><option value="0.8">80%</option><option value="1">Image only</option></select></label>
 <label>Text shortlist<select id="depth"><option>5</option><option selected>20</option><option>100</option></select></label>
 <label>Worker 2<select id="fault"><option value="0">Normal</option><option value="1">Stop once</option><option value="2">Stop twice</option></select></label>
-<button type="submit" disabled>Run search</button>
+<button id="run" type="submit" disabled>Run search</button>
 </form>
 <p id="status" role="status">Training the encoder and preparing the archive…</p>
 <details><summary>Test a worker failure</summary><p>Choose <b>Stop once</b> to terminate worker 2 after sending a search. FrameFind restores only that partition and replays the query once. Choose <b>Stop twice</b> to lose the replacement too. The incomplete ranking stays hidden.</p></details>
+<section id="live" hidden aria-label="Custom search">
+  <div class="panel">
+    <small>Index results · Unlabeled query</small><h2 id="customText"></h2>
+    <p id="customSummary"></p>
+    <ol id="matches"></ol>
+    <div class="verify"><button id="audit" type="button">Check against full scan</button>
+      <span id="auditResult" role="status"></span></div>
+  </div>
+</section>
 <section id="output" hidden>
 <div id="query"><canvas id="image" width="64" height="48" role="img" aria-label="Synthetic report screenshot"></canvas>
 <div><small id="attachment"></small><h2 id="report"></h2><p id="target"></p></div></div>

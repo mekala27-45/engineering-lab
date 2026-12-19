@@ -33,6 +33,42 @@ frame.onload = async () => {
     check(doc.querySelectorAll('.missed').length === 2, 'miss markers')
     const rows = () => get('ranking').textContent
     const expected = rows()
+    const typeQuery = text => {
+      get('phrase').value = text
+      get('phrase').dispatchEvent(new Event('input', {bubbles:true}))
+    }
+    const done = async () => {
+      for (let i = 0; i < 300 && get('count').disabled; i++) await wait()
+      check(!get('count').disabled, 'custom search timed out')
+    }
+    typeQuery('mobile north build120 Inventory loading bars never finish')
+    get('run').click()
+    await done()
+    check(get('output').hidden && !get('live').hidden, 'expected index only')
+    check(get('matches').children.length === 5, 'five matches')
+    check(get('matches').firstChild.textContent.includes('#11121'), 'wrong first ticket')
+    check(get('auditResult').textContent.includes('has not run'), 'premature validation')
+    get('audit').click()
+    await done()
+    check(get('auditResult').textContent.includes('ranks match across 30,000'), 'audit failed')
+    typeQuery('xyzzyzzzz')
+    check(get('live').hidden && !get('auditResult').textContent, 'stale audit')
+    get('run').click()
+    await done()
+    check(get('live').hidden && get('status').textContent.includes('No archive terms'), 'empty evidence')
+    typeQuery('<img src=x onerror=alert(1)> Inventory')
+    get('attach').click()
+    get('fault').value = '1'
+    get('run').click()
+    await done()
+    check(get('customText').children.length === 0 && get('customText').textContent.startsWith('<img'), 'unsafe rendering')
+    check(get('customSummary').textContent.includes('image weight 40%'), 'sample attachment')
+    check(get('status').textContent.includes('Rebuilt worker 2'), 'index recovery failed')
+    get('audit').click()
+    await done()
+    check(get('auditResult').textContent.includes('ranks match'), 'recovered audit failed')
+    check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'custom overflow')
+    typeQuery('')
     get('fault').value = '1'
     doc.querySelector('button').click()
     await idle()

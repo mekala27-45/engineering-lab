@@ -79,12 +79,73 @@ function paint(q, result) {
   el('output').hidden = false
 }
 
-async function runSearch() {
+let lastSearch = null
+
+function invalidate() {
+  lastSearch = null
   el('output').hidden = true
+  el('live').hidden = true
+  put('auditResult', '')
+}
+
+function enableControls(enabled) {
+  for (const field of controls.elements) field.disabled = !enabled
+  if (enabled) {
+    const custom = Boolean(el('phrase').value.trim())
+    el('depth').disabled = custom
+    el('attach').disabled = !custom
+    el('weight').disabled = custom && !el('attach').checked
+    put('run', custom ? 'Find tickets' : 'Run search')
+  }
+}
+
+function showMatches(query, vector, result, elapsed) {
+  lastSearch = {vector, top: result.top}
+  put('customText', query.text)
+  const imageNote = query.image ? 'Sample image weight ' + Math.round(vector.weight * 100) + '%.' : 'Text only.'
+  put('customSummary', imageNote + ' Scored ' + fmt(result.visited) + ' of ' + fmt(snapshot.rows.length) +
+    ' tickets and checked ' + fmt(result.bounds) + ' blocks in ' + elapsed.toFixed(2) +
+    ' ms after indexing. Scores measure similarity, not confidence.')
+  el('matches').replaceChildren()
+  for (const hit of result.top) {
+    const item = add(el('matches'), 'li')
+    add(item, 'b', '#' + hit.id + ' · ' + hit.score.toFixed(4))
+    add(item, 'span', snapshot.rows[hit.id - 1].text)
+  }
+  put('auditResult', 'Full scan has not run.')
+  el('audit').disabled = false
+  el('live').hidden = false
+}
+
+el('audit').addEventListener('click', async () => {
+  if (!lastSearch) return
+  const {vector, top} = lastSearch
+  el('audit').disabled = true
+  enableControls(false)
+  try {
+    put('auditResult', 'Scanning every ticket…')
+    const reference = await searchPool.search(vector, 5, 5, 'scan')
+    const same = reference.top.length === top.length &&
+      top.every((hit, i) => hit.id === reference.top[i].id && hit.score === reference.top[i].score)
+    put('auditResult', same ? 'All five IDs, scores and ranks match across ' +
+      fmt(reference.visited) + ' tickets.' : 'Mismatch. The full scan returned a different ranking.')
+  } catch (error) {
+    searchPool.close()
+    snapshot = null
+    lastSearch = null
+    put('auditResult', 'Check unavailable. Run a fresh search.')
+  } finally {
+    enableControls(true)
+  }
+})
+
+async function runSearch() {
+  invalidate()
+  const text = el('phrase').value.trim()
   const size = Number(el('count').value)
   const weight = Number(el('weight').value)
   const depth = Number(el('depth').value)
-  for (const field of controls.elements) field.disabled = true
+  enableControls(false)
   try {
     if (snapshot?.rows.length !== size) {
       searchPool?.close()
@@ -102,30 +163,45 @@ async function runSearch() {
       searchPool = openPool(factory)
       await searchPool.load(vectors)
     }
-    const q = snapshot.cases[el('example').selectedIndex]
+    const sample = snapshot.cases[el('example').selectedIndex]
+    const q = text ? {text, image: el('attach').checked ? sample.image : null} : sample
+    let vector
+    try {
+      vector = snapshot.features.query(q, weight)
+    } catch (error) {
+      if (error.message !== 'no indexed evidence') throw error
+      put('status', 'No archive terms matched. Try a screen name such as Inventory or Billing.')
+      return
+    }
     stopsLeft = Number(el('fault').value)
-    const result = await searchPool.search(snapshot.features.query(q, weight), 5, depth)
-    paint(q, result)
+    const start = performance.now()
+    const result = await searchPool.search(vector, 5, depth, text ? 'index' : 'compare')
+    if (text) showMatches(q, vector, result, performance.now() - start)
+    else paint(q, result)
     const recovery = result.recovery
     const note = recovery
       ? 'Rebuilt worker ' + (recovery.shard + 1) + ' from ' + fmt(recovery.reloaded) +
         ' tickets. Replayed one partition and kept three replies. '
       : 'All four workers replied. '
-    put('status', note + (q.image ? 'Image weight ' + (100 * weight) + '%.' : 'No screenshot. Using text only.'))
+    const imageInfo = q.image ? 'Image weight ' + (100 * weight) + '%.' : 'No screenshot. Using text only.'
+    put('status', note + (text ? 'Index search complete. ' + (el('attach').checked ? imageInfo : '') : imageInfo))
   } catch (error) {
     searchPool?.close()
     snapshot = null
     put('status', 'No complete result. ' + error.message + '. Choose Normal and run again to rebuild.')
   } finally {
-    for (const field of controls.elements) field.disabled = false
+    enableControls(true)
   }
 }
 
 for (let i = 101; i <= 280; i++) el('example').add(new Option('Report ' + i, i))
-controls.addEventListener('change', () => {
-  el('output').hidden = true
-  put('status', 'Settings changed. Run search to compare.')
-})
+function changed() {
+  invalidate()
+  enableControls(true)
+  put('status', el('phrase').value.trim() ? 'Custom search uses the index only.' : 'Run search to compare the sample.')
+}
+controls.addEventListener('change', changed)
+el('phrase').addEventListener('input', changed)
 controls.addEventListener('submit', event => { event.preventDefault(); runSearch() })
-window.addEventListener('pagehide', () => { searchPool?.close(); snapshot = null })
+window.addEventListener('pagehide', () => { invalidate(); searchPool?.close(); snapshot = null })
 runSearch()

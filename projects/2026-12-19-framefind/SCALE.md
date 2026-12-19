@@ -8,6 +8,23 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 Open [the search comparison](http://127.0.0.1:8000/scale.html). Report 101 describes loading placeholders in Inventory. With 40% image weight, reranking 20 text matches retains three of the full scan's first five tickets. Select **Text only** and **Run search**. All five return. Underlined ticket numbers identify substitutions.
 
+## Search a report of your own
+
+Type `mobile north build120 Inventory loading bars never finish` and choose **Find tickets**. The first result should be **#11121**. Try removing the build number to see how ties change the result. Text is processed in the tab. Use synthetic descriptions only.
+
+A custom search asks each worker for its indexed top five and skips both the exhaustive scan and the shortlist. **Check against full scan** sends the same query to a separate exhaustive path on the same snapshot. The check compares all five IDs, scores and positions. Editing the text discards the check. A matching scan confirms ranking consistency. A custom description has no relevance label.
+
+Optionally attach the selected sample's screenshot. Report 101 has a screenshot. Reports without one fall back to text. If the text contains no indexed terms and there is no usable image, the demo requests a different description. Clear the text to return to the original labeled comparison.
+
+Node 22 can run the same index directly. The second command runs the additional check.
+
+```sh
+node search.mjs "mobile north build120 Inventory loading bars never finish"
+node search.mjs --verify "mobile north build120 Inventory loading bars never finish"
+```
+
+The JSON result includes the archive size, scored and skipped counts, and five ranked tickets. The `verified` field is null until requested. Failed checks and invalid input return a nonzero exit code.
+
 ## Lose one search worker
 
 For a standalone walkthrough, save the raw [FrameFind-Scale.html](FrameFind-Scale.html) file and open it in a current browser with JavaScript and Web Workers enabled. It includes the encoder, index, fixtures and worker code. The page blocks network requests. Regenerate it with `node bundle-scale.mjs`.
@@ -32,7 +49,8 @@ Use Node 22. No package installation, model download or API key is required.
 
 ```sh
 node scale-benchmark.mjs
-node --test scale.test.mjs recovery.test.mjs
+node worker-benchmark.mjs
+node --test scale.test.mjs recovery.test.mjs search.test.mjs
 ./verify.sh
 ```
 
@@ -57,7 +75,11 @@ The index scored 1,460,983 of 5,400,000 possible ticket pairs plus 383,176 block
 
 ## Cost and limits
 
-The index trades build time and memory for fewer scored pairs. With d features and n tickets, dense ticket storage costs O(nd). Each tree node adds d maxima. A query can still visit every leaf. Timing includes local top-k maintenance over four partitions in sequence, excludes feature preparation, transport and global merge, and rotates method order after ten warm-ups. Browser comparisons execute all three paths to check parity. Their combined latency is unsuitable for estimating an individual method.
+The index trades build time and memory for fewer scored pairs. With d features and n tickets, dense ticket storage costs O(nd). Each tree node adds d maxima. A query can still visit every leaf. The original scale benchmark includes local top-k maintenance over four partitions in sequence, excludes feature preparation, transport and global merge, and rotates method order after ten warm-ups. The labeled browser replay executes all three paths. Its combined latency is unsuitable for estimating an individual method.
+
+[The worker benchmark](worker-benchmark.mjs) measures the round trip for an isolated index search versus an isolated full scan. Both reuse the same four Node workers, with one outstanding query at a time. After ten warm-up pairs, alternate which method goes first for each of 180 reports. Include vectorization, dispatch, communication, validation and merging. Report one-time setup separately. The test fails on any difference between rankings. Timing varies by host and excludes network and screen rendering. The browser's custom search timer starts after vectorization.
+
+[OpenSearch benchmark definitions](https://docs.opensearch.org/latest/benchmark/user-guide/concepts/) and [Elastic's profiling notes](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-profile) explain why execution time inside a worker cannot establish caller latency.
 
 These fixtures repeat layouts, use a small vocabulary and always include the answer. The original 30-ticket experiment has different text statistics, so its accuracy cannot establish improvement on this workload. The four workers share one machine and the index is read-only. This demo does not handle live ingestion, negative embedding coordinates or cross-host failures.
 

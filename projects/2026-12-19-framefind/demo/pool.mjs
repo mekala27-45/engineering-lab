@@ -70,12 +70,14 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
     } else if (!ready || answer.request !== pending.message.request) {
       throw new Error('unexpected worker reply')
     }
+    if (ready && [answer.top, answer.full, answer.lex].some(list =>
+      list?.some(hit => hit.id % size !== shard))) throw new Error('wrong worker for ticket')
     pending.replies.set(shard, answer)
     if (pending.replies.size !== size) return
     const {message, replies, resolve, recovery} = pending
     const parts = [...replies.values()].sort((a, b) => a.shard - b.shard)
     const result = ready
-      ? {...combine(parts, message.request, sizes, message.k, message.depth), parts, recovery}
+      ? {...combine(parts, message.request, sizes, message.k, message.depth, message.mode), parts, recovery}
       : sizes.slice()
     clearTimers()
     ready = true
@@ -121,12 +123,13 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
         start(i)
       })
     },
-    async search(q, k = 5, depth = 20) {
+    async search(q, k = 5, depth = 20, mode = 'compare') {
       if (closed || !ready || pending) throw new Error('workers unavailable or busy')
       if (!Number.isInteger(k) || !Number.isInteger(depth) || k < 1 || depth < k || depth > 100) {
         throw new RangeError('bad result depth')
       }
-      const message = {type: 'search', q: structuredClone(q), k, depth, request: ++serial}
+      if (!['compare', 'index', 'scan'].includes(mode)) throw new RangeError('invalid mode')
+      const message = {type: 'search', mode, q: structuredClone(q), k, depth, request: ++serial}
       return sendAll(i => slots[i].worker.postMessage(message), message)
     }
   }

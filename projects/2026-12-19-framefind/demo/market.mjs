@@ -69,7 +69,7 @@ export function fit(rows, encode) {
       if (typeof text !== 'string' || text.length > 250 || !Number.isFinite(weight)
           || weight < 0 || weight > 1) throw new TypeError('invalid query or weight')
       const {v, active} = vector(text, image)
-      if (!image && !active.length) throw new RangeError('no indexed evidence')
+      if (!active.length && (!image || weight === 0)) throw new RangeError('no indexed evidence')
       return {v, active, offset: words.size, weight: image ? weight : 0}
     }
   }
