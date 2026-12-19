@@ -6,7 +6,11 @@ A tester writes “Inventory • Popup will not close when returning.” The exi
 
 ## Run
 
-From this directory, serve the demo with Python 3.12.
+**[FrameFind.html](FrameFind.html)** is the complete offline demo. Save the raw file and open it in a browser. The model trains in the page. The demo includes all 180 test reports, the missing-ticket and screen-event replays, the chart and the license. It makes no API calls.
+
+Select **Text only** and **Reset case** to see ticket 126 move from fourth to first. In **Remove the duplicate**, select **Wrong screen** and toggle the decision rule. In **Check the screen**, select **Inventory, 5 seconds ago** to see a confident mistake.
+
+To work on the source, serve the demo from this directory with Python 3.12.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
@@ -15,6 +19,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **Reset case**. Try **Stale screenshot** next. Adding an unrelated attachment drops the right ticket from seventh to seventeenth. Editing the report hides the answer because the original label may no longer apply.
 
 Run `./verify.sh` with Node 22 or newer. It checks syntax, trains the model, reproduces the results and tests input handling. The hosted run also requires Python and Google Chrome for the browser controls at 360 and 1180 pixels. Without Chrome, local runs report that skip.
+
+After changing the demo, run `node offline.mjs` to regenerate the download. The tests compare the generated HTML byte for byte with the checked-in file. Chrome opens an isolated copy from disk and tests its controls in a 360-pixel frame. The offline build keeps navigation inside the file.
 
 ## How the search works
 

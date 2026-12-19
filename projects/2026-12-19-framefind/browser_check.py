@@ -114,3 +114,5 @@ with TemporaryDirectory() as tmp:
                 print(f"Browser controls passed at {width}px")
         finally:
             server.shutdown()
+
+subprocess.run(["python3", "offline_check.py"], check=True, timeout=90)

@@ -1,3 +1,4 @@
+import {buildOffline} from './offline.mjs'
 import {assignmentStudy,distribution} from './assignment.mjs'
 import {assignmentChart} from './assignment-chart.mjs'
 import {scopeStudy,scoped,screenField} from './demo/scope.mjs'
@@ -292,4 +293,29 @@ test('independent sequential draws reproduce the assignment table and chart',()=
     assert.ok(Math.abs(row.mean-expected)<1e-10)
   }
   console.log(JSON.stringify(result))
+})
+
+const source=path=>readFileSync(new URL(path,import.meta.url),'utf8')
+test('offline download matches the current demo and has no remote assets',()=>{
+  const html=buildOffline(source)
+  assert.equal(html,source('FrameFind.html'))
+  assert.ok(html.includes("connect-src 'none'"))
+  assert.ok(html.includes('Apache License'))
+  assert.equal((html.match(/<script\b/g) ?? []).length,1)
+  assert.equal((html.match(/<img\b/g) ?? []).length,1)
+  assert.equal((html.match(/<link\b/g) ?? []).length,0)
+  for (const [,target] of html.matchAll(/\bhref="([^"]+)"/g)) {
+    assert.ok(target.startsWith('#') && html.includes('id="'+target.slice(1)+'"'))
+  }
+  const data=html.match(/src="data:image\/svg\+xml,([^"]+)"/)
+  assert.equal(decodeURIComponent(data[1]),source('demo/assignment.svg'))
+})
+test('offline builder rejects unexpected assets, dependencies and missing markers',()=>{
+  function mutate(file,before,after) {
+    return ()=>buildOffline(path=>path===file ? source(path).replace(before,after) : source(path))
+  }
+  assert.throws(mutate('demo/index.html','</main>','<img src="./missing.png"></main>'),/external asset/)
+  assert.throws(mutate('demo/index.html','./style.css','./other.css'),/expected one/)
+  assert.throws(mutate('demo/app.mjs','{run,rank}','{unknown,rank}'),/unknown dependency/)
+  assert.throws(mutate('demo/style.css',':root','@import "extra.css"; :root'),/unsupported embedded/)
 })
