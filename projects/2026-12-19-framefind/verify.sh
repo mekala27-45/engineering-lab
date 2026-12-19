@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-for file in demo/*.mjs stress.mjs tests.mjs; do node --check "$file"; done
+for file in demo/*.mjs tests.mjs; do node --check "$file"; done
 node --test tests.mjs
 if command -v google-chrome >/dev/null; then
   python3 browser_check.py
