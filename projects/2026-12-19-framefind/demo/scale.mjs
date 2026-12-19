@@ -1,3 +1,5 @@
+import {render} from './fixtures.mjs'
+import {compareScreens} from './pixel.mjs'
 import {prepare} from './market.mjs'
 import {openPool} from './pool.mjs'
 
@@ -35,21 +37,117 @@ function add(where, tag, value = '') {
   return node
 }
 
+function draw(canvas, bytes) {
+  const ctx = canvas.getContext('2d')
+  const image = ctx.createImageData(64, 48)
+  for (let i = 0; i < bytes.length; i++) {
+    const v = bytes[i]
+    image.data.set([v, v, v, 255], i * 4)
+  }
+  ctx.putImageData(image, 0, 0)
+}
+
+let inspect = null
+
+function pressed(id, state) {
+  el(id).setAttribute('aria-pressed', String(state))
+}
+
+function compareView(overlay) {
+  if (!inspect) return
+  const {query, pixels} = inspect
+  const show = Boolean(query.image && overlay)
+  pressed('side', !show)
+  pressed('diff', show)
+  el('difference').hidden = !show
+  if (!show) return draw(el('preview'), pixels)
+  const threshold = Number(el('cutoff').value)
+  const mask = compareScreens(query.image, pixels, threshold)
+  el('preview').getContext('2d').putImageData(new ImageData(mask.pixels, 64, 48), 0, 0)
+  put('level', threshold)
+  put('delta', fmt(mask.changed) + ' / 3,072 pixels marked')
+}
+
+function selectMatch(i) {
+  const {hits, query, result} = inspect
+  const hit = hits[i]
+  const row = snapshot.rows[hit.id - 1]
+  inspect.pixels = render(row.kind, row.seed)
+  const rank = result.top.findIndex(other => other.id === hit.id)
+  const mark = rank < 0 ? 'Outside index top five' : 'Index rank ' + (rank + 1)
+  put('selection', 'Ticket #' + hit.id + ' · ' + mark + ' · Similarity ' + hit.score.toFixed(4))
+  put('candidate', 'Ticket ' + hit.id)
+  put('ticket', row.text)
+  el('preview').setAttribute('aria-label', 'Selected screenshot. ' + row.text)
+  for (const [j, button] of [...el('matches').querySelectorAll('button')].entries()) {
+    button.setAttribute('aria-pressed', String(i === j))
+  }
+  compareView(Boolean(query.image) && el('diff').getAttribute('aria-pressed') === 'true')
+}
+
+function showStrip(limited) {
+  if (!inspect) return
+  const hits = limited ? inspect.result.limited : inspect.result.top
+  inspect.hits = hits
+  pressed('indexed', !limited)
+  pressed('limited', limited)
+  const list = el('matches')
+  list.replaceChildren()
+  hits.forEach((hit, i) => {
+    const row = snapshot.rows[hit.id - 1]
+    const button = add(add(list, 'li'), 'button')
+    button.type = 'button'
+    button.setAttribute('aria-label', 'Rank ' + (i + 1) + ', ticket ' + hit.id + '. ' + row.text)
+    const thumb = add(button, 'canvas')
+    thumb.width = 64
+    thumb.height = 48
+    thumb.setAttribute('aria-hidden', 'true')
+    draw(thumb, render(row.kind, row.seed))
+    add(button, 'span', '#' + hit.id)
+    button.addEventListener('click', () => selectMatch(i))
+    button.addEventListener('keydown', event => {
+      const step = {ArrowRight: 1, ArrowLeft: -1}[event.key]
+      if (!step) return
+      event.preventDefault()
+      const next = (i + step + hits.length) % hits.length
+      list.children[next].firstChild.focus()
+      selectMatch(next)
+    })
+  })
+  selectMatch(0)
+}
+
+function showInspector(query, result) {
+  inspect = {query, result}
+  el('stage').hidden = false
+  el('rankMode').hidden = !result.limited
+  el('image').hidden = !query.image
+  el('empty').hidden = Boolean(query.image)
+  el('diff').disabled = !query.image
+  el('side').disabled = !query.image
+  pressed('diff', false)
+  put('source', query.id ? 'Report ' + query.id : 'Your report')
+  put('description', query.text)
+  if (query.image) {
+    draw(el('image'), query.image)
+    el('image').setAttribute('aria-label', 'Report screenshot. ' + (query.description || 'Sample attachment'))
+  }
+  showStrip(false)
+}
+
+el('diff').addEventListener('click', () => compareView(true))
+el('side').addEventListener('click', () => compareView(false))
+el('cutoff').addEventListener('input', () => compareView(true))
+el('indexed').addEventListener('click', () => showStrip(false))
+el('limited').addEventListener('click', () => showStrip(true))
+el('settings').open = !matchMedia('(max-width:830px)').matches
+
 function paint(q, result) {
   const {rows} = snapshot
   const {top, full, limited, visited, skipped, bounds, parts, retained, exact} = result
-  const canvas = el('image')
-  canvas.hidden = !q.image
-  if (q.image) {
-    const ctx = canvas.getContext('2d')
-    const pixels = ctx.createImageData(64, 48)
-    q.image.forEach((v, i) => pixels.data.set([v, v, v, 255], i * 4))
-    ctx.putImageData(pixels, 0, 0)
-  }
-  put('report', q.text)
-  put('attachment', 'Attachment · ' + q.attachment)
+  showInspector(q, result)
   const target = rows.find(row => row.text === q.key)
-  put('target', 'Labeled ticket #' + target.id + ' · ' + q.key +
+  put('target', 'Sample attachment ' + q.attachment + ' · Labeled ticket #' + target.id + ' · ' + q.key +
     (full[0].id === target.id ? ' · Ranked first' : ' · Missed at rank one'))
   put('parity', exact ? '5 / 5 exact' : 'Mismatch')
   put('skip', (100 * skipped / rows.length).toFixed(1) + '%')
@@ -64,7 +162,6 @@ function paint(q, result) {
     add(track, 'div').style.width = (100 * part.visited / total) + '%'
   }
   el('ranking').replaceChildren()
-  el('hits').replaceChildren()
   full.forEach((hit, i) => {
     const tr = add(el('ranking'), 'tr')
     add(tr, 'th', i + 1).scope = 'row'
@@ -72,9 +169,6 @@ function paint(q, result) {
       const cell = add(tr, 'td', item.id)
       if (!full.some(x => x.id === item.id)) cell.className = 'missed'
     }
-    const line = add(el('hits'), 'div')
-    add(line, 'b', '#' + hit.id + ' · ' + hit.score.toFixed(4))
-    add(line, 'span', rows[hit.id - 1].text)
   })
   el('output').hidden = false
 }
@@ -83,6 +177,8 @@ let lastSearch = null
 
 function invalidate() {
   lastSearch = null
+  inspect = null
+  el('stage').hidden = true
   el('output').hidden = true
   el('live').hidden = true
   put('auditResult', '')
@@ -101,17 +197,11 @@ function enableControls(enabled) {
 
 function showMatches(query, vector, result, elapsed) {
   lastSearch = {vector, top: result.top}
-  put('customText', query.text)
+  showInspector(query, result)
   const imageNote = query.image ? 'Sample image weight ' + Math.round(vector.weight * 100) + '%.' : 'Text only.'
   put('customSummary', imageNote + ' Scored ' + fmt(result.visited) + ' of ' + fmt(snapshot.rows.length) +
     ' tickets and checked ' + fmt(result.bounds) + ' blocks in ' + elapsed.toFixed(2) +
-    ' ms after indexing. Scores measure similarity, not confidence.')
-  el('matches').replaceChildren()
-  for (const hit of result.top) {
-    const item = add(el('matches'), 'li')
-    add(item, 'b', '#' + hit.id + ' · ' + hit.score.toFixed(4))
-    add(item, 'span', snapshot.rows[hit.id - 1].text)
-  }
+    ' ms after indexing. Scores measure similarity.')
   put('auditResult', 'Full scan has not run.')
   el('audit').disabled = false
   el('live').hidden = false
@@ -164,7 +254,7 @@ async function runSearch() {
       await searchPool.load(vectors)
     }
     const sample = snapshot.cases[el('example').selectedIndex]
-    const q = text ? {text, image: el('attach').checked ? sample.image : null} : sample
+    const q = text ? {text, image: el('attach').checked ? sample.image : null, description: sample.description} : sample
     let vector
     try {
       vector = snapshot.features.query(q, weight)

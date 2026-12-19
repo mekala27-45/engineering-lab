@@ -8,6 +8,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 Open [the search comparison](http://127.0.0.1:8000/scale.html). Report 101 describes loading placeholders in Inventory. With 40% image weight, reranking 20 text matches retains three of the full scan's first five tickets. Select **Text only** and **Run search**. All five return. Underlined ticket numbers identify substitutions.
 
+## Inspect the screenshots
+
+The left screen belongs to the report. Select a thumbnail or use the left and right arrow keys to switch the ticket on the right. Toggle **Text shortcut** to see which matches the shortlist substitutes. Expand **Search evidence** for the ranking table and worker activity.
+
+**Highlight changes** marks pixels where the absolute brightness difference meets the selected threshold, from 1 to 255. The count covers all 3,072 original pixels before pooling. A small shift can mark many pixels. The overlay is a visual aid and never enters the search score. Without an attachment only the ticket screenshot is available.
+
 ## Search a report of your own
 
 Type `mobile north build120 Inventory loading bars never finish` and choose **Find tickets**. The first result should be **#11121**. Try removing the build number to see how ties change the result. Text is processed in the tab. Use synthetic descriptions only.
@@ -50,7 +56,7 @@ Use Node 22. No package installation, model download or API key is required.
 ```sh
 node scale-benchmark.mjs
 node worker-benchmark.mjs
-node --test scale.test.mjs recovery.test.mjs search.test.mjs
+node --test scale.test.mjs recovery.test.mjs search.test.mjs pixel.test.mjs
 ./verify.sh
 ```
 

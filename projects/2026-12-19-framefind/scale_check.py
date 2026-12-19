@@ -33,6 +33,32 @@ frame.onload = async () => {
     check(doc.querySelectorAll('.missed').length === 2, 'miss markers')
     const rows = () => get('ranking').textContent
     const expected = rows()
+    const buttons = () => [...doc.querySelectorAll('#matches button')]
+    const rankIDs = column => [...get('ranking').rows].map(r => '#' + r.cells[column].textContent).join()
+    const strip = () => buttons().map(b => b.textContent).join()
+    check(strip() === rankIDs(2), 'index thumbnails')
+    const before = get('preview').toDataURL()
+    get('diff').click()
+    check(!get('difference').hidden && get('preview').toDataURL() !== before, 'change overlay')
+    get('cutoff').value = '255'
+    get('cutoff').dispatchEvent(new Event('input'))
+    check(get('level').textContent === '255' && get('delta').textContent.startsWith('0 /'), 'threshold')
+    get('side').click()
+    check(get('preview').toDataURL() === before && rows() === expected, 'overlay changed ranking')
+    buttons()[0].dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowLeft'}))
+    check(doc.activeElement === buttons()[4] && buttons()[4].getAttribute('aria-pressed') === 'true', 'keyboard selection')
+    buttons()[1].click()
+    check(get('candidate').textContent.endsWith(buttons()[1].textContent.slice(1)), 'wrong preview')
+    get('limited').click()
+    check(strip() === rankIDs(3), 'shortcut thumbnails')
+    get('indexed').click()
+    check(strip() === rankIDs(2), 'index reset')
+    get('evidence').open = true
+    check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'expanded overflow')
+    const bounds = id => get(id).getBoundingClientRect()
+    check(bounds('image').width > 90 && bounds('preview').width > 90, 'unusable images')
+    check(bounds('image').right <= bounds('preview').left, 'overlapping previews')
+    check(buttons().length === 5 && buttons().every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44), 'touch targets')
     const typeQuery = text => {
       get('phrase').value = text
       get('phrase').dispatchEvent(new Event('input', {bubbles:true}))
@@ -46,6 +72,7 @@ frame.onload = async () => {
     await done()
     check(get('output').hidden && !get('live').hidden, 'expected index only')
     check(get('matches').children.length === 5, 'five matches')
+    check(get('diff').disabled && !get('empty').hidden && get('rankMode').hidden, 'text-only preview')
     check(get('matches').firstChild.textContent.includes('#11121'), 'wrong first ticket')
     check(get('auditResult').textContent.includes('has not run'), 'premature validation')
     get('audit').click()
@@ -61,7 +88,7 @@ frame.onload = async () => {
     get('fault').value = '1'
     get('run').click()
     await done()
-    check(get('customText').children.length === 0 && get('customText').textContent.startsWith('<img'), 'unsafe rendering')
+    check(get('description').children.length === 0 && get('description').textContent.startsWith('<img'), 'unsafe rendering')
     check(get('customSummary').textContent.includes('image weight 40%'), 'sample attachment')
     check(get('status').textContent.includes('Rebuilt worker 2'), 'index recovery failed')
     get('audit').click()
@@ -70,12 +97,12 @@ frame.onload = async () => {
     check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'custom overflow')
     typeQuery('')
     get('fault').value = '1'
-    doc.querySelector('button').click()
+    get('run').click()
     await idle()
     check(get('status').textContent.includes('Rebuilt worker 2 from 7,500'), 'no recovery')
     check(rows() === expected, 'changed ranking after recovery')
     get('fault').value = '2'
-    doc.querySelector('button').click()
+    get('run').click()
     for (let i = 0; i < 250 && get('count').disabled; i++) await wait()
     check(get('output').hidden && get('status').textContent.includes('budget exhausted'), 'partial ranking')
     get('fault').value = '0'
@@ -83,16 +110,16 @@ frame.onload = async () => {
     get('weight').value = '0'
     get('weight').dispatchEvent(new Event('change', {bubbles:true}))
     check(get('output').hidden, 'stale result')
-    doc.querySelector('button').click()
+    get('run').click()
     await idle()
     check(get('retain').textContent === '5 / 5', 'text parity')
     get('count').value = '3000'
     get('example').value = '103'
     get('weight').value = '0.4'
-    doc.querySelector('button').click()
+    get('run').click()
     await idle()
     check(get('cost').textContent.includes('3,000 tickets'), 'wrong snapshot')
-    check(get('report').textContent.includes('Returns'), 'wrong report')
+    check(get('description').textContent.includes('Returns'), 'wrong report')
     document.getElementById('verdict').textContent = 'passed'
   } catch(e) {
     document.getElementById('verdict').textContent = e.message
@@ -136,7 +163,7 @@ with TemporaryDirectory() as tmp:
                 )
                 if response.returncode or '<output id="verdict">passed</output>' not in response.stdout:
                     raise RuntimeError(response.stdout[:350] + response.stderr[-350:])
-                print(f"FrameFind {entry} recovery controls passed at {width}px")
+                print(f"FrameFind {entry} comparison and recovery controls passed at {width}px")
             finally:
                 server.done.set()
                 server.shutdown()

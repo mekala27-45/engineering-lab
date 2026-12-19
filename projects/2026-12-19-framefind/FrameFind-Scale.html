@@ -3,67 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FrameFind | Search at scale</title>
+<title>FrameFind | Ticket comparison</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:">
-<style>:root{color-scheme:light;--ink:#0c2931;--green:#006753;--line:#cfddd9;--mist:#e2ebe8}
+<style>:root{color-scheme:dark;--paper:#121118;--panel:#1b1a24;--ink:#f6f4ff;--soft:#bbb9cf;--line:#393745;--violet:#c3abff;--coral:#ff8068;--mono:ui-monospace,Consolas,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:#f5f8f6;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-header,main{width:min(1080px,92%);margin:auto}
-header{display:flex;align-items:center;gap:22px;padding:22px 0;border-bottom:1px solid var(--line)}
-header strong{font-size:22px;letter-spacing:-1px}
-header a{margin-left:auto;color:var(--green)}
-main{padding:38px 0}
-.over,small{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase;color:var(--green)}
-h1,h2,p{margin:0 0 12px}
-h1{font-size:clamp(34px,5vw,57px);line-height:1.08;letter-spacing:-.048em}
-h2{font-size:20px;line-height:1.25;letter-spacing:-.02em}
-p,footer,header span{color:#486166}
-form,.stats,.split,#query{display:grid;gap:14px;align-items:stretch}
-form{grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;align-items:end;margin:26px 0 12px}
-label{font-size:14px;font-weight:650;min-width:0}
-select,button{display:block;font:inherit;min-height:45px;width:100%;border:1px solid #8ea59f;background:white;color:var(--ink);border-radius:8px;padding:8px;margin-top:5px}
-button{background:var(--green);color:white;font-weight:650;padding:8px 20px;border:0;cursor:pointer}
-button:disabled{opacity:.6}
-:focus-visible{outline:3px solid #a54b0e;outline-offset:3px}
-#status{font-size:14px;min-height:22px}
-#query{background:var(--ink);color:white;padding:22px;grid-template-columns:auto 1fr;align-items:center;border-radius:14px}
-#query p,#query small{color:#b2e7da;margin:0}
-#query h2{margin:5px 0}
-canvas{width:104px;image-rendering:pixelated;border-radius:5px}
-.stats{grid-template-columns:repeat(3,1fr);margin:14px 0}
-.stats>div,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
-.stats strong{font:650 32px/1.35 system-ui;display:block;letter-spacing:-.04em}
-.split{grid-template-columns:1fr 1fr;margin-bottom:14px}
-.panel p{font-size:14px}
-.track{height:9px;background:var(--mist);border-radius:3px;overflow:hidden;margin:4px 0 14px}
-.track div,i{display:block;background:var(--green);height:100%}
-i{display:inline-block;width:11px;height:11px;border-radius:2px}
-i.muted{background:var(--mist);margin-left:14px}
-#bars,#hits,table{font-size:14px;font-variant-numeric:tabular-nums}
-table{border-collapse:collapse;width:100%;text-align:left}
-th,td,#hits div{padding:9px 0;border-top:1px solid var(--mist)}
-.missed{color:#99400b;text-decoration:underline 2px;text-underline-offset:3px}
-#hits b{color:var(--green);margin-right:12px}
-footer{margin-top:26px;font-size:14px;max-width:85ch}
-details{margin:0 0 16px;color:var(--green);font-size:14px}summary{cursor:pointer;font-weight:650}details p{margin:6px 0}
-@media(max-width:940px){form,.split{grid-template-columns:1fr 1fr}button{grid-column:1/-1}.split{grid-template-columns:1fr}.stats>div{padding:12px}.stats strong{font-size:23px}}
-@media(max-width:590px){header span{display:none}main{padding-top:22px}.stats,#query{grid-template-columns:1fr}.stats>div{display:flex;justify-content:space-between;gap:10px;align-items:center}.stats strong{white-space:nowrap}.panel{padding:14px}table{font-size:13px}}
-
-.editor{grid-column:1/-1;background:white;border:1px solid var(--line);padding:16px;border-radius:14px}
-#phrase{display:block;width:100%;min-width:0;margin:6px 0 9px;padding:12px;border:1px solid #8ea59f;border-radius:8px;font:inherit;color:var(--ink)}
-.options,.verify{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-#hint,.options label{font-size:13px;color:#385955}
-#attach{accent-color:var(--green);vertical-align:middle}
-#customText{margin-top:8px;overflow-wrap:anywhere}
-#matches{padding-left:1.5rem}
-#matches li{border-top:1px solid var(--mist);padding:10px 0}
-#matches b{display:inline-block;color:var(--green);font-variant-numeric:tabular-nums;margin-right:12px}
-#matches span{display:inline-block;max-width:100%}
-#matches li::marker{color:#526865}
-#live button{width:auto}
-#auditResult{font-weight:600;font-size:14px}
-@media(max-width:590px){#matches{font-size:14px}#matches b{display:block}#live button{width:100%}}
-</style>
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header,main{max-width:1580px;margin:auto}
+header{height:64px;display:flex;align-items:center;gap:22px;padding:0 26px;border-bottom:1px solid var(--line)}
+h1,h2,h3,p,ol,dl,dd,figure{margin:0}
+h1{display:flex;align-items:center;gap:10px;font-size:22px;letter-spacing:-1.1px}
+svg,a,.kicker,#selection,dd{color:var(--violet)}
+header span,.kicker,h3,footer{font:600 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.085em}
+header span,footer,p,#status{color:var(--soft)}
+header a,header span:last-child{margin-left:auto;font-size:13px}
+main{display:grid;grid-template-columns:clamp(245px,22vw,312px) minmax(0,1fr)}
+aside{background:var(--panel);border-right:1px solid var(--line);min-height:calc(100vh - 64px);padding:26px 22px}
+article{padding:0 clamp(18px,3vw,54px);min-width:0}
+p,footer{font-size:13px}
+button,select,textarea{font:inherit;line-height:1.35;color:inherit;border:1px solid #555265;border-radius:6px;background:#242330;min-width:0}
+button,select,summary,input{cursor:pointer}
+button{padding:9px 13px;font-weight:600;font-size:14px}
+button:hover:enabled{border-color:var(--violet);color:white;background:#383247}
+button:disabled,select:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #ffca77;outline-offset:3px}
+textarea{resize:vertical;display:block;width:100%;margin:10px 0 5px;padding:12px;background:#111018;min-height:90px}
+textarea::placeholder{color:#aba9bd}
+form label{font-size:14px}
+form label:not(.kicker){display:flex;align-items:center;justify-content:space-between;gap:6px;margin:14px 0}
+select{font-size:14px;padding:8px 4px;max-width:59%}
+form .check{font-size:13px;justify-content:flex-start!important;color:var(--soft)}
+input{accent-color:var(--violet)}
+input[type=checkbox]{width:17px;height:17px;margin:0;flex-shrink:0}
+#run{width:100%;background:var(--violet);border-color:transparent;color:#181029;padding:12px}
+#run:hover{background:#dfd1ff}
+#settings{margin-top:24px}
+details{border-top:1px solid var(--line)}
+summary{padding:14px 0;font-weight:600}
+summary::marker{color:var(--violet)}
+#status{padding:14px 0;font:13px/1.45 var(--mono);border-bottom:1px solid var(--line)}
+.toolbar,.verify{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 12px}
+h2{font-size:clamp(22px,2vw,34px);letter-spacing:-.045em;line-height:1.1}
+.tabs{display:flex;gap:3px;background:#09090f;padding:3px;border-radius:8px}
+.tabs button{background:transparent;color:var(--soft);border:1px solid transparent;font-size:13px;padding:7px 11px}
+.tabs button[aria-pressed=true]{background:#39354d;color:#fff;border-color:#514c69}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);background:var(--panel)}
+figure+figure{border-left:1px solid var(--line)}
+figcaption{display:flex;align-items:center;gap:8px;font:13px var(--mono);padding:10px 14px}
+figcaption b{background:var(--violet);color:#17121d;padding:2px 6px;border-radius:3px}
+figure+figure b{background:#eee8ff}
+.mat{display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;background:radial-gradient(#363445 1px,transparent 1px) 0 0/12px 12px,#0d0c12;height:clamp(200px,31vh,365px);padding:16px}
+canvas{image-rendering:pixelated;max-width:100%;display:block}
+.mat canvas{width:100%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 3px 8px #0009)}
+figure p{color:var(--ink);padding:12px 14px;overflow-wrap:anywhere;line-height:1.45;font-size:14px}
+#difference{display:flex;align-items:center;flex-wrap:wrap;gap:7px 16px;padding:12px;background:#251b23;font-size:14px}
+#cutoff{flex:1;accent-color:var(--coral);min-width:100px}
+#level,#delta,.missed{color:var(--coral);font-family:var(--mono)}
+#difference p{flex-basis:100%}
+#matches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:0;list-style:none}
+#matches button{width:100%;border:1px solid var(--line);padding:8px;text-align:left;background:var(--panel);font:13px var(--mono)}
+#matches button[aria-pressed=true]{background:#302943;box-shadow:inset 0 0 0 2px var(--violet);border-color:var(--violet)}
+#matches button:hover{border-color:var(--violet)}
+#matches canvas{width:100%;height:clamp(60px,9vh,110px);object-fit:contain;background:#0b0b0e}
+#matches span{display:block;padding-top:7px;white-space:nowrap}
+#selection{font:13px/1.5 var(--mono);padding:12px 0}
+#target{margin-bottom:12px}
+#live{border-top:1px solid var(--line);padding-top:14px}
+#live button{border-color:var(--violet)}
+.verify{justify-content:flex-start;font-size:14px}
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+dl{grid-column:1/-1;display:flex;gap:16px 34px;flex-wrap:wrap}
+dt,#bars,table{font-size:13px}
+dd{font:600 20px var(--mono)}
+.readout p{margin:8px 0 14px}
+.track{height:6px;background:#3d394d;margin:5px 0 10px}
+.track div{height:100%;background:var(--violet)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);text-align:left}
+th,td{border-top:1px solid var(--line);padding:7px 2px}
+.missed{text-decoration:underline}
+footer{font-size:11px;padding:20px 0}
+@media(max-width:980px){
+aside{padding:18px 15px}#matches span{font-size:11px}.mat{height:22vw;padding:10px}
+#matches button{padding:6px}#matches canvas{height:7vw}.readout{grid-template-columns:1fr}
+}
+@media(max-width:830px){
+main{display:block}aside{border:0;border-bottom:1px solid var(--line);min-height:0}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
+form>*{grid-column:1/-1}form .sample{grid-column:1}#run{grid-column:2;grid-row:4}
+form label:not(.kicker),#settings{margin:0}#settings label:not(.kicker){margin:10px 0}
+#settings summary{padding:10px 0 0}textarea{margin:0;min-height:64px;height:66px}
+.mat{height:30vw}#matches canvas{height:10vw}header span:not(:last-child){display:none}
+}
+@media(max-width:540px){
+header{padding:0 14px;height:54px;gap:7px}
+header span:last-child{font-size:10px}article{padding:0 12px}
+form{gap:8px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.sample{font-size:0}.sample select{width:100%;max-width:none;font-size:14px}
+.toolbar{margin:11px 0}.toolbar h2{font-size:21px}
+.tabs button{font-size:12px;padding:8px}
+figcaption{font-size:11px;padding:7px;gap:5px}
+figure p{font-size:12px;padding:8px}.mat{padding:6px;height:35vw}
+#matches{gap:4px}#matches button{padding:4px 2px;text-align:center}
+#matches canvas{height:12vw}#matches span{font-size:10px}#status,#selection{font-size:12px}
+#difference{font-size:13px}#cutoff{max-width:100%}footer{letter-spacing:.025em}
+}</style>
 <script type="module">
 const workerURL = URL.createObjectURL(new Blob(["// All features and query weights are nonnegative. The componentwise maximum\n// of a subtree bounds every dot product in that subtree, even with rounding.\n// Both dot products are clipped at one in the scorer and in the bound.\nconst order = (a, b) => b.score - a.score || a.id - b.id\n\nfunction offer(best, item, limit) {\n  if (best.length === limit && order(item, best[limit - 1]) >= 0) return\n  let i = best.length\n  while (i && order(item, best[i - 1]) < 0) i--\n  best.splice(i, 0, item)\n  if (best.length > limit) best.pop()\n}\n\nfunction lexical(v, q) {\n  let total = 0\n  for (const i of q.active) total += v[i] * q.v[i]\n  return Math.min(1, total)\n}\n\nfunction blend(v, q, text) {\n  if (!q.weight) return text\n  let image = 0\n  for (let i = q.offset; i < v.length; i++) image += v[i] * q.v[i]\n  return (1 - q.weight) * text + q.weight * Math.min(1, image)\n}\n\nconst score = (v, q) => blend(v, q, lexical(v, q))\n\n// Split the widest coordinate at its midrange. A median fallback keeps\n// outliers from producing a tree with nearly linear depth.\nfunction build(rows, leaf = 24) {\n  if (!rows.length || !Number.isInteger(leaf) || leaf < 1) throw new RangeError('bad leaf or empty shard')\n  const dim = rows[0].v.length\n  const ids = new Set()\n  for (const {v, id} of rows) {\n    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || dim < 16 || v.length !== dim ||\n        v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001)) throw new TypeError('bad row')\n    ids.add(id)\n  }\n  function split(items) {\n    const hi = new Float64Array(dim), lo = new Float64Array(dim).fill(Infinity)\n    for (const {v} of items) {\n      for (let i = 0; i < dim; i++) {\n        if (v[i] > hi[i]) hi[i] = v[i]\n        if (v[i] < lo[i]) lo[i] = v[i]\n      }\n    }\n    const node = {hi, size: items.length}\n    if (items.length <= leaf) return {...node, items}\n    let axis = 0\n    for (let i = 1; i < dim; i++) {\n      if (hi[i] - lo[i] > hi[axis] - lo[axis]) axis = i\n    }\n    if (hi[axis] === lo[axis]) return {...node, items}\n    const cut = (hi[axis] + lo[axis]) / 2\n    let left = [], right = []\n    for (const row of items) (row.v[axis] < cut ? left : right).push(row)\n    if (Math.min(left.length, right.length) * 10 < items.length) {\n      const sorted = items.slice().sort((a, b) => a.v[axis] - b.v[axis] || a.id - b.id)\n      const mid = Math.floor(sorted.length / 2)\n      left = sorted.slice(0, mid)\n      right = sorted.slice(mid)\n    }\n    return {...node, left: split(left), right: split(right)}\n  }\n  return split(rows)\n}\n\nfunction valid(dim, q, k) {\n  if (!Number.isInteger(k) || k < 1 || k > 100 || q.offset !== dim - 16 ||\n      q.v.length !== dim || !Number.isFinite(q.weight) || q.weight < 0 || q.weight > 1 ||\n      q.v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001) ||\n      q.active.some(i => !Number.isInteger(i) || i < 0 || i >= q.offset)) {\n    throw new TypeError('invalid request')\n  }\n}\n\nfunction lookup(root, q, k) {\n  valid(root.hi.length, q, k)\n  const top = []\n  let visited = 0, skipped = 0, bounds = 0\n  function walk(node, upper) {\n    // Scores equal to the cutoff may win by ticket number.\n    if (top.length === k && upper < top[k - 1].score) {\n      skipped += node.size\n      return\n    }\n    if (node.items) {\n      visited += node.size\n      for (const {id, v} of node.items) offer(top, {id, score: score(v, q)}, k)\n      return\n    }\n    const a = score(node.left.hi, q), b = score(node.right.hi, q)\n    bounds += 2\n    if (a > b) { walk(node.left, a); walk(node.right, b) }\n    else { walk(node.right, b); walk(node.left, a) }\n  }\n  walk(root, Infinity)\n  return {top, visited, skipped, bounds}\n}\n\nfunction scan(rows, q, k) {\n  valid(rows[0].v.length, q, k)\n  const top = []\n  for (const {id, v} of rows) offer(top, {id, score: score(v, q)}, k)\n  return top\n}\n\nfunction shortlist(rows, q, depth) {\n  valid(rows[0].v.length, q, depth)\n  const list = []\n  for (const {id, v} of rows) {\n    const text = lexical(v, q)\n    offer(list, {id, score: text, v}, depth)\n  }\n  return list.map(({id, score: text, v}) => ({id, score: text, hybrid: blend(v, q, text)}))\n}\n\n// Local top k suffices because every shard uses the same total order.\n// Require every partition from this request before making a completeness claim.\nfunction checkHits(hits, count) {\n  if (!Array.isArray(hits) || hits.length !== count) throw new Error('inconsistent shard')\n  const ids = new Set()\n  for (const [i, hit] of hits.entries()) {\n    if (!Number.isSafeInteger(hit.id) || hit.id < 1 || ids.has(hit.id) ||\n        !Number.isFinite(hit.score) || hit.score < 0 || hit.score > 1 ||\n        (i && order(hits[i - 1], hit) > 0)) throw new Error('invalid ranked hits')\n    ids.add(hit.id)\n  }\n}\n\nfunction combine(parts, request, sizes, k, depth, mode = 'compare') {\n  if (!['compare', 'index', 'scan'].includes(mode)) throw new Error('invalid mode')\n  if (!sizes.length || parts.length !== sizes.length || depth < k) throw new Error('incomplete search')\n  const seen = new Set()\n  let visited = 0, skipped = 0, bounds = 0\n  for (const p of parts) {\n    if (p.request !== request || seen.has(p.shard) || !Number.isInteger(p.shard) ||\n        p.shard < 0 || p.shard >= sizes.length || p.visited + p.skipped !== sizes[p.shard] ||\n        (p.mode ?? 'compare') !== mode ||\n        ![p.visited, p.skipped, p.bounds].every(n => Number.isSafeInteger(n) && n >= 0) ||\n        (mode === 'scan' && (p.skipped || p.bounds))) throw new Error('inconsistent shard')\n    const count = Math.min(k, sizes[p.shard])\n    checkHits(p.top, count)\n    if (mode === 'compare') {\n      checkHits(p.full, count)\n      checkHits(p.lex, Math.min(depth, sizes[p.shard]))\n      if (p.lex.some(h => !Number.isFinite(h.hybrid))) throw new Error('invalid hybrid score')\n    } else if (p.full || p.lex) throw new Error('unexpected comparison data')\n    seen.add(p.shard)\n    visited += p.visited\n    skipped += p.skipped\n    bounds += p.bounds\n  }\n  const merge = field => parts.flatMap(p => p[field]).sort(order)\n  const top = merge('top').slice(0, k)\n  checkHits(top, Math.min(k, sizes.reduce((a, b) => a + b, 0)))\n  if (mode !== 'compare') return {mode, top, visited, skipped, bounds}\n  const full = merge('full').slice(0, k)\n  const limited = merge('lex').slice(0, depth).map(x => ({id: x.id, score: x.hybrid})).sort(order).slice(0, k)\n  const overlap = list => list.filter(x => full.some(y => x.id === y.id)).length\n  return {full, top, limited, visited, skipped, bounds, retained: overlap(limited),\n    exact: full.every((x, i) => x.id === top[i].id && x.score === top[i].score)}\n}\n\nfunction partition(shard, rows) {\n  const root = build(rows)\n  return ({request, q, k, depth, mode = 'compare'}) => {\n    const header = {shard, request, mode}\n    if (mode === 'scan') {\n      return {...header, top: scan(rows, q, k), visited: rows.length, skipped: 0, bounds: 0}\n    }\n    if (mode === 'index') return {...header, ...lookup(root, q, k)}\n    if (mode !== 'compare') throw new Error('invalid mode')\n    return {...header, ...lookup(root, q, k), full: scan(rows, q, k), lex: shortlist(rows, q, depth)}\n  }\n}\n\n\n\n// A shard owns one immutable sample. Initialization and search use the\n// same message format in Node worker_threads and browser workers.\nfunction serve(send) {\n  let search\n  return msg => {\n    if (msg.type === 'load') {\n      if (search) throw new Error('snapshot already loaded')\n      search = partition(msg.shard, msg.rows)\n      send({type: 'ready', shard: msg.shard, size: msg.rows.length})\n    } else if (msg.type === 'search' && search) {\n      send(search(msg))\n    } else throw new Error('unexpected message')\n  }\n}\n\n\n\nconst receive = serve(answer => self.postMessage(answer))\nself.onmessage = event => receive(event.data)\n"], {type: 'text/javascript'}))
 // The renderer produces the actual bytes consumed by both the model and the UI.
@@ -622,6 +665,26 @@ function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
   }
 }
 
+// The visual inspection layer operates on unpooled bytes. It never changes
+// a search vector, ticket score or label.
+function compareScreens(a, b, threshold) {
+  if (!(a instanceof Uint8Array) || !(b instanceof Uint8Array) ||
+      a.length !== 3072 || b.length !== a.length) throw new TypeError('expected two 64 by 48 screens')
+  if (!Number.isInteger(threshold) || threshold < 1 || threshold > 255) {
+    throw new RangeError('invalid intensity threshold')
+  }
+  const pixels = new Uint8ClampedArray(4 * a.length)
+  let changed = 0
+  for (let i = 0; i < a.length; i++) {
+    const mark = Math.abs(a[i] - b[i]) >= threshold
+    if (mark) changed++
+    pixels.set(mark ? [255, 107, 82, 255] : [b[i], b[i], b[i], 255], 4 * i)
+  }
+  return {changed, pixels}
+}
+
+
+
 
 
 
@@ -659,21 +722,117 @@ function add(where, tag, value = '') {
   return node
 }
 
+function draw(canvas, bytes) {
+  const ctx = canvas.getContext('2d')
+  const image = ctx.createImageData(64, 48)
+  for (let i = 0; i < bytes.length; i++) {
+    const v = bytes[i]
+    image.data.set([v, v, v, 255], i * 4)
+  }
+  ctx.putImageData(image, 0, 0)
+}
+
+let inspect = null
+
+function pressed(id, state) {
+  el(id).setAttribute('aria-pressed', String(state))
+}
+
+function compareView(overlay) {
+  if (!inspect) return
+  const {query, pixels} = inspect
+  const show = Boolean(query.image && overlay)
+  pressed('side', !show)
+  pressed('diff', show)
+  el('difference').hidden = !show
+  if (!show) return draw(el('preview'), pixels)
+  const threshold = Number(el('cutoff').value)
+  const mask = compareScreens(query.image, pixels, threshold)
+  el('preview').getContext('2d').putImageData(new ImageData(mask.pixels, 64, 48), 0, 0)
+  put('level', threshold)
+  put('delta', fmt(mask.changed) + ' / 3,072 pixels marked')
+}
+
+function selectMatch(i) {
+  const {hits, query, result} = inspect
+  const hit = hits[i]
+  const row = snapshot.rows[hit.id - 1]
+  inspect.pixels = render(row.kind, row.seed)
+  const rank = result.top.findIndex(other => other.id === hit.id)
+  const mark = rank < 0 ? 'Outside index top five' : 'Index rank ' + (rank + 1)
+  put('selection', 'Ticket #' + hit.id + ' · ' + mark + ' · Similarity ' + hit.score.toFixed(4))
+  put('candidate', 'Ticket ' + hit.id)
+  put('ticket', row.text)
+  el('preview').setAttribute('aria-label', 'Selected screenshot. ' + row.text)
+  for (const [j, button] of [...el('matches').querySelectorAll('button')].entries()) {
+    button.setAttribute('aria-pressed', String(i === j))
+  }
+  compareView(Boolean(query.image) && el('diff').getAttribute('aria-pressed') === 'true')
+}
+
+function showStrip(limited) {
+  if (!inspect) return
+  const hits = limited ? inspect.result.limited : inspect.result.top
+  inspect.hits = hits
+  pressed('indexed', !limited)
+  pressed('limited', limited)
+  const list = el('matches')
+  list.replaceChildren()
+  hits.forEach((hit, i) => {
+    const row = snapshot.rows[hit.id - 1]
+    const button = add(add(list, 'li'), 'button')
+    button.type = 'button'
+    button.setAttribute('aria-label', 'Rank ' + (i + 1) + ', ticket ' + hit.id + '. ' + row.text)
+    const thumb = add(button, 'canvas')
+    thumb.width = 64
+    thumb.height = 48
+    thumb.setAttribute('aria-hidden', 'true')
+    draw(thumb, render(row.kind, row.seed))
+    add(button, 'span', '#' + hit.id)
+    button.addEventListener('click', () => selectMatch(i))
+    button.addEventListener('keydown', event => {
+      const step = {ArrowRight: 1, ArrowLeft: -1}[event.key]
+      if (!step) return
+      event.preventDefault()
+      const next = (i + step + hits.length) % hits.length
+      list.children[next].firstChild.focus()
+      selectMatch(next)
+    })
+  })
+  selectMatch(0)
+}
+
+function showInspector(query, result) {
+  inspect = {query, result}
+  el('stage').hidden = false
+  el('rankMode').hidden = !result.limited
+  el('image').hidden = !query.image
+  el('empty').hidden = Boolean(query.image)
+  el('diff').disabled = !query.image
+  el('side').disabled = !query.image
+  pressed('diff', false)
+  put('source', query.id ? 'Report ' + query.id : 'Your report')
+  put('description', query.text)
+  if (query.image) {
+    draw(el('image'), query.image)
+    el('image').setAttribute('aria-label', 'Report screenshot. ' + (query.description || 'Sample attachment'))
+  }
+  showStrip(false)
+}
+
+el('diff').addEventListener('click', () => compareView(true))
+el('side').addEventListener('click', () => compareView(false))
+el('cutoff').addEventListener('input', () => compareView(true))
+el('indexed').addEventListener('click', () => showStrip(false))
+el('limited').addEventListener('click', () => showStrip(true))
+el('settings').open = !matchMedia('(max-width:830px)').matches
+
 function paint(q, result) {
   const {rows} = snapshot
   const {top, full, limited, visited, skipped, bounds, parts, retained, exact} = result
-  const canvas = el('image')
-  canvas.hidden = !q.image
-  if (q.image) {
-    const ctx = canvas.getContext('2d')
-    const pixels = ctx.createImageData(64, 48)
-    q.image.forEach((v, i) => pixels.data.set([v, v, v, 255], i * 4))
-    ctx.putImageData(pixels, 0, 0)
-  }
-  put('report', q.text)
-  put('attachment', 'Attachment · ' + q.attachment)
+  showInspector(q, result)
   const target = rows.find(row => row.text === q.key)
-  put('target', 'Labeled ticket #' + target.id + ' · ' + q.key +
+  put('target', 'Sample attachment ' + q.attachment + ' · Labeled ticket #' + target.id + ' · ' + q.key +
     (full[0].id === target.id ? ' · Ranked first' : ' · Missed at rank one'))
   put('parity', exact ? '5 / 5 exact' : 'Mismatch')
   put('skip', (100 * skipped / rows.length).toFixed(1) + '%')
@@ -688,7 +847,6 @@ function paint(q, result) {
     add(track, 'div').style.width = (100 * part.visited / total) + '%'
   }
   el('ranking').replaceChildren()
-  el('hits').replaceChildren()
   full.forEach((hit, i) => {
     const tr = add(el('ranking'), 'tr')
     add(tr, 'th', i + 1).scope = 'row'
@@ -696,9 +854,6 @@ function paint(q, result) {
       const cell = add(tr, 'td', item.id)
       if (!full.some(x => x.id === item.id)) cell.className = 'missed'
     }
-    const line = add(el('hits'), 'div')
-    add(line, 'b', '#' + hit.id + ' · ' + hit.score.toFixed(4))
-    add(line, 'span', rows[hit.id - 1].text)
   })
   el('output').hidden = false
 }
@@ -707,6 +862,8 @@ let lastSearch = null
 
 function invalidate() {
   lastSearch = null
+  inspect = null
+  el('stage').hidden = true
   el('output').hidden = true
   el('live').hidden = true
   put('auditResult', '')
@@ -725,17 +882,11 @@ function enableControls(enabled) {
 
 function showMatches(query, vector, result, elapsed) {
   lastSearch = {vector, top: result.top}
-  put('customText', query.text)
+  showInspector(query, result)
   const imageNote = query.image ? 'Sample image weight ' + Math.round(vector.weight * 100) + '%.' : 'Text only.'
   put('customSummary', imageNote + ' Scored ' + fmt(result.visited) + ' of ' + fmt(snapshot.rows.length) +
     ' tickets and checked ' + fmt(result.bounds) + ' blocks in ' + elapsed.toFixed(2) +
-    ' ms after indexing. Scores measure similarity, not confidence.')
-  el('matches').replaceChildren()
-  for (const hit of result.top) {
-    const item = add(el('matches'), 'li')
-    add(item, 'b', '#' + hit.id + ' · ' + hit.score.toFixed(4))
-    add(item, 'span', snapshot.rows[hit.id - 1].text)
-  }
+    ' ms after indexing. Scores measure similarity.')
   put('auditResult', 'Full scan has not run.')
   el('audit').disabled = false
   el('live').hidden = false
@@ -788,7 +939,7 @@ async function runSearch() {
       await searchPool.load(vectors)
     }
     const sample = snapshot.cases[el('example').selectedIndex]
-    const q = text ? {text, image: el('attach').checked ? sample.image : null} : sample
+    const q = text ? {text, image: el('attach').checked ? sample.image : null, description: sample.description} : sample
     let vector
     try {
       vector = snapshot.features.query(q, weight)
@@ -833,54 +984,93 @@ runSearch()
 </script>
 </head>
 <body>
-<header><strong>FrameFind</strong><span>Retrieval benchmark</span><span>Offline edition</span></header>
+<header>
+<h1><svg aria-hidden="true" width="33" height="28" viewBox="0 0 33 28" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 3H3v22h8m11 0h8V3h-8M16.5 0v28"/></svg> FrameFind</h1>
+<span>Screenshot review</span><span>Offline edition</span>
+</header>
 <main>
-<p class="over">Four workers · Synthetic reports</p>
-<h1>Find a ticket. Check the ranking.</h1>
-<p>Search a synthetic issue archive or replay a labeled report to compare three search methods.</p>
+<aside>
 <form id="controls" autocomplete="off">
-<div class="editor">
-  <label for="phrase">Your bug report</label>
-  <input type="search" id="phrase" maxlength="250" spellcheck="false" aria-describedby="hint" placeholder="Try mobile north build120 Inventory loading bars">
-  <div class="options">
-    <span id="hint">Leave blank to replay the selected test report.</span>
-    <label><input id="attach" type="checkbox"> Include the sample screenshot with my text</label>
-  </div>
-</div>
+<label for="phrase" class="kicker">Issue search</label>
+<textarea id="phrase" maxlength="250" rows="3" spellcheck="false" aria-describedby="hint" placeholder="Describe a bug or replay a sample"></textarea>
+<p id="hint">Leave blank to use the sample below.</p>
+<label class="sample">Sample report<select id="example"></select></label>
+<label class="check"><input id="attach" type="checkbox"> Use this screenshot with my text</label>
+<button id="run" type="submit" disabled>Run search</button>
+<details id="settings" open>
+<summary>Search settings</summary>
 <label>Archive<select id="count"><option value="3000">3,000 tickets</option><option value="30000" selected>30,000 tickets</option></select></label>
-<label>Test report<select id="example"></select></label>
 <label>Image weight<select id="weight"><option value="0">Text only</option><option selected value="0.4">40%</option><option value="0.8">80%</option><option value="1">Image only</option></select></label>
 <label>Text shortlist<select id="depth"><option>5</option><option selected>20</option><option>100</option></select></label>
 <label>Worker 2<select id="fault"><option value="0">Normal</option><option value="1">Stop once</option><option value="2">Stop twice</option></select></label>
-<button id="run" type="submit" disabled>Run search</button>
+<p>Stop a worker once to replay its search. Stop its replacement too and the incomplete ranking stays hidden.</p>
+</details>
 </form>
-<p id="status" role="status">Training the encoder and preparing the archive…</p>
-<details><summary>Test a worker failure</summary><p>Choose <b>Stop once</b> to terminate worker 2 after sending a search. FrameFind restores only that partition and replays the query once. Choose <b>Stop twice</b> to lose the replacement too. The incomplete ranking stays hidden.</p></details>
+</aside>
+<article>
+<div id="status" role="status">Training the encoder and preparing the archive…</div>
+<section id="stage" hidden aria-label="Visual comparison">
+<div class="toolbar">
+<h2>Inspect match</h2>
+<div class="tabs" role="group" aria-label="View">
+<button type="button" id="side" aria-pressed="true">Side by side</button>
+<button type="button" id="diff" aria-pressed="false">Highlight changes</button>
+</div>
+</div>
+<div class="board">
+<figure>
+<figcaption><b>A</b><span id="source"></span></figcaption>
+<div class="mat"><canvas id="image" width="64" height="48" role="img" aria-label="Report screenshot"></canvas><span id="empty" hidden>No attachment</span></div>
+<p id="description"></p>
+</figure>
+<figure>
+<figcaption><b>B</b><span id="candidate"></span></figcaption>
+<div class="mat"><canvas id="preview" width="64" height="48" role="img" aria-label="Selected ticket screenshot"></canvas></div>
+<p id="ticket"></p>
+</figure>
+</div>
+<div id="difference" hidden>
+<label for="cutoff">Intensity threshold <output id="level" for="cutoff">32</output></label>
+<input type="range" min="1" max="255" value="32" id="cutoff">
+<span id="delta" role="status"></span>
+<p>Coral marks pixels whose brightness differs by at least the threshold. This overlay does not affect ranking.</p>
+</div>
+<div class="toolbar">
+<h3>Top five</h3>
+<div id="rankMode" class="tabs" role="group" aria-label="Ranking">
+<button type="button" id="indexed" aria-pressed="true">Index</button>
+<button type="button" id="limited" aria-pressed="false">Text shortcut</button>
+</div>
+</div>
+<ol id="matches" aria-label="Select a match to compare"></ol>
+<div id="selection" aria-live="polite"></div>
+</section>
 <section id="live" hidden aria-label="Custom search">
-  <div class="panel">
-    <small>Index results · Unlabeled query</small><h2 id="customText"></h2>
-    <p id="customSummary"></p>
-    <ol id="matches"></ol>
-    <div class="verify"><button id="audit" type="button">Check against full scan</button>
-      <span id="auditResult" role="status"></span></div>
-  </div>
+<p id="customSummary"></p>
+<div class="verify"><button id="audit" type="button">Check against full scan</button>
+<span id="auditResult" role="status"></span></div>
 </section>
 <section id="output" hidden>
-<div id="query"><canvas id="image" width="64" height="48" role="img" aria-label="Synthetic report screenshot"></canvas>
-<div><small id="attachment"></small><h2 id="report"></h2><p id="target"></p></div></div>
-<div class="stats">
-<div><small>Index vs. full scan</small><strong id="parity"></strong></div>
-<div><small>Tickets skipped by index</small><strong id="skip"></strong></div>
-<div><small>Full top five kept by shortcut</small><strong id="retain"></strong></div>
+<p id="target"></p>
+<details id="evidence">
+<summary>Search evidence</summary>
+<div class="readout">
+<dl>
+<div><dt>Index vs. full scan</dt><dd id="parity"></dd></div>
+<div><dt>Tickets skipped</dt><dd id="skip"></dd></div>
+<div><dt>Top five kept by shortcut</dt><dd id="retain"></dd></div>
+</dl>
+<div>
+<h3>Worker activity</h3><p id="cost"></p><div id="bars"></div>
 </div>
-<div class="split">
-<section class="panel"><h2>Index search</h2><p id="cost"></p><div id="bars"></div>
-<p><i></i> Scored tickets <i class="muted"></i> Skipped tickets</p></section>
-<section class="panel"><h2>Where search disagrees</h2><p>The numbers are ticket IDs in rank order. Underlined tickets fall outside the full scan’s top five.</p>
-<table><thead><tr><th>Rank</th><th>Full</th><th>Index</th><th>Shortcut</th></tr></thead><tbody id="ranking"></tbody></table></section>
-</div>
-<section class="panel"><h2>Full scan evidence</h2><div id="hits"></div></section>
+<div>
+<h3>Ranked ticket IDs</h3>
+<p>Underlined IDs fall outside the full scan’s top five.</p>
+<table><thead><tr><th>Rank</th><th>Full</th><th>Index</th><th>Shortcut</th></tr></thead><tbody id="ranking"></tbody></table>
+</div></div>
+</details>
 </section>
-<footer>Exact agreement measures whether two search methods return the same ranking. Only the labeled ticket tells us whether the ranking is useful. These examples use repeated synthetic layouts. All computation stays in this tab.</footer>
+<footer>Synthetic reports · Four local workers · No uploads</footer>
+</article>
 </main>
 </body></html>

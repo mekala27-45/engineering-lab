@@ -4,7 +4,7 @@ A tester writes “Inventory • Popup will not close when returning.” The exi
 
 [Try the demo](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/) · [Interactive case study](https://mekala27-45.github.io/writing/framefind-screenshot-search) · [Benchmark results](results.json)
 
-[Search at scale](SCALE.md) compares a four-worker index with a full scan and a text shortlist over 30,000 synthetic tickets. [The standalone demo](FrameFind-Scale.html) accepts custom text and verifies results on demand. Try an indexed search with Node 22 from this directory.
+[Search at scale](SCALE.md) compares a four-worker index with a full scan and a text shortlist over 30,000 synthetic tickets. [The standalone demo](FrameFind-Scale.html) lets you inspect ranked screenshot pairs, highlight changed pixels, enter a new report and check its ranking on demand. Try an indexed search with Node 22 from this directory.
 
 ```sh
 node search.mjs --verify "mobile north build120 Inventory loading bars never finish"
