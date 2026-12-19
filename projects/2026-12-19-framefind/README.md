@@ -45,7 +45,7 @@ These are schematic screens from a single renderer. The splits reuse symptom tem
 
 ## When the matching ticket is missing
 
-A search result can look convincing even if the bug has never been reported. In **What if the duplicate is missing?**, choose **False suggestion**. Issue 110 covers squeezed rows in Orders. With 110 removed, the model suggests issue 125 in Billing. It matched the symptom but missed the screen.
+A search result can look convincing even if the bug has never been reported. In **What if the duplicate is missing?**, choose **Wrong screen** and switch to **Score only**. Issue 110 covers squeezed rows in Orders. With 110 removed, the model suggests issue 125 in Billing. It matched the symptom but missed the screen.
 
 For each report, search the original archive and then remove the matching issue and rebuild the text index. Keeping the other 29 tickets makes the second search a hard negative. These are 180 paired reports, not 360 independent samples.
 
@@ -60,9 +60,38 @@ Using the original 40% image weight when available, allow at most 9 false sugges
 
 This conservative rule gives up 74 correct suggestions. It is useful for a short review queue but costly when missing a duplicate matters. The validation budget gives no guarantee for new reports. This reuses the original ranking test set, and removing a ticket does not simulate every kind of new bug. The demonstration never changes an issue.
 
-Run `./verify.sh` to reproduce [the paired results](screening.json). The [decision code](demo/screening.mjs) sees ranked scores and IDs. Only the evaluation harness uses the known label to remove a ticket and check the outcome.
+Run `./verify.sh` to reproduce [the paired results](screening.json). The [score cutoff](demo/screening.mjs) uses ranked scores and IDs. Only the evaluation harness uses the known label to remove a ticket and check the outcome.
 
 The [CRUMQs paper, October 2025](https://arxiv.org/abs/2510.11956) studies missing evidence in question answering. The paired ticket experiment adapts that evaluation question to duplicate search. The [scikit-learn threshold guide](https://scikit-learn.org/stable/modules/classification_threshold.html) explains why tuning decisions should use separate validation data.
+
+## Does a matching screen name help?
+
+All nine false suggestions in the first replay crossed screen boundaries. Keep the original ranking and check the declared screen on the winning ticket. Defer if the report has no single recognized screen or if the two screens disagree. A lower-ranked candidate never moves up by default.
+
+Try **Wrong screen** and switch between **Score only** and **Score + screen check**. Ticket 125 keeps its score but gets deferred. Then try **Wrong symptom** with the lower cutoff. Both reports refer to Returns, yet a stuck dialog and an empty table are different bugs.
+
+| Rule | Cutoff | Correct / present | Wrong / present | Deferred / present | False suggestions / absent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Score only | 0.897433 | 56 | 0 | 124 | 9 |
+| Check screen | 0.897433 | 56 | 0 | 124 | 0 |
+| Check screen and refit cutoff | 0.662394 | 67 | 10 | 103 | 15 |
+
+Each column uses 180 reports. The lower cutoff fit the same nine-error validation budget by counting blocked candidates as zero. It exceeded the budget on the replay. The demo defaults to the original cutoff with the screen check. This rule was motivated by errors on these very reports, so the zero is exploratory.
+
+### What happens when the screen field is unreliable?
+
+[The stress test](stress.mjs) creates 120 new schematic images across five screens, six symptoms and four contexts per combination. One context uses a stale attachment. Reuse each image and issue body under four field conditions, rebuilding the query scores each time. The model, archive, weight and cutoffs stay fixed.
+
+| Screen field | Correct / present | Wrong / present | Deferred / present | False suggestions / absent |
+| --- | ---: | ---: | ---: | ---: |
+| Correct | 45 | 0 | 75 | 0 |
+| Missing | 0 | 0 | 120 | 0 |
+| Two screens | 0 | 0 | 120 | 0 |
+| Incorrect but recognized | 0 | 45 | 75 | 45 |
+
+Each row shows the screen check with the original cutoff. The field is the prefix before the bullet in a report or the slash in a ticket. The [rule](demo/scope.mjs) never reads the answer key. A reporter selecting the wrong screen can still produce a confident mistake. These controlled perturbations share a renderer and vocabulary with the initial experiment. Their frequencies do not estimate real reporting errors.
+
+Run `./verify.sh` for the original benchmarks, both cutoff fits and [all four stress conditions](scope-results.json). The [GitHub form schema](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-githubs-form-schema) supports dropdowns, and [GitHub's August 2026 release](https://github.blog/changelog/2026-08-07-connecting-issues-and-multi-select-field-support/) describes multi-select fields. The demo simulates these cases offline.
 
 ## Context and credit
 

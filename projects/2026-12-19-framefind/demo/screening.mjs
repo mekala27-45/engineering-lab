@@ -34,16 +34,16 @@ export function pairBuilder(archive,encode,weight) {
       without.set(id,index(archive.filter(d=>d.id!==id),encode))
     }
     const query={text,image}
-    return {id,present:rank(full(query),weight),absent:rank(without.get(id)(query),weight)}
+    return {id,text,present:rank(full(query),weight),absent:rank(without.get(id)(query),weight)}
   }
 }
-function measure(pairs,decide) {
+export function measure(pairs,decide) {
   let right=0, wrong=0, falseAlerts=0
-  for (const {id,present,absent} of pairs) {
-    const chosen=decide(present)
+  for (const {id,text,present,absent} of pairs) {
+    const chosen=decide(present,text)
     if (chosen===id) right++
     else if (chosen!==null) wrong++
-    if (decide(absent)!==null) falseAlerts++
+    if (decide(absent,text)!==null) falseAlerts++
   }
   return {pairs:pairs.length,right,wrong,deferred:pairs.length-right-wrong,falseAlerts}
 }
@@ -57,5 +57,5 @@ export function screening(encode,weight) {
   const test=reports('test').map(pair)
   const summary={weight,budget,cutoff,validation:measure(validation,decide),
     always:measure(test,list=>list[0]?.id ?? null),screened:measure(test,decide)}
-  return {summary,test}
+  return {summary,test,validation}
 }

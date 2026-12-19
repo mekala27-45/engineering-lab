@@ -1,3 +1,5 @@
+import {scopeStudy,scoped,screenField} from './demo/scope.mjs'
+import {stressRows,stressStudy} from './stress.mjs'
 import {fitCutoff,pairBuilder,screening,suggest} from './demo/screening.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -113,3 +115,66 @@ test('paired replay reports lost coverage as well as false alerts',()=>{
   assert.equal(suggest(study.test[3].present,cutoff),null)
 })
 console.log(JSON.stringify(study.summary))
+
+const policy=scopeStudy(study)
+const expectedScope=JSON.parse(readFileSync(new URL('./scope-results.json',import.meta.url)))
+test('screen names must come from a single recognized field',()=>{
+  assert.equal(screenField('  oRders • opened from Billing','•'),'Orders')
+  for (const text of [null,'','Orders',' • Orders','Orders •  ','Orders and Billing • rows',
+    'Orders2 • rows','Other • Orders','Orders • rows • Billing','Reorders • rows']) {
+    assert.equal(screenField(text,'•'),null)
+  }
+})
+test('screen check never promotes a runner-up or overrides a tie',()=>{
+  const orders={text:'Orders / dialog',id:1,score:.95}
+  const billing={text:'Billing / dialog',id:2,score:.92}
+  assert.equal(scoped([orders,billing],'Billing • dialog',.9),null)
+  assert.equal(scoped([orders,billing],'Orders • dialog',.9),1)
+  assert.equal(scoped([orders,{...billing,score:.95}],'Orders • dialog',.9),null)
+  assert.equal(scoped([],'Orders • dialog',.9),null)
+  assert.equal(scoped([{...orders,text:'Unknown / rows'}],'Unknown • rows',.9),null)
+})
+test('changing test scores cannot move the validation cutoff',()=>{
+  assert.deepEqual(policy,expectedScope.policy)
+  assert.deepEqual(policy.replay.scoreOnly,study.summary.screened)
+  assert.equal(scopeStudy({...study,test:[]}).adjusted,policy.adjusted)
+  assert.ok(policy.validation.refitted.falseAlerts<=policy.budget)
+  assert.ok(policy.replay.refitted.falseAlerts>policy.budget)
+  assert.equal(policy.replay.sameCutoff.right,policy.replay.scoreOnly.right)
+  assert.equal(policy.replay.sameCutoff.falseAlerts,0)
+  for (const pair of study.test) {
+    for (const list of [pair.present,pair.absent]) {
+      const decision=scoped(list,pair.text,policy.cutoff)
+      if (decision!==null) assert.equal(decision,suggest(list,policy.cutoff))
+    }
+  }
+})
+test('stress images are disjoint from the model and existing benchmarks',()=>{
+  const vectors=new Set(model.data.map(d=>d.x.join()))
+  for (const split of ['archive','validation','test']) {
+    for (const q of reports(split)) if (q.image) vectors.add(pool(q.image).join())
+  }
+  const rows=stressRows()
+  assert.equal(rows.length,120)
+  for (const q of rows) {
+    const image=pool(q.image).join()
+    assert.ok(!vectors.has(image))
+    vectors.add(image)
+  }
+})
+test('missing and ambiguous screens defer, mislabeled inputs can still fail',()=>{
+  const result=stressStudy(model.encode,report.hybrid.weight,policy)
+  assert.deepEqual(result,expectedScope.stress)
+  for (const kind of ['missing','multiple']) {
+    assert.equal(result[kind].sameCutoff.deferred,120)
+    assert.equal(result[kind].sameCutoff.falseAlerts,0)
+  }
+  assert.ok(result.incorrect.sameCutoff.wrong>0)
+  assert.ok(result.clean.sameCutoff.right>0)
+  for (const profile of Object.values(result)) {
+    for (const row of Object.values(profile)) {
+      assert.equal(row.right+row.wrong+row.deferred,row.pairs)
+    }
+  }
+})
+console.log(JSON.stringify({policy,incorrectScreen:expectedScope.stress.incorrect.sameCutoff}))

@@ -1,3 +1,4 @@
+import {scopeStudy,scoped,agrees} from './scope.mjs'
 import {screening,suggest} from './screening.mjs'
 import {run,rank} from './search.mjs'
 
@@ -82,36 +83,43 @@ byId('warning').textContent='On '+stale.n+' stale screenshots, text alone got '+
   ' right and the hybrid got '+stale.hybrid+'. All '+missing.n+' missing images fell back to text.'
 reset()
 
-const {summary,test}=screening(model.encode,report.hybrid.weight)
+const study=screening(model.encode,report.hybrid.weight)
+const policy=scopeStudy(study)
+const {summary,test}=study
+const ruleSelect=byId('policy')
 const pairSelect=byId('pair')
-const examples=new Map([[1,'Correct suggestion'],[76,'False suggestion'],[3,'Deferred match']])
+const examples=new Map([[1,'Correct suggestion'],[76,'Wrong screen'],[9,'Wrong symptom'],[49,'Recovered match'],[3,'Deferred match']])
 for (const i of new Set([...examples.keys(),...cases.keys()])) {
   pairSelect.add(new Option((examples.get(i) ?? cases[i].text.split(' • ')[0])+' · '+(i+1),i))
 }
-const {cutoff,screened,always}=summary
-byId('rule').textContent='Suggest a unique top result above '+cutoff.toFixed(6)+
-  '. Use '+Math.round(summary.weight*100)+'% image weight when attached.'
-byId('cost').textContent='With no duplicate, always suggesting the first ticket produced '+
-  always.falseAlerts+' false suggestions in '+always.pairs+' searches. Screening produced '+
-  screened.falseAlerts+'. With the duplicate present, correct suggestions fell from '+
-  always.right+' to '+screened.right+'. The cutoff deferred '+screened.deferred+
-  ' reports and suggested '+screened.wrong+' wrong tickets in that group.'
 function compareArchives() {
   const i=Number(pairSelect.value), pair=test[i]
+  const mode=ruleSelect.value, check=mode!=='scoreOnly'
+  const cutoff=mode==='refitted' ? policy.adjusted : policy.cutoff
+  const {right,wrong,deferred,falseAlerts,pairs}=policy.replay[mode]
+  byId('rule').textContent='Require a unique winner above '+cutoff.toFixed(6)+
+    (check ? ' on the same screen.' : '.')+
+    ' Use '+Math.round(summary.weight*100)+'% image weight when attached.'
+  byId('cost').textContent='Duplicate present · '+right+' correct, '+wrong+' wrong, '+
+    deferred+' deferred. Duplicate removed · '+falseAlerts+' false suggestions in '+pairs+
+    ' searches. Score alone produced '+policy.replay.scoreOnly.falseAlerts+' false suggestions.'
   byId('reportTitle').textContent=cases[i].text
   for (const side of ['present','absent']) {
-    const list=pair[side], chosen=suggest(list,cutoff)
+    const list=pair[side]
+    const chosen=check ? scoped(list,pair.text,cutoff) : suggest(list,cutoff)
     const result=chosen===null ? 'Defer to reviewer' :
       chosen===pair.id ? 'Correct suggestion' : 'False suggestion'
     const style=chosen===null ? '' : chosen===pair.id ? 'right' : 'wrong'
     const label=side==='present' ? 'Duplicate present' : 'Duplicate removed'
     const lead=list[0]
+    const reason=chosen!==null ? '' : check && !agrees(list,pair.text) ?
+      'Screen mismatch' : 'No unique score above cutoff'
     byId(side).replaceChildren(
       el('div',label+' · '+list.length+' tickets','num'),
       el('h3',lead.text),
       el('div','Top ticket #'+lead.id+' · '+lead.score.toFixed(6),'sub'),
-      el('strong',result,style))
+      el('strong',result,style),el('div',reason,'sub'))
   }
 }
-pairSelect.onchange=compareArchives
+ruleSelect.onchange=pairSelect.onchange=compareArchives
 compareArchives()

@@ -42,9 +42,26 @@ window.onload=()=>{
     check(get('absent').textContent.includes('Defer to reviewer'),'absent deferred')
     get('pair').value='76'
     get('pair').dispatchEvent(new Event('change'))
+    check(get('absent').textContent.includes('Screen mismatch'),'blocked other screen')
+    check(get('present').textContent.includes('Correct suggestion'),'kept true match')
+    check(get('cost').textContent.includes('0 false suggestions'),'same threshold')
+    get('policy').value='scoreOnly'
+    get('policy').dispatchEvent(new Event('change'))
     check(get('absent').textContent.includes('False suggestion'),'false positive')
     check(get('present').textContent.includes('#110'),'original ticket')
     check(get('absent').textContent.includes('#125'),'other screen')
+    get('pair').value='9'
+    get('pair').dispatchEvent(new Event('change'))
+    get('policy').value='refitted'
+    get('policy').dispatchEvent(new Event('change'))
+    check(get('present').textContent.includes('False suggestion'),'wrong symptom')
+    check(get('cost').textContent.includes('15 false suggestions'),'refitted cutoff')
+    get('pair').value='49'
+    get('pair').dispatchEvent(new Event('change'))
+    check(get('present').textContent.includes('Correct suggestion'),'recovered ticket')
+    get('policy').value='sameCutoff'
+    get('policy').dispatchEvent(new Event('change'))
+    check(get('present').textContent.includes('Defer to reviewer'),'reverted cutoff')
     get('pair').value='3'
     get('pair').dispatchEvent(new Event('change'))
     check(get('present').textContent.includes('Defer to reviewer'),'cost of screening')

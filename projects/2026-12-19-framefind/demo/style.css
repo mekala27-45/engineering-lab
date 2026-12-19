@@ -53,3 +53,7 @@ summary{color:var(--teal);font-weight:600}
 .compare .wrong{color:#893609}
 .compare .right{color:var(--teal)}
 .replay #rule{font-size:14px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 16px}
+.controls>div{min-width:0}
+.controls select{max-width:100%}
+.replay #cost{font-variant-numeric:tabular-nums}
