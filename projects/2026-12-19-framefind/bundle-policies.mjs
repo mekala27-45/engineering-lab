@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {Script} from 'node:vm'
 
 const read=file=>readFileSync(new URL('./demo/'+file,import.meta.url),'utf8')
-const modules=['fixtures','encoder','search','review','policies']
+const modules=['fixtures','encoder','search','decisions','policies']
 const source=modules.map(name=>read(name+'.mjs')
   .replace(/^import \{[^}]+\} from '\.\/[a-z]+\.mjs'$/gm,'')
   .replace(/^export (?=const |function )/gm,'')
@@ -12,6 +12,7 @@ const source=modules.map(name=>read(name+'.mjs')
 new Script(source)
 if (/<\/script/i.test(source)) throw new Error('unexpected script boundary')
 const html=read('policies.html')
+  .replace('<a href="./index.html">Back to triage</a>','<small>OFFLINE STUDY</small>')
   .replace('<link rel="stylesheet" href="./policies.css">',()=>'<style>\n'+read('policies.css')+'</style>')
   .replace('<script type="module" src="./policies.mjs"></script>',()=>
     '<script type="module">\n'+source+'\n</script>')

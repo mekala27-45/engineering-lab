@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {reports,render} from './demo/fixtures.mjs'
 import {pool} from './demo/encoder.mjs'
+import {rankTrace} from './demo/review.mjs'
 import {run,rank,cosine} from './demo/search.mjs'
 
 const {model,search,cases,report}=run()
@@ -85,3 +86,28 @@ test('paired rankings distinguish new first matches from broken text ties',()=>{
   })
 })
 console.log(JSON.stringify({n:report.n,text:report.text,raw:report.raw,hybrid:report.hybrid,groups:report.groups}))
+
+test('ticket history agrees with the search at every slider position',()=>{
+  const sample=cases[142]
+  const target=sample.scores.find(row=>row.text===sample.key)
+  const trace=rankTrace(sample.scores,target.id)
+  assert.equal(trace.length,21)
+  assert.equal(trace[0].position,7)
+  assert.equal(trace[8].position,17)
+  assert.equal(trace[20].weight,1)
+  for (const [i,point] of trace.entries()) {
+    const expected=rank(sample.scores,i/20)
+    assert.equal(point.weight,i/20)
+    assert.equal(expected[point.position-1].id,target.id)
+    assert.equal(point.score,expected[point.position-1].score)
+  }
+})
+test('inspection refuses missing tickets and gives no rank without evidence',()=>{
+  const missing=cases.find(item=>!item.image)
+  assert.equal(rankTrace(missing.scores,missing.scores[0].id).length,1)
+  assert.throws(()=>rankTrace(missing.scores,500),RangeError)
+  const imageOnly=search({text:'',image:cases[3].image})
+  const trace=rankTrace(imageOnly,imageOnly[0].id)
+  assert.equal(trace[0].position,null)
+  assert.ok(trace[1].position>0)
+})

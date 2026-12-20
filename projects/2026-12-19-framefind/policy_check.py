@@ -22,6 +22,8 @@ window.onload=()=>{
     get(name).dispatchEvent(new Event('change'))
   }
   try {
+    const back=doc.querySelector('header a')
+    check('PAGE'==='policies.html' ? back?.getAttribute('href')==='./index.html' : !back,'navigation')
     check(get('example').options.length===180,'expected 180 cases')
     check(get('headline').textContent.includes('4 more correct and 18 more wrong'),'default policy')
     check(get('query').textContent.includes('Popup will not close'),'featured case')

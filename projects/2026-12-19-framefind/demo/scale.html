@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FrameFind | Ticket comparison</title>
+<link rel="stylesheet" href="./scale.css">
+<script type="module" src="./scale.mjs"></script>
+</head>
+<body>
+<header>
+<h1><svg aria-hidden="true" width="33" height="28" viewBox="0 0 33 28" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 3H3v22h8m11 0h8V3h-8M16.5 0v28"/></svg> FrameFind</h1>
+<span>Screenshot review</span><a href="./index.html">Original demo</a>
+</header>
+<main>
+<aside>
+<form id="controls" autocomplete="off">
+<label for="phrase" class="kicker">Issue search</label>
+<textarea id="phrase" maxlength="250" rows="3" spellcheck="false" aria-describedby="hint" placeholder="Describe a bug or replay a sample"></textarea>
+<p id="hint">Leave blank to use the sample below.</p>
+<label class="sample">Sample report<select id="example"></select></label>
+<label class="check"><input id="attach" type="checkbox"> Use this screenshot with my text</label>
+<button id="run" type="submit" disabled>Run search</button>
+<details id="settings" open>
+<summary>Search settings</summary>
+<label>Archive<select id="count"><option value="3000">3,000 tickets</option><option value="30000" selected>30,000 tickets</option></select></label>
+<label>Image weight<select id="weight"><option value="0">Text only</option><option selected value="0.4">40%</option><option value="0.8">80%</option><option value="1">Image only</option></select></label>
+<label>Text shortlist<select id="depth"><option>5</option><option selected>20</option><option>100</option></select></label>
+<label>Worker 2<select id="fault"><option value="0">Normal</option><option value="1">Stop once</option><option value="2">Stop twice</option></select></label>
+<p>Stop a worker once to replay its search. Stop its replacement too and the incomplete ranking stays hidden.</p>
+</details>
+</form>
+</aside>
+<article>
+<div id="status" role="status">Training the encoder and preparing the archive…</div>
+<section id="stage" hidden aria-label="Visual comparison">
+<div class="toolbar">
+<h2>Inspect match</h2>
+<div class="tabs" role="group" aria-label="View">
+<button type="button" id="side" aria-pressed="true">Side by side</button>
+<button type="button" id="diff" aria-pressed="false">Highlight changes</button>
+</div>
+</div>
+<div id="scopeBar" role="group" aria-label="Search scope">
+<button id="allBuilds" type="button" aria-pressed="true">Entire archive</button>
+<button id="previous" type="button" aria-pressed="false">Earlier builds</button>
+</div>
+<section id="historyPanel" hidden aria-labelledby="historyTitle">
+<h3 id="historyTitle"></h3>
+<p id="historyNote" role="status"></p>
+<div id="historyPicker">
+<div class="releaseLine">
+<label for="release">Compare a build</label>
+<select id="release"></select>
+</div>
+<div id="profile" aria-hidden="true"></div>
+<div class="releaseLine"><span id="oldest"></span><span>Best similarity per build</span><span id="newest"></span></div>
+<p id="peak" aria-live="polite"></p>
+</div>
+</section>
+<div id="pair">
+<div class="board">
+<figure>
+<figcaption><b>A</b><span id="source"></span></figcaption>
+<div class="mat"><canvas id="image" width="64" height="48" role="img" aria-label="Report screenshot"></canvas><span id="empty" hidden>No attachment</span></div>
+<p id="description"></p>
+</figure>
+<figure>
+<figcaption><b>B</b><span id="candidate"></span></figcaption>
+<div class="mat"><canvas id="preview" width="64" height="48" role="img" aria-label="Selected ticket screenshot"></canvas></div>
+<p id="ticket"></p>
+</figure>
+</div>
+<div id="difference" hidden>
+<label for="cutoff">Intensity threshold <output id="level" for="cutoff">32</output></label>
+<input type="range" min="1" max="255" value="32" id="cutoff">
+<span id="delta" role="status"></span>
+<p>Coral marks pixels whose brightness differs by at least the threshold. This overlay does not affect ranking.</p>
+</div>
+<div class="toolbar">
+<h3 id="topTitle">Top five</h3>
+<div id="rankMode" class="tabs" role="group" aria-label="Ranking">
+<button type="button" id="indexed" aria-pressed="true">Index</button>
+<button type="button" id="limited" aria-pressed="false">Text shortcut</button>
+</div>
+</div>
+<ol id="matches" aria-label="Select a match to compare"></ol>
+<div id="selection" aria-live="polite"></div>
+</div>
+</section>
+<section id="live" hidden aria-label="Custom search">
+<p id="customSummary"></p>
+<div class="verify"><button id="audit" type="button">Verify top five</button>
+<span id="auditResult" role="status"></span></div>
+</section>
+<section id="output" hidden>
+<p id="target"></p>
+<section class="omissions" aria-labelledby="gapTitle">
+<h3 id="gapTitle">What the text shortcut missed</h3>
+<p id="gapDetail"></p>
+<div id="jump" aria-label="Inspect omitted tickets" role="group"></div>
+</section>
+<details id="evidence">
+<summary>Search evidence</summary>
+<div class="readout">
+<dl>
+<div><dt>Index vs. full scan</dt><dd id="parity"></dd></div>
+<div><dt>Tickets skipped</dt><dd id="skip"></dd></div>
+<div><dt>Top five kept by shortcut</dt><dd id="retain"></dd></div>
+</dl>
+<div>
+<h3>Worker activity</h3><p id="cost"></p><div id="bars"></div>
+</div>
+<div>
+<h3>Ranked ticket IDs</h3>
+<p>Underlined IDs fall outside the full scan’s top five.</p>
+<table><thead><tr><th>Rank</th><th>Full</th><th>Index</th><th>Shortcut</th></tr></thead><tbody id="ranking"></tbody></table>
+</div></div>
+</details>
+</section>
+<footer>Synthetic reports · Four local workers · No uploads</footer>
+</article>
+</main>
+</body></html>

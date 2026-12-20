@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {reports} from './demo/fixtures.mjs'
 import {run,rank} from './demo/search.mjs'
 
-import {scoreOnly,suggest,summarize,tune,omissionPlan,pairedTrials,trialIndex,audit} from './demo/review.mjs'
+import {scoreOnly,suggest,summarize,tune,omissionPlan,pairedTrials,trialIndex,audit} from './demo/decisions.mjs'
 import {index} from './demo/search.mjs'
 
 const {model,report}=run()

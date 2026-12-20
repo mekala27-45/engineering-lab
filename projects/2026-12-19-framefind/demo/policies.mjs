@@ -1,5 +1,5 @@
 import {run} from './search.mjs'
-import {audit,suggest} from './review.mjs'
+import {audit,suggest} from './decisions.mjs'
 
 const {model,cases,report:original}=run()
 const {pairs,report:{always,settings}}=audit(model.encode,original.hybrid.weight)
