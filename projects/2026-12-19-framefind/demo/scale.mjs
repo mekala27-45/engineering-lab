@@ -75,7 +75,7 @@ function selectMatch(i) {
   const row = snapshot.rows[hit.id - 1]
   inspect.pixels = render(row.kind, row.seed)
   const rank = result.top.findIndex(other => other.id === hit.id)
-  const mark = rank < 0 ? 'Outside index top five' : 'Index rank ' + (rank + 1)
+  const mark = inspect.earlier ? 'Earlier result ' + (i + 1) : rank < 0 ? 'Outside index top five' : 'Index rank ' + (rank + 1)
   put('selection', 'Ticket #' + hit.id + ' · ' + mark + ' · Similarity ' + hit.score.toFixed(4))
   put('candidate', 'Ticket ' + hit.id)
   put('ticket', row.text)
@@ -88,10 +88,20 @@ function selectMatch(i) {
 
 function showStrip(limited) {
   if (!inspect) return
-  const hits = limited ? inspect.result.limited : inspect.result.top
-  inspect.hits = hits
+  inspect.earlier = false
+  el('historyPanel').hidden = true
+  el('pair').hidden = false
+  el('output').hidden = el('rankMode').hidden = !inspect.result.limited
+  pressed('allBuilds', true)
+  pressed('previous', false)
+  put('topTitle', 'Top five')
   pressed('indexed', !limited)
   pressed('limited', limited)
+  renderHits(limited ? inspect.result.limited : inspect.result.top)
+}
+
+function renderHits(hits) {
+  inspect.hits = hits
   const list = el('matches')
   list.replaceChildren()
   hits.forEach((hit, i) => {
@@ -118,9 +128,62 @@ function showStrip(limited) {
   selectMatch(0)
 }
 
+function pickRelease() {
+  if (!inspect?.earlier) return
+  const history = inspect.history
+  const selected = history.releases.find(r => r.version === Number(el('release').value))
+  const hits = selected ? selected.top : history.top
+  const label = selected ? 'Build ' + selected.version : 'All earlier builds'
+  for (const [i, bar] of [...el('profile').children].entries()) {
+    bar.classList.toggle('chosen', selected === history.releases[i])
+  }
+  put('peak', label + ' · Best match #' + hits[0].id + ' · ' + hits[0].score.toFixed(4))
+  put('topTitle', label + ' · Top ' + hits.length)
+  renderHits(hits)
+}
+
+function showEarlier() {
+  if (!inspect?.history) return
+  const {client, region, build, releases, eligible, top} = inspect.history
+  inspect.earlier = true
+  pressed('allBuilds', false)
+  pressed('previous', true)
+  el('historyPanel').hidden = false
+  el('pair').hidden = el('historyPicker').hidden = !eligible
+  el('rankMode').hidden = el('output').hidden = true
+  put('historyTitle', client + ' / ' + region + ' · Before build ' + build)
+  const select = el('release')
+  select.replaceChildren()
+  el('profile').replaceChildren()
+  if (!eligible) {
+    put('historyNote', 'No earlier tickets for this client and region. Switch to Entire archive to see other matches.')
+    el('matches').replaceChildren()
+    put('selection', '')
+    return
+  }
+  const kept = top.filter(hit => inspect.result.top.some(other => other.id === hit.id)).length
+  put('historyNote', fmt(eligible) + ' tickets in ' + releases.length +
+     (releases.length === 1 ? ' earlier build.' : ' earlier builds.') + ' Filtering the global top five would keep ' + kept +
+    '. Similarity alone cannot confirm a regression.')
+  select.add(new Option('All earlier builds', 'all'))
+  for (const release of releases) {
+    select.add(new Option('Build ' + release.version, String(release.version)))
+    const bar = add(el('profile'), 'span')
+    bar.style.height = (100 * release.top[0].score) + '%'
+  }
+  put('oldest', releases[0].version)
+  put('newest', releases.at(-1).version)
+  pickRelease()
+}
+
+el('release').addEventListener('change', pickRelease)
+el('previous').addEventListener('click', showEarlier)
+el('allBuilds').addEventListener('click', () => showStrip(false))
+
 function showInspector(query, result) {
   inspect = {query, result}
   el('stage').hidden = false
+  el('scopeBar').hidden = !query.deployment
   el('rankMode').hidden = !result.limited
   el('image').hidden = !query.image
   el('empty').hidden = Boolean(query.image)
@@ -175,6 +238,7 @@ function paint(q, result, vector) {
   }
   explainOmissions(audit)
   showInspector(q, result)
+  inspect.history = searchPool.earlier(q.deployment, vector)
   const target = rows.find(row => row.text === q.key)
   put('target', 'Sample attachment ' + q.attachment + ' · Labeled ticket #' + target.id + ' · ' + q.key +
     (full[0].id === target.id ? ' · Ranked first' : ' · Missed at rank one'))
@@ -208,6 +272,9 @@ function invalidate() {
   lastSearch = null
   inspect = null
   el('stage').hidden = true
+  el('release').replaceChildren()
+  el('profile').replaceChildren()
+  el('historyPanel').hidden = true
   el('output').hidden = true
   el('live').hidden = true
   put('auditResult', '')

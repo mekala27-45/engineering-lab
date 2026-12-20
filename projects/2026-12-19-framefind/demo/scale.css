@@ -107,3 +107,17 @@ figure p{font-size:12px;padding:8px}.mat{padding:6px;height:35vw}
 #jump{display:flex;flex-wrap:wrap;gap:8px}
 #jump button{margin-top:9px;min-height:44px;font:600 13px/1.4 var(--mono);color:var(--coral);background:#17131a}
 #jump button:hover{border-color:var(--coral)}
+
+#scopeBar{display:flex;gap:16px;border-bottom:1px solid var(--line);margin-bottom:14px}
+#scopeBar button{min-height:44px;border:0;border-radius:0;border-bottom:3px solid transparent;background:transparent;padding:8px 2px;color:var(--soft)}
+#scopeBar button[aria-pressed=true]{color:var(--violet);border-color:currentColor}
+#historyPanel{background:#142427;padding:16px;margin-bottom:16px;border-left:3px solid #72ddca}
+#historyTitle,#peak{color:#9df4df}
+#historyNote{margin:7px 0;color:#d1e1e1}
+.releaseLine{display:flex;justify-content:space-between;align-items:center;font:12px var(--mono);gap:6px}
+#release{min-height:44px;background:#182e31;border-color:#548181}
+#profile{display:flex;align-items:end;gap:3px;height:54px;margin:10px 0 6px;border-bottom:1px solid #74aba6}
+#profile span{background:#568a87;flex:1;min-width:1px}
+#profile .chosen{background:#9df4df;outline:1px solid #c6fff4}
+#peak{margin-top:9px;font:13px/1.5 var(--mono)}
+@media(max-width:400px){#historyPanel{padding:11px}.releaseLine{font-size:11px}#scopeBar{gap:12px}}

@@ -1,3 +1,4 @@
+import {createTimeline} from './history.mjs'
 import {auditRanking} from './audit.mjs'
 import {combine, verifyReply} from './tree.mjs'
 
@@ -8,6 +9,7 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > 60000 ||
       ![0, 1].includes(retryLimit)) throw new RangeError('invalid recovery policy')
   const vectors = new Map()
+  let timeline
   const slots = [], sizes = [], bins = Array.from({length: size}, () => [])
   let closed = false, ready = false, pending, serial = 0
 
@@ -22,6 +24,7 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
     for (const slot of slots) slot?.worker?.terminate()
     bins.length = 0
     vectors.clear()
+    timeline = null
     if (pending) {
       clearTimers()
       pending.reject(error)
@@ -115,16 +118,23 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
         ids.add(row.id)
       }
       const snapshot = structuredClone(rows)
+      const history = snapshot.some(row => row.deployment !== undefined)
+        ? createTimeline(snapshot) : null
       for (const row of snapshot) bins[row.id % size].push(row)
       if (bins.some(bin => !bin.length)) {
         bins.forEach(bin => { bin.length = 0 })
         throw new Error('empty partition')
       }
+      timeline = history
       for (const row of snapshot) vectors.set(row.id, row.v)
       return sendAll(i => {
         sizes[i] = bins[i].length
         start(i)
       })
+    },
+    earlier(deployment, q, k = 5) {
+      if (closed || !ready || pending || !timeline) throw new Error('history unavailable')
+      return timeline(deployment, q, k)
     },
     audit(q, hits, k = 5) {
       if (closed || !ready || pending) throw new Error('workers unavailable or busy')

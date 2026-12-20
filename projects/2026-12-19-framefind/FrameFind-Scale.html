@@ -114,6 +114,20 @@ figure p{font-size:12px;padding:8px}.mat{padding:6px;height:35vw}
 #jump{display:flex;flex-wrap:wrap;gap:8px}
 #jump button{margin-top:9px;min-height:44px;font:600 13px/1.4 var(--mono);color:var(--coral);background:#17131a}
 #jump button:hover{border-color:var(--coral)}
+
+#scopeBar{display:flex;gap:16px;border-bottom:1px solid var(--line);margin-bottom:14px}
+#scopeBar button{min-height:44px;border:0;border-radius:0;border-bottom:3px solid transparent;background:transparent;padding:8px 2px;color:var(--soft)}
+#scopeBar button[aria-pressed=true]{color:var(--violet);border-color:currentColor}
+#historyPanel{background:#142427;padding:16px;margin-bottom:16px;border-left:3px solid #72ddca}
+#historyTitle,#peak{color:#9df4df}
+#historyNote{margin:7px 0;color:#d1e1e1}
+.releaseLine{display:flex;justify-content:space-between;align-items:center;font:12px var(--mono);gap:6px}
+#release{min-height:44px;background:#182e31;border-color:#548181}
+#profile{display:flex;align-items:end;gap:3px;height:54px;margin:10px 0 6px;border-bottom:1px solid #74aba6}
+#profile span{background:#568a87;flex:1;min-width:1px}
+#profile .chosen{background:#9df4df;outline:1px solid #c6fff4}
+#peak{margin-top:9px;font:13px/1.5 var(--mono)}
+@media(max-width:400px){#historyPanel{padding:11px}.releaseLine{font-size:11px}#scopeBar{gap:12px}}
 </style>
 <script type="module">
 const workerURL = URL.createObjectURL(new Blob(["// All features and query weights are nonnegative. The componentwise maximum\n// of a subtree bounds every dot product in that subtree, even with rounding.\n// Both dot products are clipped at one in the scorer and in the bound.\nconst order = (a, b) => b.score - a.score || a.id - b.id\n\nfunction offer(best, item, limit) {\n  if (best.length === limit && order(item, best[limit - 1]) >= 0) return\n  let i = best.length\n  while (i && order(item, best[i - 1]) < 0) i--\n  best.splice(i, 0, item)\n  if (best.length > limit) best.pop()\n}\n\nfunction lexical(v, q) {\n  let total = 0\n  for (const i of q.active) total += v[i] * q.v[i]\n  return Math.min(1, total)\n}\n\nfunction blend(v, q, text) {\n  if (!q.weight) return text\n  let image = 0\n  for (let i = q.offset; i < v.length; i++) image += v[i] * q.v[i]\n  return (1 - q.weight) * text + q.weight * Math.min(1, image)\n}\n\nconst score = (v, q) => blend(v, q, lexical(v, q))\n\n// Routing alone cannot distinguish a real ticket from a missing ID in the\n// same shard. Recompute only the returned hits against the retained vectors.\nfunction verifyReply(answer, message, vectors, size) {\n  const {q, k, depth, mode} = message\n  function verify(hits, limit, textOnly = false) {\n    if (!Array.isArray(hits) || hits.length > limit) throw new Error('invalid result list')\n    for (const hit of hits) {\n      const v = vectors.get(hit.id)\n      if (!v || hit.id % size !== answer.shard) throw new Error('ticket outside shard snapshot')\n      const text = lexical(v, q)\n      const hybrid = blend(v, q, text)\n      if (hit.score !== (textOnly ? text : hybrid) || (textOnly && hit.hybrid !== hybrid)) {\n        throw new Error('ticket score differs from snapshot')\n      }\n    }\n  }\n  verify(answer.top, k)\n  if (mode === 'compare') {\n    verify(answer.full, k)\n    verify(answer.lex, depth, true)\n  }\n}\n\n// Split the widest coordinate at its midrange. A median fallback keeps\n// outliers from producing a tree with nearly linear depth.\nfunction build(rows, leaf = 24) {\n  if (!rows.length || !Number.isInteger(leaf) || leaf < 1) throw new RangeError('bad leaf or empty shard')\n  const dim = rows[0].v.length\n  const ids = new Set()\n  for (const {v, id} of rows) {\n    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || dim < 16 || v.length !== dim ||\n        v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001)) throw new TypeError('bad row')\n    ids.add(id)\n  }\n  function split(items) {\n    const hi = new Float64Array(dim), lo = new Float64Array(dim).fill(Infinity)\n    for (const {v} of items) {\n      for (let i = 0; i < dim; i++) {\n        if (v[i] > hi[i]) hi[i] = v[i]\n        if (v[i] < lo[i]) lo[i] = v[i]\n      }\n    }\n    const node = {hi, size: items.length}\n    if (items.length <= leaf) return {...node, items}\n    let axis = 0\n    for (let i = 1; i < dim; i++) {\n      if (hi[i] - lo[i] > hi[axis] - lo[axis]) axis = i\n    }\n    if (hi[axis] === lo[axis]) return {...node, items}\n    const cut = (hi[axis] + lo[axis]) / 2\n    let left = [], right = []\n    for (const row of items) (row.v[axis] < cut ? left : right).push(row)\n    if (Math.min(left.length, right.length) * 10 < items.length) {\n      const sorted = items.slice().sort((a, b) => a.v[axis] - b.v[axis] || a.id - b.id)\n      const mid = Math.floor(sorted.length / 2)\n      left = sorted.slice(0, mid)\n      right = sorted.slice(mid)\n    }\n    return {...node, left: split(left), right: split(right)}\n  }\n  return split(rows)\n}\n\nfunction valid(dim, q, k) {\n  if (!Number.isInteger(k) || k < 1 || k > 100 || q.offset !== dim - 16 ||\n      q.v.length !== dim || !Number.isFinite(q.weight) || q.weight < 0 || q.weight > 1 ||\n      q.v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001) ||\n      q.active.some(i => !Number.isInteger(i) || i < 0 || i >= q.offset)) {\n    throw new TypeError('invalid request')\n  }\n}\n\nfunction lookup(root, q, k) {\n  valid(root.hi.length, q, k)\n  const top = []\n  let visited = 0, skipped = 0, bounds = 0\n  function walk(node, upper) {\n    // Scores equal to the cutoff may win by ticket number.\n    if (top.length === k && upper < top[k - 1].score) {\n      skipped += node.size\n      return\n    }\n    if (node.items) {\n      visited += node.size\n      for (const {id, v} of node.items) offer(top, {id, score: score(v, q)}, k)\n      return\n    }\n    const a = score(node.left.hi, q), b = score(node.right.hi, q)\n    bounds += 2\n    if (a > b) { walk(node.left, a); walk(node.right, b) }\n    else { walk(node.right, b); walk(node.left, a) }\n  }\n  walk(root, Infinity)\n  return {top, visited, skipped, bounds}\n}\n\nfunction scan(rows, q, k) {\n  valid(rows[0].v.length, q, k)\n  const top = []\n  for (const {id, v} of rows) offer(top, {id, score: score(v, q)}, k)\n  return top\n}\n\nfunction shortlist(rows, q, depth) {\n  valid(rows[0].v.length, q, depth)\n  const list = []\n  for (const {id, v} of rows) {\n    const text = lexical(v, q)\n    offer(list, {id, score: text, v}, depth)\n  }\n  return list.map(({id, score: text, v}) => ({id, score: text, hybrid: blend(v, q, text)}))\n}\n\n// Local top k suffices because every shard uses the same total order.\n// Require every partition from this request before making a completeness claim.\nfunction checkHits(hits, count) {\n  if (!Array.isArray(hits) || hits.length !== count) throw new Error('inconsistent shard')\n  const ids = new Set()\n  for (const [i, hit] of hits.entries()) {\n    if (!Number.isSafeInteger(hit.id) || hit.id < 1 || ids.has(hit.id) ||\n        !Number.isFinite(hit.score) || hit.score < 0 || hit.score > 1 ||\n        (i && order(hits[i - 1], hit) > 0)) throw new Error('invalid ranked hits')\n    ids.add(hit.id)\n  }\n}\n\nfunction combine(parts, request, sizes, k, depth, mode = 'compare') {\n  if (!['compare', 'index', 'scan'].includes(mode)) throw new Error('invalid mode')\n  if (!sizes.length || parts.length !== sizes.length || depth < k) throw new Error('incomplete search')\n  const seen = new Set()\n  let visited = 0, skipped = 0, bounds = 0\n  for (const p of parts) {\n    if (p.request !== request || seen.has(p.shard) || !Number.isInteger(p.shard) ||\n        p.shard < 0 || p.shard >= sizes.length || p.visited + p.skipped !== sizes[p.shard] ||\n        (p.mode ?? 'compare') !== mode ||\n        ![p.visited, p.skipped, p.bounds].every(n => Number.isSafeInteger(n) && n >= 0) ||\n        (mode === 'scan' && (p.skipped || p.bounds))) throw new Error('inconsistent shard')\n    const count = Math.min(k, sizes[p.shard])\n    checkHits(p.top, count)\n    if (mode === 'compare') {\n      checkHits(p.full, count)\n      checkHits(p.lex, Math.min(depth, sizes[p.shard]))\n      if (p.lex.some(h => !Number.isFinite(h.hybrid))) throw new Error('invalid hybrid score')\n    } else if (p.full || p.lex) throw new Error('unexpected comparison data')\n    seen.add(p.shard)\n    visited += p.visited\n    skipped += p.skipped\n    bounds += p.bounds\n  }\n  const merge = field => parts.flatMap(p => p[field]).sort(order)\n  const top = merge('top').slice(0, k)\n  checkHits(top, Math.min(k, sizes.reduce((a, b) => a + b, 0)))\n  if (mode !== 'compare') return {mode, top, visited, skipped, bounds}\n  const full = merge('full').slice(0, k)\n  const limited = merge('lex').slice(0, depth).map(x => ({id: x.id, score: x.hybrid})).sort(order).slice(0, k)\n  const overlap = list => list.filter(x => full.some(y => x.id === y.id)).length\n  return {full, top, limited, visited, skipped, bounds, retained: overlap(limited),\n    exact: full.every((x, i) => x.id === top[i].id && x.score === top[i].score)}\n}\n\nfunction partition(shard, rows) {\n  const root = build(rows)\n  return ({request, q, k, depth, mode = 'compare'}) => {\n    const header = {shard, request, mode}\n    if (mode === 'scan') {\n      return {...header, top: scan(rows, q, k), visited: rows.length, skipped: 0, bounds: 0}\n    }\n    if (mode === 'index') return {...header, ...lookup(root, q, k)}\n    if (mode !== 'compare') throw new Error('invalid mode')\n    return {...header, ...lookup(root, q, k), full: scan(rows, q, k), lex: shortlist(rows, q, depth)}\n  }\n}\n\n\n\n// A shard owns one immutable sample. Initialization and search use the\n// same message format in Node worker_threads and browser workers.\nfunction serve(send) {\n  let search\n  return msg => {\n    if (msg.type === 'load') {\n      if (search) throw new Error('snapshot already loaded')\n      search = partition(msg.shard, msg.rows)\n      send({type: 'ready', shard: msg.shard, size: msg.rows.length})\n    } else if (msg.type === 'search' && search) {\n      send(search(msg))\n    } else throw new Error('unexpected message')\n  }\n}\n\n\n\nconst receive = serve(answer => self.postMessage(answer))\nself.onmessage = event => receive(event.data)\n"], {type: 'text/javascript'}))
@@ -295,7 +309,7 @@ function makeArchive(count) {
   for (let i = 0; i < count / 30; i++) {
     for (const screen of screens) {
       for (const [kind, symptom] of failures.entries()) {
-        rows.push({text: context(i) + ' / ' + screen + ' / ' + symptom, kind,
+        rows.push({deployment: context(i), text: context(i) + ' / ' + screen + ' / ' + symptom, kind,
           seed: Math.floor(rng() * 2 ** 32)})
       }
     }
@@ -311,7 +325,7 @@ function challenges(count) {
   const rng = random(78121)
   return reports('test').map(q => {
     const ctx = context(Math.floor(rng() * count / 30))
-    return {...q, text: ctx + ' / ' + q.text, key: ctx + ' / ' + q.key}
+    return {...q, deployment: ctx, text: ctx + ' / ' + q.text, key: ctx + ' / ' + q.key}
   })
 }
 
@@ -340,7 +354,7 @@ function fit(rows, encode) {
     return {v, active}
   }
   return {
-    ticket: ({id, text, kind, seed}) => ({id, v: vector(text, render(kind, seed)).v}),
+    ticket: ({id, text, kind, seed, deployment}) => ({id, deployment, v: vector(text, render(kind, seed)).v}),
     query({text, image}, weight) {
       if (typeof text !== 'string' || text.length > 250 || !Number.isFinite(weight)
           || weight < 0 || weight > 1) throw new TypeError('invalid query or weight')
@@ -619,6 +633,54 @@ function auditRanking(vectors, q, hits, k) {
 
 
 
+// Only synthetic archive metadata sets scope. Never parse a user's description.
+function parseDeployment(value) {
+  const match = typeof value === 'string' &&
+    /^(desktop|tablet|mobile|kiosk|web) (west|east|north|south|central) build(1[0-3][0-9])$/.exec(value)
+  if (!match) throw new TypeError('invalid deployment')
+  return {client: match[1], region: match[2], build: Number(match[3])}
+}
+
+function createTimeline(rows) {
+  const groups = new Map()
+  const ids = new Set()
+  for (const row of rows) {
+    if (!Number.isSafeInteger(row.id) || row.id < 1 || ids.has(row.id)) throw new Error('invalid history ID')
+    ids.add(row.id)
+    const {client, region, build} = parseDeployment(row.deployment)
+    const key = client + '/' + region
+    if (!groups.has(key)) groups.set(key, new Map())
+    const builds = groups.get(key)
+    if (!builds.has(build)) builds.set(build, [])
+    builds.get(build).push(row)
+  }
+  const directory = new Map()
+  for (const [key, builds] of groups) {
+    directory.set(key, [...builds].sort(([a], [b]) => a - b))
+  }
+
+  // One small exact scan per eligible build. A global winner must be among
+  // the first k of its own build, including ties resolved by ticket number.
+  return (deployment, q, k = 5) => {
+    if (!Number.isInteger(k) || k < 1 || k > 100) throw new RangeError('invalid history depth')
+    const {client, region, build} = parseDeployment(deployment)
+    const releases = []
+    let eligible = 0
+    for (const [version, items] of directory.get(client + '/' + region) ?? []) {
+      if (version >= build) break
+      const top = scan(items, q, k)
+      releases.push({version, count: items.length, top})
+      eligible += items.length
+    }
+    const top = releases.flatMap(r => r.top)
+      .sort((a, b) => b.score - a.score || a.id - b.id).slice(0, k)
+    return {client, region, build, eligible, releases, top}
+  }
+}
+
+
+
+
 
 // One immutable index per pool. A search may replace one missing worker once.
 // Snapshot construction, malformed replies and cancellation are never retried.
@@ -627,6 +689,7 @@ function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > 60000 ||
       ![0, 1].includes(retryLimit)) throw new RangeError('invalid recovery policy')
   const vectors = new Map()
+  let timeline
   const slots = [], sizes = [], bins = Array.from({length: size}, () => [])
   let closed = false, ready = false, pending, serial = 0
 
@@ -641,6 +704,7 @@ function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
     for (const slot of slots) slot?.worker?.terminate()
     bins.length = 0
     vectors.clear()
+    timeline = null
     if (pending) {
       clearTimers()
       pending.reject(error)
@@ -734,16 +798,23 @@ function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
         ids.add(row.id)
       }
       const snapshot = structuredClone(rows)
+      const history = snapshot.some(row => row.deployment !== undefined)
+        ? createTimeline(snapshot) : null
       for (const row of snapshot) bins[row.id % size].push(row)
       if (bins.some(bin => !bin.length)) {
         bins.forEach(bin => { bin.length = 0 })
         throw new Error('empty partition')
       }
+      timeline = history
       for (const row of snapshot) vectors.set(row.id, row.v)
       return sendAll(i => {
         sizes[i] = bins[i].length
         start(i)
       })
+    },
+    earlier(deployment, q, k = 5) {
+      if (closed || !ready || pending || !timeline) throw new Error('history unavailable')
+      return timeline(deployment, q, k)
     },
     audit(q, hits, k = 5) {
       if (closed || !ready || pending) throw new Error('workers unavailable or busy')
@@ -870,7 +941,7 @@ function selectMatch(i) {
   const row = snapshot.rows[hit.id - 1]
   inspect.pixels = render(row.kind, row.seed)
   const rank = result.top.findIndex(other => other.id === hit.id)
-  const mark = rank < 0 ? 'Outside index top five' : 'Index rank ' + (rank + 1)
+  const mark = inspect.earlier ? 'Earlier result ' + (i + 1) : rank < 0 ? 'Outside index top five' : 'Index rank ' + (rank + 1)
   put('selection', 'Ticket #' + hit.id + ' · ' + mark + ' · Similarity ' + hit.score.toFixed(4))
   put('candidate', 'Ticket ' + hit.id)
   put('ticket', row.text)
@@ -883,10 +954,20 @@ function selectMatch(i) {
 
 function showStrip(limited) {
   if (!inspect) return
-  const hits = limited ? inspect.result.limited : inspect.result.top
-  inspect.hits = hits
+  inspect.earlier = false
+  el('historyPanel').hidden = true
+  el('pair').hidden = false
+  el('output').hidden = el('rankMode').hidden = !inspect.result.limited
+  pressed('allBuilds', true)
+  pressed('previous', false)
+  put('topTitle', 'Top five')
   pressed('indexed', !limited)
   pressed('limited', limited)
+  renderHits(limited ? inspect.result.limited : inspect.result.top)
+}
+
+function renderHits(hits) {
+  inspect.hits = hits
   const list = el('matches')
   list.replaceChildren()
   hits.forEach((hit, i) => {
@@ -913,9 +994,62 @@ function showStrip(limited) {
   selectMatch(0)
 }
 
+function pickRelease() {
+  if (!inspect?.earlier) return
+  const history = inspect.history
+  const selected = history.releases.find(r => r.version === Number(el('release').value))
+  const hits = selected ? selected.top : history.top
+  const label = selected ? 'Build ' + selected.version : 'All earlier builds'
+  for (const [i, bar] of [...el('profile').children].entries()) {
+    bar.classList.toggle('chosen', selected === history.releases[i])
+  }
+  put('peak', label + ' · Best match #' + hits[0].id + ' · ' + hits[0].score.toFixed(4))
+  put('topTitle', label + ' · Top ' + hits.length)
+  renderHits(hits)
+}
+
+function showEarlier() {
+  if (!inspect?.history) return
+  const {client, region, build, releases, eligible, top} = inspect.history
+  inspect.earlier = true
+  pressed('allBuilds', false)
+  pressed('previous', true)
+  el('historyPanel').hidden = false
+  el('pair').hidden = el('historyPicker').hidden = !eligible
+  el('rankMode').hidden = el('output').hidden = true
+  put('historyTitle', client + ' / ' + region + ' · Before build ' + build)
+  const select = el('release')
+  select.replaceChildren()
+  el('profile').replaceChildren()
+  if (!eligible) {
+    put('historyNote', 'No earlier tickets for this client and region. Switch to Entire archive to see other matches.')
+    el('matches').replaceChildren()
+    put('selection', '')
+    return
+  }
+  const kept = top.filter(hit => inspect.result.top.some(other => other.id === hit.id)).length
+  put('historyNote', fmt(eligible) + ' tickets in ' + releases.length +
+     (releases.length === 1 ? ' earlier build.' : ' earlier builds.') + ' Filtering the global top five would keep ' + kept +
+    '. Similarity alone cannot confirm a regression.')
+  select.add(new Option('All earlier builds', 'all'))
+  for (const release of releases) {
+    select.add(new Option('Build ' + release.version, String(release.version)))
+    const bar = add(el('profile'), 'span')
+    bar.style.height = (100 * release.top[0].score) + '%'
+  }
+  put('oldest', releases[0].version)
+  put('newest', releases.at(-1).version)
+  pickRelease()
+}
+
+el('release').addEventListener('change', pickRelease)
+el('previous').addEventListener('click', showEarlier)
+el('allBuilds').addEventListener('click', () => showStrip(false))
+
 function showInspector(query, result) {
   inspect = {query, result}
   el('stage').hidden = false
+  el('scopeBar').hidden = !query.deployment
   el('rankMode').hidden = !result.limited
   el('image').hidden = !query.image
   el('empty').hidden = Boolean(query.image)
@@ -970,6 +1104,7 @@ function paint(q, result, vector) {
   }
   explainOmissions(audit)
   showInspector(q, result)
+  inspect.history = searchPool.earlier(q.deployment, vector)
   const target = rows.find(row => row.text === q.key)
   put('target', 'Sample attachment ' + q.attachment + ' · Labeled ticket #' + target.id + ' · ' + q.key +
     (full[0].id === target.id ? ' · Ranked first' : ' · Missed at rank one'))
@@ -1003,6 +1138,9 @@ function invalidate() {
   lastSearch = null
   inspect = null
   el('stage').hidden = true
+  el('release').replaceChildren()
+  el('profile').replaceChildren()
+  el('historyPanel').hidden = true
   el('output').hidden = true
   el('live').hidden = true
   put('auditResult', '')
@@ -1180,6 +1318,24 @@ runSearch()
 <button type="button" id="diff" aria-pressed="false">Highlight changes</button>
 </div>
 </div>
+<div id="scopeBar" role="group" aria-label="Search scope">
+<button id="allBuilds" type="button" aria-pressed="true">Entire archive</button>
+<button id="previous" type="button" aria-pressed="false">Earlier builds</button>
+</div>
+<section id="historyPanel" hidden aria-labelledby="historyTitle">
+<h3 id="historyTitle"></h3>
+<p id="historyNote" role="status"></p>
+<div id="historyPicker">
+<div class="releaseLine">
+<label for="release">Compare a build</label>
+<select id="release"></select>
+</div>
+<div id="profile" aria-hidden="true"></div>
+<div class="releaseLine"><span id="oldest"></span><span>Best similarity per build</span><span id="newest"></span></div>
+<p id="peak" aria-live="polite"></p>
+</div>
+</section>
+<div id="pair">
 <div class="board">
 <figure>
 <figcaption><b>A</b><span id="source"></span></figcaption>
@@ -1199,7 +1355,7 @@ runSearch()
 <p>Coral marks pixels whose brightness differs by at least the threshold. This overlay does not affect ranking.</p>
 </div>
 <div class="toolbar">
-<h3>Top five</h3>
+<h3 id="topTitle">Top five</h3>
 <div id="rankMode" class="tabs" role="group" aria-label="Ranking">
 <button type="button" id="indexed" aria-pressed="true">Index</button>
 <button type="button" id="limited" aria-pressed="false">Text shortcut</button>
@@ -1207,6 +1363,7 @@ runSearch()
 </div>
 <ol id="matches" aria-label="Select a match to compare"></ol>
 <div id="selection" aria-live="polite"></div>
+</div>
 </section>
 <section id="live" hidden aria-label="Custom search">
 <p id="customSummary"></p>

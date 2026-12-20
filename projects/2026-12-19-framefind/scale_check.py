@@ -67,6 +67,21 @@ frame.onload = async () => {
     }
     get('indexed').click()
     check(strip() === rankIDs(2), 'index reset')
+    get('previous').click()
+    check(!get('historyPanel').hidden && get('output').hidden, 'history view')
+    check(get('historyNote').textContent.includes('600 tickets in 20 earlier builds'), 'scope size')
+    check(get('historyNote').textContent.includes('keep 0'), 'post-filter count')
+    check(strip() === '#3457,#17561,#29274,#17308,#11853', 'history top five')
+    check(get('release').options.length === 21 && get('profile').children.length === 20, 'release series')
+    get('release').value = '119'
+    get('release').dispatchEvent(new Event('change', {bubbles:true}))
+    check(strip().startsWith('#11853,') && get('ticket').textContent.includes('mobile north build119'), 'wrong build')
+    check(doc.querySelectorAll('#profile .chosen').length === 1, 'build highlight')
+    check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'release overflow')
+    buttons()[4].click()
+    check(get('ticket').textContent.includes('mobile north build119'), 'scope escaped')
+    get('allBuilds').click()
+    check(!get('output').hidden && strip() === rankIDs(2), 'restore global view')
     get('evidence').open = true
     check(doc.documentElement.scrollWidth <= doc.documentElement.clientWidth, 'expanded overflow')
     const bounds = id => get(id).getBoundingClientRect()
@@ -85,6 +100,7 @@ frame.onload = async () => {
     get('run').click()
     await done()
     check(get('output').hidden && !get('live').hidden, 'expected index only')
+    check(get('scopeBar').hidden && !get('release').options.length, 'custom scope leak')
     check(!get('jump').children.length && !get('gapDetail').textContent, 'stale omissions')
     check(get('matches').children.length === 5, 'five matches')
     check(get('diff').disabled && !get('empty').hidden && get('rankMode').hidden, 'text-only preview')
@@ -129,6 +145,14 @@ frame.onload = async () => {
     await idle()
     check(get('retain').textContent === '5 / 5', 'text parity')
     check(!get('jump').children.length && get('gapDetail').textContent.includes('kept all five'), 'false omission')
+    get('example').value = '127'
+    get('run').click()
+    await idle()
+    get('previous').click()
+    check(get('pair').hidden && get('historyPicker').hidden && !buttons().length, 'empty release fallback')
+    check(get('historyNote').textContent.includes('No earlier tickets'), 'empty release message')
+    get('allBuilds').click()
+    check(!get('pair').hidden && buttons().length === 5, 'recover from empty history')
     get('count').value = '3000'
     get('example').value = '103'
     get('weight').value = '0.4'

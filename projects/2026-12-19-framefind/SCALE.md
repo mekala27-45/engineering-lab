@@ -8,6 +8,18 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 Open [the search comparison](http://127.0.0.1:8000/scale.html). Report 101 describes loading placeholders in Inventory. With 40% image weight, reranking 20 text matches retains three of the full scan's first five tickets. Select **Text only** and **Run search**. All five return. Underlined ticket numbers identify substitutions.
 
+## Search earlier builds of the same client
+
+Report 101 comes from mobile in the north region on build 120. Choose **Earlier builds**. None of the five global matches qualifies, but there are 600 eligible tickets on builds 100 through 119. Ticket #3457 ranks first among those. Pick **Build 119** to inspect #11853 and the other four matches for just that release. The bars show the highest similarity for each earlier build. Report 127 starts at build 100 and has no earlier results.
+
+The [release index](demo/history.mjs) groups references to the saved vectors by client, region and build. Search stops at the current build, scores only the eligible groups and merges their local top five. A sixth-place ticket already has five better candidates in its own group. Duplicate scores use the smaller ID first. This adds one reference per ticket, plus a directory of builds. The coordinator scans at most 1,170 eligible vectors on this fixture. The global search still runs to show the comparison.
+
+The [benchmark](history-benchmark.mjs) compares this result with an exhaustive scan restricted to eligible tickets. It separately measures how many of those five would survive filtering after a global search of depth 5 or 100. Run `node history-benchmark.mjs` with Node 22. The checks cover all 180 reports, including both empty histories. The test fails on a different ID, score or position. Run `node --test history.test.mjs` for scope boundaries and worker recovery.
+
+Only synthetic samples carry deployment metadata. Custom text cannot select a deployment. Build numbers establish ordering for this exercise. IDF is fitted on the full snapshot and the renderer repeats every symptom in each build. These counts measure filtered retrieval. They cannot establish when a bug first appeared. The environment filter is a search preference and does not enforce access permissions.
+
+[Elastic on filtering after retrieval](https://www.elastic.co/search-labs/blog/knn-filter-post-filtering) and [OpenSearch on filtering vector results](https://docs.opensearch.org/latest/vector-search/filter-search-knn/index/) explain why a global candidate list can leave too few eligible results.
+
 ## Inspect a missing ticket
 
 For report 101, choose **Text shortcut** and scroll to **What the text shortcut missed**. Select **Rank 3 · #15269**. The strip switches to the indexed results, focuses the third thumbnail and opens that ticket beside the original screenshot. Ticket #5080 is the other omission at rank four. Both had higher blended scores than the last two returned by the shortcut. These comparisons measure disagreement with exhaustive search. Only one ticket has a relevance label.

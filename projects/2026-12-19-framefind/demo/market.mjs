@@ -19,7 +19,7 @@ export function makeArchive(count) {
   for (let i = 0; i < count / 30; i++) {
     for (const screen of screens) {
       for (const [kind, symptom] of failures.entries()) {
-        rows.push({text: context(i) + ' / ' + screen + ' / ' + symptom, kind,
+        rows.push({deployment: context(i), text: context(i) + ' / ' + screen + ' / ' + symptom, kind,
           seed: Math.floor(rng() * 2 ** 32)})
       }
     }
@@ -35,7 +35,7 @@ export function challenges(count) {
   const rng = random(78121)
   return reports('test').map(q => {
     const ctx = context(Math.floor(rng() * count / 30))
-    return {...q, text: ctx + ' / ' + q.text, key: ctx + ' / ' + q.key}
+    return {...q, deployment: ctx, text: ctx + ' / ' + q.text, key: ctx + ' / ' + q.key}
   })
 }
 
@@ -64,7 +64,7 @@ export function fit(rows, encode) {
     return {v, active}
   }
   return {
-    ticket: ({id, text, kind, seed}) => ({id, v: vector(text, render(kind, seed)).v}),
+    ticket: ({id, text, kind, seed, deployment}) => ({id, deployment, v: vector(text, render(kind, seed)).v}),
     query({text, image}, weight) {
       if (typeof text !== 'string' || text.length > 250 || !Number.isFinite(weight)
           || weight < 0 || weight > 1) throw new TypeError('invalid query or weight')

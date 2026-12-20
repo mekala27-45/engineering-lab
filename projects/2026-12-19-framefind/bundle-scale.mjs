@@ -8,7 +8,7 @@ function bundle(read) {
       .replace(/^export /gm, '')).join('\n')
   }
   const worker = join(['tree', 'engine', 'worker'])
-  const ui = join(['fixtures', 'encoder', 'market', 'tree', 'audit', 'pool', 'sample', 'pixel', 'scale'])
+  const ui = join(['fixtures', 'encoder', 'market', 'tree', 'audit', 'history', 'pool', 'sample', 'pixel', 'scale'])
     .replace("new URL('./worker.mjs', import.meta.url)", 'workerURL')
   if (/^\s*(import|export)\s/m.test(ui + worker) || /<\/script/i.test(ui + worker) ||
       ui.includes('import.meta') || !ui.includes('new Worker(workerURL,')) {

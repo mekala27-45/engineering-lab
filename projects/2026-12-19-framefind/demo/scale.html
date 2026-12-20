@@ -41,6 +41,24 @@
 <button type="button" id="diff" aria-pressed="false">Highlight changes</button>
 </div>
 </div>
+<div id="scopeBar" role="group" aria-label="Search scope">
+<button id="allBuilds" type="button" aria-pressed="true">Entire archive</button>
+<button id="previous" type="button" aria-pressed="false">Earlier builds</button>
+</div>
+<section id="historyPanel" hidden aria-labelledby="historyTitle">
+<h3 id="historyTitle"></h3>
+<p id="historyNote" role="status"></p>
+<div id="historyPicker">
+<div class="releaseLine">
+<label for="release">Compare a build</label>
+<select id="release"></select>
+</div>
+<div id="profile" aria-hidden="true"></div>
+<div class="releaseLine"><span id="oldest"></span><span>Best similarity per build</span><span id="newest"></span></div>
+<p id="peak" aria-live="polite"></p>
+</div>
+</section>
+<div id="pair">
 <div class="board">
 <figure>
 <figcaption><b>A</b><span id="source"></span></figcaption>
@@ -60,7 +78,7 @@
 <p>Coral marks pixels whose brightness differs by at least the threshold. This overlay does not affect ranking.</p>
 </div>
 <div class="toolbar">
-<h3>Top five</h3>
+<h3 id="topTitle">Top five</h3>
 <div id="rankMode" class="tabs" role="group" aria-label="Ranking">
 <button type="button" id="indexed" aria-pressed="true">Index</button>
 <button type="button" id="limited" aria-pressed="false">Text shortcut</button>
@@ -68,6 +86,7 @@
 </div>
 <ol id="matches" aria-label="Select a match to compare"></ol>
 <div id="selection" aria-live="polite"></div>
+</div>
 </section>
 <section id="live" hidden aria-label="Custom search">
 <p id="customSummary"></p>
