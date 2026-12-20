@@ -8,7 +8,7 @@ function link(read) {
   const available=new Map()
   return modules.map(name=>{
     const provided=new Set()
-    const source=read('demo/'+name+'.mjs')
+    const source=read('demo/'+(name==='app'?'replay':name)+'.mjs')
       .replace(/^import \{([\w, ]+)\} from '\.\/([a-z-]+)\.mjs'$/gm,(_,names,dep)=>{
         for (const member of names.split(',')) {
           if (!available.get(dep)?.has(member.trim())) throw Error('unknown dependency '+dep)
@@ -32,10 +32,10 @@ function once(source,marker,replacement) {
 }
 
 export function buildOffline(read) {
-  // The hosted navigation is an optional addition on main. Offline navigation
+  // The hosted replay links back to the queue. Offline navigation
   // always stays within the file. No scripts or styles come from a CDN.
-  let html=read('demo/index.html').replace(/<nav aria-label="Project links">[\s\S]*?<\/nav>\n/,'')
-  const css=read('demo/style.css').replace(/^nav(?: a(?::hover)?)?\{[^\n]*\}\n/gm,'')
+  let html=read('demo/replay.html').replace(/<nav aria-label="Project links">[\s\S]*?<\/nav>\n/,'')
+  const css=read('demo/replay.css').replace(/^nav(?: a(?::hover)?)?\{[^\n]*\}\n/gm,'')
   const svg=read('demo/assignment.svg')
   const license=read('../../LICENSE')
   if (/<\/style|@import|url\s*\(/i.test(css) || /<script|<foreignObject|href\s*=/i.test(svg) ||
@@ -44,14 +44,14 @@ export function buildOffline(read) {
     "img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
   html=once(html,'<meta charset="utf-8">','<meta charset="utf-8">\n'+
     '<meta http-equiv="Content-Security-Policy" content="'+rules+'">')
-  html=once(html,'<link rel="stylesheet" href="./style.css">','<style>\n'+css+
+  html=once(html,'<link rel="stylesheet" href="./replay.css">','<style>\n'+css+
     '.tour{display:flex;gap:6px 18px;flex-wrap:wrap;margin:18px 0}\n'+
     '.tour a{color:var(--teal);font-weight:650;font-size:14px;padding:6px 0}\n'+
     'section:target{outline:2px solid var(--teal)}\n'+
     'section,.grid{scroll-margin-top:16px}\n'+
     'footer{font-size:14px;padding-top:18px;color:#50635f}\n'+
     'pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}\n</style>')
-  html=once(html,'<script type="module" src="./app.mjs"></script>','')
+  html=once(html,'<script type="module" src="./replay.mjs"></script>','')
   html=once(html,'01 / ISSUE TRIAGE','OFFLINE DEMO')
   html=once(html,'<h1>','<h1 id="start">')
   html=once(html,'<p class="note"><a href="#capture">Jump to the wrong-screen replay</a></p>',

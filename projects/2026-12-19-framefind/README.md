@@ -2,25 +2,35 @@
 
 A tester writes “Inventory • Popup will not close when returning.” The existing ticket says “Dialog stuck over results.” With text alone, the ticket ranks fourth. Adding the screenshot moves it to first.
 
-[Try the demo](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/) · [Benchmark results](results.json)
+![FrameFind compares the incoming screenshot with a ranked ticket and shows five selectable previews](review.png)
+
+[Phone preview](phone.png) · [Standalone comparison](FrameFind-Scale.html) · [Reproduce the measurements](SCALE.md)
+
+[Try the published 30-ticket demo](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/) · [Interactive case study](https://mekala27-45.github.io/writing/framefind-screenshot-search) · [Benchmark results](results.json)
+
+[Search at scale](SCALE.md) compares a four-worker index with a full scan and a text shortlist over 30,000 synthetic tickets. [The standalone demo](FrameFind-Scale.html) lets you inspect ranked screenshot pairs, highlight changed pixels, enter a new report and check its ranking on demand. Try an indexed search with Node 22 from this directory.
+
+```sh
+node search.mjs --verify "mobile north build120 Inventory loading bars never finish"
+```
+
+The first hit is ticket 11121. The command checks all five ranked results against a full scan and an independent check of the saved vectors. For a visual walkthrough, save the raw standalone HTML file and open it in a browser. Select **Text shortcut**, then choose **Rank 3 · #15269** to inspect the first ticket the shortcut missed on report 101.
+
+[Remove the matching ticket](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/replay.html) or open [the offline replay](FrameFind.html). Compare suggestions before and after removing the known match. Try a stale screen event and inspect the distribution of mistakes. To rebuild this replay, run `node offline.mjs`.
 
 ## Run
 
-**[FrameFind.html](FrameFind.html)** is the complete offline demo. Save the raw file and open it in a browser. The model trains in the page. The demo includes all 180 test reports, the missing-ticket and screen-event replays, the chart and the license. It makes no API calls.
-
-Select **Text only** and **Reset case** to see ticket 126 move from fourth to first. In **Remove the duplicate**, select **Wrong screen** and toggle the decision rule. In **Check the screen**, select **Inventory, 5 seconds ago** to see a confident mistake.
-
-To work on the source, serve the demo from this directory with Python 3.12.
+From this directory, serve the demo with Python 3.12.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 ```
 
-Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **Reset case**. Try **Stale screenshot** next. Adding an unrelated attachment drops the right ticket from seventh to seventeenth. Editing the report hides the answer because the original label may no longer apply.
+Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **Reset case**. Choose **Stale screenshot** and open **Inspect known match**. That ticket falls from seventh to seventeenth when the unrelated attachment gets 40% of the weight. Move the inspection slider back to zero to preview the text ranking. **Apply weight to search** updates the entire list. Closing the comparison leaves the search unchanged. You can also show all 30 tickets and open any candidate to trace its rank. Editing the report hides the answer because the original label may no longer apply.
+
+From the small archive, choose **Inspect report 104 in 30,000 tickets**. The comparison opens the same synthetic screenshot and report with an added client, region and build. **Original demo** returns to the corresponding small example. The link only carries the synthetic report number. Edits, image weight and failure settings stay in their original view.
 
 Run `./verify.sh` with Node 22 or newer. It checks syntax, trains the model, reproduces the results and tests input handling. The hosted run also requires Python and Google Chrome for the browser controls at 360 and 1180 pixels. Without Chrome, local runs report that skip.
-
-After changing the demo, run `node offline.mjs` to regenerate the download. The tests compare the generated HTML byte for byte with the checked-in file. Chrome opens an isolated copy from disk and tests its controls in a 360-pixel frame. The offline build keeps navigation inside the file.
 
 ## How the search works
 
@@ -44,6 +54,8 @@ The regression checks require the encoder to beat both baselines at rank one and
 | Relevant | 62/134 | 113/134 |
 | Stale | 5/24 | 4/24 |
 | Missing | 13/22 | 13/22 |
+
+Comparing the same reports side by side, the right ticket moved into first place 52 times and dropped out twice. In 24 of those 52 gains, the correct ticket was already tied for first on text alone. Run `node --test --test-name-pattern=paired tests.mjs` to reproduce the breakdown by attachment type.
 
 The hybrid missed 50 first choices. Shared screen names can produce ties, and the screenshot can describe another problem. Scores support human review. Nothing closes a ticket automatically.
 

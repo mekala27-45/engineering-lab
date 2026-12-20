@@ -17,12 +17,30 @@ window.onload=()=>{
   function check(ok,msg){if(!ok)throw Error(msg)}
   try {
     check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'overflow')
+    const links=[...doc.querySelectorAll('nav a')]
+    check(links.length===2 && links.every(a=>a.getClientRects().length),'visible project links')
+    check(links.some(a=>a.href==='https://mekala27-45.github.io/writing/framefind-screenshot-search'),'case study link')
+    check(links.some(a=>a.href==='https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-19-framefind'),'source link')
     check(get('example').options.length===180,'case count')
     check(doc.querySelectorAll('article').length===3,'initial ranking')
     get('text').click()
     check(get('status').textContent.includes('at #4 '),'text baseline')
     get('reset').click()
     check(get('status').textContent.includes('at #1 '),'restore')
+    doc.querySelector('[data-case="142"]').click()
+    check(get('example').value==='142' && get('status').textContent.includes('at #17 '),'stale shortcut')
+    get('target').click()
+    check(get('inspect').open && get('position').textContent.includes('Rank #17 '),'known match inspection')
+    check(get('trace').querySelector('circle'),'rank trace')
+    get('trial').value=0
+    get('trial').dispatchEvent(new Event('input'))
+    check(get('position').textContent.includes('Rank #7 ') && get('weight').value==='40','isolated trial')
+    get('apply').click()
+    check(!get('inspect').open && get('status').textContent.includes('at #7 '),'apply inspected weight')
+    get('more').click()
+    check(doc.querySelectorAll('article').length===30,'expanded ranking')
+    get('more').click()
+    check(doc.querySelectorAll('article').length===3,'collapse ranking')
     get('example').value='142'
     get('example').dispatchEvent(new Event('change'))
     check(get('status').textContent.includes('at #17 '),'stale replay')
@@ -32,63 +50,17 @@ window.onload=()=>{
     get('example').selectedIndex=2
     get('example').dispatchEvent(new Event('change'))
     check(get('weight').disabled,'missing image')
+    doc.querySelector('article button').click()
+    check(get('inspect').open && get('trial').disabled && get('apply').disabled,'missing inspection')
+    get('inspect').close()
     get('query').value='<img onerror=alert(1)>'
     get('query').dispatchEvent(new Event('input'))
-    check(!doc.querySelector('article,img:not(#assignment)'),'unknown input')
+    check(!doc.querySelector('article,img'),'unknown input')
     get('query').value='Shipping'
     get('query').dispatchEvent(new Event('input'))
     check(doc.querySelectorAll('article').length===3,'edited query')
-    check(get('present').textContent.includes('Correct suggestion'),'present match')
-    check(get('absent').textContent.includes('Defer to reviewer'),'absent deferred')
-    get('pair').value='76'
-    get('pair').dispatchEvent(new Event('change'))
-    check(get('absent').textContent.includes('Screen mismatch'),'blocked other screen')
-    check(get('present').textContent.includes('Correct suggestion'),'kept true match')
-    check(get('cost').textContent.includes('0 false suggestions'),'same threshold')
-    get('policy').value='scoreOnly'
-    get('policy').dispatchEvent(new Event('change'))
-    check(get('absent').textContent.includes('False suggestion'),'false positive')
-    check(get('present').textContent.includes('#110'),'original ticket')
-    check(get('absent').textContent.includes('#125'),'other screen')
-    get('pair').value='9'
-    get('pair').dispatchEvent(new Event('change'))
-    get('policy').value='refitted'
-    get('policy').dispatchEvent(new Event('change'))
-    check(get('present').textContent.includes('False suggestion'),'wrong symptom')
-    check(get('cost').textContent.includes('15 false suggestions'),'refitted cutoff')
-    get('pair').value='49'
-    get('pair').dispatchEvent(new Event('change'))
-    check(get('present').textContent.includes('Correct suggestion'),'recovered ticket')
-    get('policy').value='sameCutoff'
-    get('policy').dispatchEvent(new Event('change'))
-    check(get('present').textContent.includes('Defer to reviewer'),'reverted cutoff')
-    get('pair').value='3'
-    get('pair').dispatchEvent(new Event('change'))
-    check(get('present').textContent.includes('Defer to reviewer'),'cost of screening')
-    check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'pair overflow')
-    function choose(id,value) {
-      get(id).value=value
-      get(id).dispatchEvent(new Event('change'))
-    }
-    check(get('require').textContent.includes('disagree'),'wrong label veto')
-    check(get('candidate').textContent.includes('#128'),'wrong inventory lead')
-    choose('declared','clean')
-    check(get('require').textContent.includes('Correct suggestion #101'),'correct billing lead')
-    choose('event','expired')
-    check(get('require').textContent.includes('expired'),'freshness required')
-    check(get('optional').textContent.includes('Correct suggestion #101'),'optional fallback')
-    choose('declared','incorrect')
-    choose('event','missing')
-    check(get('optional').textContent.includes('Wrong suggestion #128'),'missing evidence')
-    choose('event','conflict')
-    check(get('optional').textContent.includes('Defer to reviewer'),'ambiguous capture')
-    choose('event','misreported')
-    check(get('require').textContent.includes('Wrong suggestion #128'),'correlated error')
-    check(get('events').textContent.includes('another tab'),'timeline')
-    check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'capture overflow')
-    get('variation').open=true
-    check(get('assignment').naturalWidth===1060,'assignment chart loaded')
-    check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'chart overflow')
+    check(get('target').hidden,'edited reports cannot reveal the original answer')
+    check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'overflow after editing')
     document.getElementById('result').textContent='passed'
   }catch(e){document.getElementById('result').textContent=e.message}
 }
@@ -114,5 +86,3 @@ with TemporaryDirectory() as tmp:
                 print(f"Browser controls passed at {width}px")
         finally:
             server.shutdown()
-
-subprocess.run(["python3", "offline_check.py"], check=True, timeout=90)
