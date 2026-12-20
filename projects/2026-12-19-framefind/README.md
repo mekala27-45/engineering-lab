@@ -65,6 +65,28 @@ The hybrid missed 50 first choices. Shared screen names can produce ties, and th
 
 These are schematic screens from a single renderer. The splits reuse symptom templates and screen names. The experiment measures new renderings and wording within that family. It does not establish performance on real applications, unseen layouts or reports without a duplicate. The text baseline uses lexical overlap and can miss synonyms. A learned text retriever would be a stronger comparison.
 
+## How much do ticket numbers matter?
+
+[Try the tie analysis](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/ties.html). Choose **Stale screenshot**, then switch from full precision to two decimals. A positive margin means more correct first choices for the hybrid. Select a row to inspect a concrete priority order, then open a changed report in triage.
+
+Text search has 60 first-place ties. The hybrid has five. Instead of letting each report break its own ties, assign **one priority order** to all 30 tickets. Keep it fixed across both methods and all 180 reports. Freeze the trained model and validation weight. Change only the order used to resolve equal final scores.
+
+| Reports | Scoring | Hits by ID, text / hybrid | Hybrid margin across orders | Mean margin |
+| --- | --- | --- | --- | --- |
+| All 180 | Full precision | 80 / 130 | +49 to +52 | +49.75 |
+| All 180 | Two decimals | 80 / 131 | +47 to +52 | +49.75 |
+| 24 stale | Full precision | 5 / 4 | −4 to 0 | −1.25 |
+| 24 stale | Two decimals | 5 / 5 | −3 to +1 | −0.75 |
+| 22 missing | Either | 13 / 13 | 0 | 0 |
+
+With full precision, the margins +49, +50, +51 and +52 account for 27/64, 27/64, 9/64 and 1/64 of all orders. The aggregate gain survives every tie order. On stale screenshots the hybrid never beats text at full precision. Rounding final scores is a stress test. The original ranking stays unchanged.
+
+[The counter](demo/ties.mjs) groups overlapping ties that include the known match. Within each group it uses subset dynamic programming. The first ticket drawn from a tie decides its contribution. Combining group histograms and accounting for interleavings counts all 30! orders with integer arithmetic. The algorithm rejects components larger than ten tickets to bound browser work. It assumes one relevant ticket per report and uniform random priority. The ranges describe sensitivity to ordering on this fixed dataset.
+
+Run `node --test ties.test.mjs` to reproduce all eight settings. A separate seven-ticket oracle checks all 5,040 permutations. The tests also replay one order per margin and independently compute the mean using fractional credit.
+
+[McSherry and Najork, ECIR 2008](https://www.microsoft.com/en-us/research/publication/computing-information-retrieval-performance-measures-efficiently-in-the-presence-of-tied-scores/) describe averaging metrics across ties. [Yang et al., ACL 2026](https://aclanthology.org/2026.acl-short.33/) study ties from lower precision. This experiment rounds final scores only and keeps the same priority across queries.
+
 ## When the matching ticket is missing
 
 A search result can look convincing even if the bug has never been reported. In **What if the duplicate is missing?**, choose **Wrong screen** and switch to **Score only**. Issue 110 covers squeezed rows in Orders. With 110 removed, the model suggests issue 125 in Billing. It matched the symptom but missed the screen.
