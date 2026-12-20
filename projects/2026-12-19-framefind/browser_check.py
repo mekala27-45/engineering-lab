@@ -10,8 +10,6 @@ from threading import Thread
 HARNESS = """<!doctype html><meta charset="utf-8">
 <output id="result">waiting</output>
 <iframe title="test frame" height="960" width="WIDTH" src="./index.html"></iframe>
-<iframe id="paired" title="missing match" height="960" width="WIDTH" src="./replay.html#report=243"></iframe>
-<iframe id="rules" title="decision rules" height="960" width="WIDTH" src="./policies.html#report=243"></iframe>
 <script>
 window.onload=()=>{
   const doc=document.querySelector('iframe').contentDocument
@@ -31,28 +29,13 @@ window.onload=()=>{
     check(get('status').textContent.includes('at #1 '),'restore')
     doc.querySelector('[data-case="142"]').click()
     check(get('example').value==='142' && get('status').textContent.includes('at #17 '),'stale shortcut')
-    const sample=get('query').value
+    check(get('query').value==='Inventory • Layout problem in the preview','unexpected triage text')
     const checkLinks=()=>{
       for(const [key,page] of [['scale','scale'],['policies','policies'],['remove','replay']]){
         check(get(key).getAttribute('href')==='./'+page+'.html#report=243','unexpected link to '+page)
       }
     }
     checkLinks()
-    for(const [frame,picker,title,back] of [
-      ['paired','pair','reportTitle','#triage'],['rules','example','query','header a']
-    ]) {
-      const view=document.getElementById(frame).contentDocument
-      const select=view.getElementById(picker)
-      check(select.value==='142' && view.getElementById('example').value==='142',frame+' wrong report')
-      check(view.activeElement===select,frame+' missing focus')
-      check(view.getElementById(title).textContent.includes(sample),frame+' report text changed')
-      const link=view.querySelector(back)
-      check(link.getAttribute('href')==='./index.html#report=243',frame+' wrong return link')
-      select.value='179'
-      select.dispatchEvent(new Event('change'))
-      check(link.getAttribute('href')==='./index.html#report=280',frame+' stale return link')
-      check(view.documentElement.scrollWidth<=view.documentElement.clientWidth,frame+' overflow')
-    }
     get('target').click()
     check(get('inspect').open && get('position').textContent.includes('Rank #17 '),'known match inspection')
     check(get('trace').querySelector('circle'),'rank trace')
@@ -93,6 +76,44 @@ window.onload=()=>{
 }
 </script>"""
 
+# Each study gets its own tab so a second page cannot steal keyboard focus.
+STUDY = """<!doctype html><meta charset="utf-8">
+<output id="result">waiting</output>
+<iframe title="study" height="960" width="WIDTH" src="./PAGE.html#report=243"></iframe>
+<script>
+window.onload=()=>{
+  const view=document.querySelector('iframe').contentDocument
+  const frame='PAGE'
+  const [picker,title,back]=frame==='replay' ?
+    ['pair','reportTitle','#triage'] : ['example','query','header a']
+  function check(ok,msg){if(!ok)throw Error(msg)}
+  try {
+    const select=view.getElementById(picker)
+    check(select.value==='142' && view.getElementById('example').value==='142',frame+' wrong report')
+    check(view.activeElement===select,frame+' missing focus')
+    check(view.getElementById(title).textContent.includes('Inventory • Layout problem in the preview'),frame+' report text changed')
+    const link=view.querySelector(back)
+    check(link.getAttribute('href')==='./index.html#report=243',frame+' wrong return link')
+    select.value='179'
+    select.dispatchEvent(new Event('change'))
+    check(link.getAttribute('href')==='./index.html#report=280',frame+' stale return link')
+    check(view.documentElement.scrollWidth<=view.documentElement.clientWidth,frame+' overflow')
+    document.getElementById('result').textContent='passed'
+  }catch(e){document.getElementById('result').textContent=e.message}
+}
+</script>"""
+
+
+def check_page(url, profile):
+    result = subprocess.run(
+        ["google-chrome", "--headless", "--disable-background-networking",
+         f"--user-data-dir={profile}", "--dump-dom", url],
+        capture_output=True, text=True, timeout=40,
+    )
+    if result.returncode or '<output id="result">passed</output>' not in result.stdout:
+        raise RuntimeError(result.stdout[:300] + result.stderr[-500:])
+
+
 with TemporaryDirectory() as tmp:
     root = Path(tmp) / "site"
     shutil.copytree("demo", root)
@@ -101,15 +122,12 @@ with TemporaryDirectory() as tmp:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             for width in (1180, 360):
-                (root / "test.html").write_text(HARNESS.replace("WIDTH", str(width)))
-                url = f"http://127.0.0.1:{server.server_port}/test.html"
-                result = subprocess.run(
-                    ["google-chrome", "--headless", "--disable-background-networking",
-                     f"--user-data-dir={tmp}/profile{width}", "--dump-dom", url],
-                    capture_output=True, text=True, timeout=40,
-                )
-                if result.returncode or '<output id="result">passed</output>' not in result.stdout:
-                    raise RuntimeError(result.stdout[:300] + result.stderr[-500:])
-                print(f"Browser controls passed at {width}px")
+                for page in ("index", "replay", "policies"):
+                    template = HARNESS if page == "index" else STUDY
+                    html = template.replace("WIDTH", str(width)).replace("PAGE", page)
+                    (root / "test.html").write_text(html, encoding="utf-8")
+                    url = f"http://127.0.0.1:{server.server_port}/test.html"
+                    check_page(url, Path(tmp) / f"profile-{page}-{width}")
+                    print(f"Browser controls passed at {width}px on {page}")
         finally:
             server.shutdown()
