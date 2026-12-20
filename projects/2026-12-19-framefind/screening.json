@@ -1,0 +1,26 @@
+{
+  "weight": 0.4,
+  "budget": 9,
+  "cutoff": 0.897433,
+  "validation": {
+    "pairs": 180,
+    "right": 51,
+    "wrong": 0,
+    "deferred": 129,
+    "falseAlerts": 9
+  },
+  "always": {
+    "pairs": 180,
+    "right": 130,
+    "wrong": 50,
+    "deferred": 0,
+    "falseAlerts": 180
+  },
+  "screened": {
+    "pairs": 180,
+    "right": 56,
+    "wrong": 0,
+    "deferred": 124,
+    "falseAlerts": 9
+  }
+}

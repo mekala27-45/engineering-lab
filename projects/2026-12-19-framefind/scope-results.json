@@ -1,0 +1,147 @@
+{
+  "policy": {
+    "cutoff": 0.897433,
+    "adjusted": 0.662394,
+    "budget": 9,
+    "validation": {
+      "scoreOnly": {
+        "pairs": 180,
+        "right": 51,
+        "wrong": 0,
+        "deferred": 129,
+        "falseAlerts": 9
+      },
+      "sameCutoff": {
+        "pairs": 180,
+        "right": 51,
+        "wrong": 0,
+        "deferred": 129,
+        "falseAlerts": 0
+      },
+      "refitted": {
+        "pairs": 180,
+        "right": 60,
+        "wrong": 0,
+        "deferred": 120,
+        "falseAlerts": 9
+      }
+    },
+    "replay": {
+      "scoreOnly": {
+        "pairs": 180,
+        "right": 56,
+        "wrong": 0,
+        "deferred": 124,
+        "falseAlerts": 9
+      },
+      "sameCutoff": {
+        "pairs": 180,
+        "right": 56,
+        "wrong": 0,
+        "deferred": 124,
+        "falseAlerts": 0
+      },
+      "refitted": {
+        "pairs": 180,
+        "right": 67,
+        "wrong": 10,
+        "deferred": 103,
+        "falseAlerts": 15
+      }
+    }
+  },
+  "stress": {
+    "clean": {
+      "scoreOnly": {
+        "pairs": 120,
+        "right": 45,
+        "wrong": 0,
+        "deferred": 75,
+        "falseAlerts": 0
+      },
+      "sameCutoff": {
+        "pairs": 120,
+        "right": 45,
+        "wrong": 0,
+        "deferred": 75,
+        "falseAlerts": 0
+      },
+      "refitted": {
+        "pairs": 120,
+        "right": 80,
+        "wrong": 0,
+        "deferred": 40,
+        "falseAlerts": 1
+      }
+    },
+    "missing": {
+      "scoreOnly": {
+        "pairs": 120,
+        "right": 5,
+        "wrong": 18,
+        "deferred": 97,
+        "falseAlerts": 25
+      },
+      "sameCutoff": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 0,
+        "deferred": 120,
+        "falseAlerts": 0
+      },
+      "refitted": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 0,
+        "deferred": 120,
+        "falseAlerts": 0
+      }
+    },
+    "multiple": {
+      "scoreOnly": {
+        "pairs": 120,
+        "right": 18,
+        "wrong": 20,
+        "deferred": 82,
+        "falseAlerts": 33
+      },
+      "sameCutoff": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 0,
+        "deferred": 120,
+        "falseAlerts": 0
+      },
+      "refitted": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 0,
+        "deferred": 120,
+        "falseAlerts": 0
+      }
+    },
+    "incorrect": {
+      "scoreOnly": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 45,
+        "deferred": 75,
+        "falseAlerts": 45
+      },
+      "sameCutoff": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 45,
+        "deferred": 75,
+        "falseAlerts": 45
+      },
+      "refitted": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 80,
+        "deferred": 40,
+        "falseAlerts": 80
+      }
+    }
+  }
+}

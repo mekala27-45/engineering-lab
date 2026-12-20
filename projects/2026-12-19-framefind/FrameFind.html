@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrameFind | Duplicate issue search</title>
+<style>
+:root{--ink:#172b29;--paper:#f6f6ef;--line:#d2d9d2;--teal:#096451;--lime:#cefa83}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 5% 50px;max-width:1180px;background:var(--paper);font:16px/1.5 system-ui,sans-serif;color:var(--ink)}
+header,.line,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:20px 0;border-bottom:1px solid #bfcac4}
+.brand{font-size:22px;font-weight:750;letter-spacing:-1px}
+b{color:var(--lime);background:var(--ink);padding:0 7px;border-radius:7px}
+small,label,.num,output{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.05em}
+h1,h2,h3,p{margin:0}
+h1{margin:32px 0 8px;font-size:clamp(38px,6vw,74px);letter-spacing:-.06em;line-height:1.03}
+h2{font-size:22px;letter-spacing:-.04em}
+h3{font-size:16px;line-height:1.4;letter-spacing:-.015em}
+p,.sub{color:#50635f}
+.grid{display:grid;grid-template-columns:2fr 3fr;gap:18px;margin:28px 0 18px}
+section{padding:clamp(16px,2.6vw,30px);border-radius:18px;background:white;border:1px solid var(--line);min-width:0}
+.query{background:var(--ink);color:white}
+label{display:block;margin:16px 0 6px;color:#d8e7df}
+button,select,textarea{font:inherit;color:inherit;border:1px solid #809892;border-radius:8px;background:#25413e;padding:9px 12px}
+button,select,input,summary{cursor:pointer}
+button{font-size:14px;font-weight:600;min-height:42px}
+button:last-child{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+button:hover{border-color:white;text-decoration:underline}
+:focus-visible{outline:3px solid #ffaf47;outline-offset:4px}
+select,textarea,input{display:block;width:100%;margin:0}
+textarea{resize:vertical;line-height:1.35}
+input{accent-color:var(--lime);height:23px;margin:0 0 16px}
+output{color:var(--lime);font-size:15px}
+.frame{margin-top:14px;background:repeating-linear-gradient(135deg,#284640,#284640 2px,#203936 2px,#203936 10px);border-radius:8px;display:grid;place-items:center;height:160px}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}
+.frame canvas{width:176px;box-shadow:0 3px 12px #13211e}
+#status{padding:16px;margin:18px 0 4px;border-radius:10px;background:#e3f6d6;font-weight:600;overflow-wrap:anywhere}
+#status.bad{background:#ffecd7;color:#763309}
+article{display:grid;grid-template-columns:96px auto;gap:18px;align-items:center;border-bottom:1px solid var(--line);padding:20px 0}
+.num{color:var(--teal);margin-bottom:5px}
+.sub,.note,#warning{font-size:14px;margin-top:7px}
+.note{margin-top:18px}
+.bench p{margin:8px 0 18px}
+.bar{display:grid;align-items:center;grid-template-columns:170px auto 80px;gap:12px;margin-bottom:12px;font-size:14px}
+.bar strong{text-align:right;font-variant-numeric:tabular-nums}
+.track{background:#edf1eb;border-radius:4px;overflow:hidden}
+.fill{background:#798e8a;height:15px}
+.bar:last-child .fill{background:var(--teal)}
+summary{color:var(--teal);font-weight:600}
+@media(max-width:780px){.grid{grid-template-columns:1fr}article{grid-template-columns:72px auto;gap:12px}.bar{grid-template-columns:1fr auto}.track{grid-row:2;grid-column:1/-1}.brand{font-size:19px}header small{font-size:10px}}
+
+.replay{margin-top:18px}
+.replay label{color:var(--ink)}
+.replay select{max-width:440px;background:white;color:var(--ink);margin-bottom:20px}
+.replay select:focus-visible{outline-color:var(--teal)}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin:12px 0 24px}
+.compare>div{border-radius:12px;background:var(--paper);padding:16px}
+.compare strong{display:block;padding-top:10px}
+.compare .wrong{color:#893609}
+.compare .right{color:var(--teal)}
+.replay #rule{font-size:14px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 16px}
+.controls>div{min-width:0}
+.controls select{max-width:100%}
+.replay #cost{font-variant-numeric:tabular-nums}
+.tour{display:flex;gap:6px 18px;flex-wrap:wrap;margin:18px 0}
+.tour a{color:var(--teal);font-weight:650;font-size:14px;padding:6px 0}
+section:target{outline:2px solid var(--teal)}
+section,.grid{scroll-margin-top:16px}
+footer{font-size:14px;padding-top:18px;color:#50635f}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+</style>
+
+</head>
+<body>
+<header><div class="brand"><b aria-hidden="true">▣</b> FrameFind</div><small>OFFLINE DEMO</small></header>
+<main>
+<h1 id="start">Find the duplicate.</h1>
+<p>Compare a bug report with 30 open tickets. Change how much the screenshot counts.</p>
+<noscript>Enable JavaScript to train and run the search.</noscript>
+<nav class="tour" aria-label="Explore the offline demo"><a href="#search">01 Try search</a><a href="#scores">02 Compare methods</a><a href="#missing">03 Remove the duplicate</a><a href="#capture">04 Check the screen</a></nav><p class="note">Start with Text only, then Reset case. Watch ticket 126 move from fourth to first.</p>
+<div class="grid" id="search">
+<section class="query">
+  <h2>Incoming report</h2>
+  <label for="example">Replay a test case</label>
+  <select id="example"></select>
+  <div class="frame" id="preview"></div>
+  <label for="query">Report text</label>
+  <textarea id="query" maxlength="250" rows="3" spellcheck="false"></textarea>
+  <label class="line" for="weight">Screenshot weight <output id="amount" for="weight"></output></label>
+  <input type="range" min="0" max="100" step="5" value="40" id="weight">
+  <div class="line"><button id="text">Text only</button><button id="reset">Reset case</button></div>
+</section>
+<section class="results">
+  <div class="line"><h2>Closest tickets</h2><small>TOP 3</small></div>
+  <div role="status" id="status">Training the encoder…</div>
+  <div id="results"></div>
+  <p class="note">Scores combine two cosine similarities. A high score does not establish that a ticket is a duplicate.</p>
+</section>
+</div>
+<section class="bench" id="scores">
+  <h2>Which method ranked the right ticket first?</h2>
+  <p>Fixed benchmark · 180 synthetic reports · One known match per report</p>
+  <div id="bars"></div>
+  <p id="warning"></p>
+  <details><summary>Training and evaluation</summary>
+  <p>The browser trains a 16-unit neural encoder on 480 synthetic screen images. It uses 180 separate validation queries to select a weight for each image method. The bars show the fixed ranking test set. Editing a report only changes the interactive ranking.</p>
+  <p>All screens follow one layout family. The images are schematic, the vocabulary is small and every query in this first benchmark has a match. Check the original report before acting. No data leaves this page when you search.</p>
+  </details>
+</section>
+<section class="bench replay" id="missing">
+  <h2>What if the duplicate is missing?</h2>
+  <p>Replay the same report twice. The second search rebuilds the index without the correct ticket. This experiment uses the original reports and fixed model settings.</p>
+  <div class="controls">
+    <div><label for="pair">Compare two archives</label>
+      <select id="pair"></select>
+    </div>
+    <div><label for="policy">Decision rule</label>
+      <select id="policy">
+        <option value="scoreOnly">Score only</option>
+        <option value="sameCutoff" selected>Score + screen check</option>
+        <option value="refitted">Screen check + lower cutoff</option>
+      </select>
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <h3 id="reportTitle"></h3>
+    <p id="rule"></p>
+    <div class="compare">
+      <div id="present"></div>
+      <div id="absent"></div>
+    </div>
+  </div>
+  <h3>Results across 180 paired reports</h3>
+  <p id="cost" role="status"></p>
+  <details><summary>How was the cutoff chosen?</summary>
+    <p>Remove the answer for each validation query, rebuild the archive and record the top score. Set the cutoff at the tenth highest of 180 scores. Requiring a unique winner strictly above it allows at most nine false suggestions on validation. The screen check requires a single declared screen matching the top ticket. The lower cutoff repeats the same validation procedure after counting blocked winners as zero. The limit applies only to validation.</p>
+    <p>Each pair shares one input. These 180 reports were already used in the ranking benchmark. Deferring a report means leaving the decision to a reviewer. The screen check assumes the report names the correct screen. A valid but wrong name can still send the reviewer to the wrong ticket.</p>
+  </details>
+</section>
+<section class="bench replay" id="capture">
+  <h2>Which screen was open?</h2>
+  <p>A tester captured the Billing screen after switching workspaces. Change the report label or the app event to see when a second check helps.</p>
+  <div class="controls">
+    <div><label for="declared">Report label</label>
+      <select id="declared">
+        <option value="incorrect">Inventory (wrong)</option>
+        <option value="clean">Billing (correct)</option>
+      </select>
+    </div>
+    <div><label for="event">Simulated app event</label>
+      <select id="event">
+        <option value="observed">Billing, 5 seconds ago</option>
+        <option value="missing">No matching event</option>
+        <option value="expired">Billing, over 30 seconds ago</option>
+        <option value="conflict">Two screens at the same time</option>
+        <option value="misreported">Inventory, 5 seconds ago</option>
+      </select>
+    </div>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <h3 id="captureTitle"></h3>
+    <p id="candidate"></p>
+    <div class="compare">
+      <div id="require"></div>
+      <div id="optional"></div>
+    </div>
+  </div>
+  <details><summary>Inspect the event timeline</summary>
+    <p>Capture at 60 seconds in tab A. Only earlier or simultaneous events in the same tab and session qualify. An observation expires after 30 seconds.</p>
+    <ol id="events"></ol>
+    <p>These are generated events. The demo does not read browser history or install analytics.</p>
+  </details>
+  <details id="variation">
+    <summary>How much does one shuffle tell us?</summary>
+    <p>Keep the 120 synthetic reports fixed. Randomly assign 72 accurate, 12 missing, 12 expired, 12 conflicting and 12 incorrect events. The duplicate is present in both label conditions.</p>
+    <a href="#variation" aria-label="Expand or shrink the assignment chart" id="zoom">
+      <img id="assignment" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221060%22%20height%3D%22534%22%20viewBox%3D%220%200%201060%20534%22%20role%3D%22img%22%20aria-labelledby%3D%22title%20desc%22%3E%0A%3Ctitle%20id%3D%22title%22%3EFrameFind%20%C2%B7%20Sensitivity%20to%20the%20event%20assignment%3C%2Ftitle%3E%0A%3Cdesc%20id%3D%22desc%22%3ECorrect%20%C2%B7%20require%2C%20replay%2022%2C%20mean%2027%2C%20fifth%20to%2095th%20percentile%2023%20to%2031.%20Correct%20%C2%B7%20fallback%2C%20replay%2033%2C%20mean%2036%2C%20fifth%20to%2095th%20percentile%2032%20to%2039.%20Wrong%20%C2%B7%20require%2C%20replay%204%2C%20mean%204.5%2C%20fifth%20to%2095th%20percentile%202%20to%207.%20Wrong%20%C2%B7%20fallback%2C%20replay%2015%2C%20mean%2013.5%2C%20fifth%20to%2095th%20percentile%2010%20to%2018.%20Extra%20from%20fallback%2C%20replay%2011%2C%20mean%209%2C%20fifth%20to%2095th%20percentile%206%20to%2013.%3C%2Fdesc%3E%0A%3Crect%20width%3D%221060%22%20height%3D%22534%22%20rx%3D%2218%22%20fill%3D%22%23f6f8f4%22%2F%3E%0A%3Cg%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%2239%22%20text-anchor%3D%22start%22%20font-size%3D%2214%22%20font-weight%3D%22700%22%20fill%3D%22%2308725e%22%3EFRAMEFIND%20%20%20%20%2F%20%20%20%20EVENT%20REPLAY%3C%2Ftext%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%2281%22%20text-anchor%3D%22start%22%20font-size%3D%2232%22%20font-weight%3D%22700%22%20fill%3D%22%23193632%22%3EHow%20much%20does%20the%20shuffle%20change%3F%3C%2Ftext%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%22113%22%20text-anchor%3D%22start%22%20font-size%3D%2218%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E120%20reports%20per%20label%20condition.%20The%20same%2045%20passed%20the%20original%20cutoff%20in%20both.%3C%2Ftext%3E%0A%3Cline%20x1%3D%2234%22%20x2%3D%2266%22%20y1%3D%22146%22%20y2%3D%22146%22%20stroke%3D%22%2308725e%22%20stroke-width%3D%229%22%2F%3E%0A%3Ctext%20x%3D%2278%22%20y%3D%22152%22%20text-anchor%3D%22start%22%20font-size%3D%2216%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E5th%20to%2095th%20percentile%3C%2Ftext%3E%0A%3Ccircle%20cx%3D%22278%22%20cy%3D%22146%22%20r%3D%226%22%20fill%3D%22%23193632%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%0A%3Ctext%20x%3D%22292%22%20y%3D%22152%22%20text-anchor%3D%22start%22%20font-size%3D%2216%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3ESeeded%20replay%3C%2Ftext%3E%0A%3Ctext%20x%3D%22782%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2215%22%20font-weight%3D%22700%22%20fill%3D%22%23526962%22%3EReplay%3C%2Ftext%3E%0A%3Ctext%20x%3D%22867%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2215%22%20font-weight%3D%22700%22%20fill%3D%22%23526962%22%3EMean%3C%2Ftext%3E%0A%3Ctext%20x%3D%22973%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2215%22%20font-weight%3D%22700%22%20fill%3D%22%23526962%22%3EP05%20to%20P95%3C%2Ftext%3E%0A%3Cline%20x1%3D%22264%22%20x2%3D%22264%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22264%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E0%3C%2Ftext%3E%0A%3Cline%20x1%3D%22314%22%20x2%3D%22314%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22314%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E5%3C%2Ftext%3E%0A%3Cline%20x1%3D%22364%22%20x2%3D%22364%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22364%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E10%3C%2Ftext%3E%0A%3Cline%20x1%3D%22414%22%20x2%3D%22414%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22414%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E15%3C%2Ftext%3E%0A%3Cline%20x1%3D%22464%22%20x2%3D%22464%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22464%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E20%3C%2Ftext%3E%0A%3Cline%20x1%3D%22514%22%20x2%3D%22514%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22514%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E25%3C%2Ftext%3E%0A%3Cline%20x1%3D%22564%22%20x2%3D%22564%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22564%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E30%3C%2Ftext%3E%0A%3Cline%20x1%3D%22614%22%20x2%3D%22614%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22614%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E35%3C%2Ftext%3E%0A%3Cline%20x1%3D%22664%22%20x2%3D%22664%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22664%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E40%3C%2Ftext%3E%0A%3Cline%20x1%3D%22714%22%20x2%3D%22714%22%20y1%3D%22202%22%20y2%3D%22449%22%20stroke%3D%22%23d1ddd6%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%22714%22%20y%3D%22190%22%20text-anchor%3D%22middle%22%20font-size%3D%2214%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3E45%3C%2Ftext%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%22234%22%20text-anchor%3D%22start%22%20font-size%3D%2218%22%20font-weight%3D%22600%22%20fill%3D%22%23193632%22%3ECorrect%20%C2%B7%20require%3C%2Ftext%3E%0A%3Cline%20x1%3D%22494%22%20x2%3D%22574%22%20y1%3D%22228%22%20y2%3D%22228%22%20stroke%3D%22%2308725e%22%20stroke-width%3D%2210%22%2F%3E%0A%3Ccircle%20cx%3D%22484%22%20cy%3D%22228%22%20r%3D%226%22%20fill%3D%22%23193632%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%0A%3Ctext%20x%3D%22782%22%20y%3D%22234%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22700%22%20fill%3D%22%23193632%22%3E22%3C%2Ftext%3E%0A%3Ctext%20x%3D%22867%22%20y%3D%22234%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E27%3C%2Ftext%3E%0A%3Ctext%20x%3D%22973%22%20y%3D%22234%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E23%20to%2031%3C%2Ftext%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%22283%22%20text-anchor%3D%22start%22%20font-size%3D%2218%22%20font-weight%3D%22600%22%20fill%3D%22%23193632%22%3ECorrect%20%C2%B7%20fallback%3C%2Ftext%3E%0A%3Cline%20x1%3D%22584%22%20x2%3D%22654%22%20y1%3D%22277%22%20y2%3D%22277%22%20stroke%3D%22%2308725e%22%20stroke-width%3D%2210%22%2F%3E%0A%3Ccircle%20cx%3D%22594%22%20cy%3D%22277%22%20r%3D%226%22%20fill%3D%22%23193632%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%0A%3Ctext%20x%3D%22782%22%20y%3D%22283%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22700%22%20fill%3D%22%23193632%22%3E33%3C%2Ftext%3E%0A%3Ctext%20x%3D%22867%22%20y%3D%22283%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E36%3C%2Ftext%3E%0A%3Ctext%20x%3D%22973%22%20y%3D%22283%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E32%20to%2039%3C%2Ftext%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%22332%22%20text-anchor%3D%22start%22%20font-size%3D%2218%22%20font-weight%3D%22600%22%20fill%3D%22%23193632%22%3EWrong%20%C2%B7%20require%3C%2Ftext%3E%0A%3Cline%20x1%3D%22284%22%20x2%3D%22334%22%20y1%3D%22326%22%20y2%3D%22326%22%20stroke%3D%22%23b74c20%22%20stroke-width%3D%2210%22%2F%3E%0A%3Ccircle%20cx%3D%22304%22%20cy%3D%22326%22%20r%3D%226%22%20fill%3D%22%23193632%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%0A%3Ctext%20x%3D%22782%22%20y%3D%22332%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22700%22%20fill%3D%22%23193632%22%3E4%3C%2Ftext%3E%0A%3Ctext%20x%3D%22867%22%20y%3D%22332%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E4.5%3C%2Ftext%3E%0A%3Ctext%20x%3D%22973%22%20y%3D%22332%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E2%20to%207%3C%2Ftext%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%22381%22%20text-anchor%3D%22start%22%20font-size%3D%2218%22%20font-weight%3D%22600%22%20fill%3D%22%23193632%22%3EWrong%20%C2%B7%20fallback%3C%2Ftext%3E%0A%3Cline%20x1%3D%22364%22%20x2%3D%22444%22%20y1%3D%22375%22%20y2%3D%22375%22%20stroke%3D%22%23b74c20%22%20stroke-width%3D%2210%22%2F%3E%0A%3Ccircle%20cx%3D%22414%22%20cy%3D%22375%22%20r%3D%226%22%20fill%3D%22%23193632%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%0A%3Ctext%20x%3D%22782%22%20y%3D%22381%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22700%22%20fill%3D%22%23193632%22%3E15%3C%2Ftext%3E%0A%3Ctext%20x%3D%22867%22%20y%3D%22381%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E13.5%3C%2Ftext%3E%0A%3Ctext%20x%3D%22973%22%20y%3D%22381%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E10%20to%2018%3C%2Ftext%3E%0A%3Cline%20x1%3D%2232%22%20x2%3D%221028%22%20y1%3D%22397%22%20y2%3D%22397%22%20stroke%3D%22%23c6d3cb%22%20stroke-width%3D%221%22%2F%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%22430%22%20text-anchor%3D%22start%22%20font-size%3D%2218%22%20font-weight%3D%22600%22%20fill%3D%22%23193632%22%3EExtra%20from%20fallback%3C%2Ftext%3E%0A%3Cline%20x1%3D%22324%22%20x2%3D%22394%22%20y1%3D%22424%22%20y2%3D%22424%22%20stroke%3D%22%23555c94%22%20stroke-width%3D%2210%22%2F%3E%0A%3Ccircle%20cx%3D%22374%22%20cy%3D%22424%22%20r%3D%226%22%20fill%3D%22%23193632%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%0A%3Ctext%20x%3D%22782%22%20y%3D%22430%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22700%22%20fill%3D%22%23193632%22%3E11%3C%2Ftext%3E%0A%3Ctext%20x%3D%22867%22%20y%3D%22430%22%20text-anchor%3D%22middle%22%20font-size%3D%2218%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E9%3C%2Ftext%3E%0A%3Ctext%20x%3D%22973%22%20y%3D%22430%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-weight%3D%22500%22%20fill%3D%22%23193632%22%3E6%20to%2013%3C%2Ftext%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%22483%22%20text-anchor%3D%22start%22%20font-size%3D%2216%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3ECorrect%20uses%20clean%20labels.%20Wrong%20uses%20deliberately%20incorrect%20labels.%20The%20target%20ticket%20is%20present.%3C%2Ftext%3E%0A%3Ctext%20x%3D%2232%22%20y%3D%22508%22%20text-anchor%3D%22start%22%20font-size%3D%2216%22%20font-weight%3D%22500%22%20fill%3D%22%23526962%22%3EExtra%20counts%20the%20additional%20suggestions%20from%20fallback%20in%20either%20condition.%20Only%20event%20placement%20varies.%3C%2Ftext%3E%0A%3C%2Fg%3E%0A%3C%2Fsvg%3E%0A" width="1060" height="534" style="width:100%;height:auto" alt="Requiring a fresh event gave 22 correct suggestions with clean labels and 4 wrong with incorrect labels. Allowing fallback gave 33 and 15.">
+    </a>
+    <p>With incorrect labels and a required event, the 5th to 95th percentile spans 2 to 7 wrong suggestions. Fallback raises that range to 10 to 18. These ranges cover shuffled event placements on this fixture. They cannot predict performance on new reports.</p>
+  </details>
+</section>
+</main>
+<footer><a href="#start">Back to search</a> · Synthetic reports · No network required<details><summary>Apache License 2.0</summary><pre>                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2026 Ajay Mekala
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+</pre></details></footer>
+<script type="module">
+const parts=Object.create(null);
+parts["fixtures"]=(()=>{
+// The renderer produces the actual bytes consumed by both the model and the UI.
+const screens = ['Billing', 'Inventory', 'Orders', 'Shipping', 'Returns']
+const failures = [
+  'Side menu covers first column', 'Empty table after refresh',
+  'Dialog stuck over results', 'Footer hides last row',
+  'Loading bars never finish', 'Rows squeezed to the left'
+]
+function random(seed) {
+  let state = seed >>> 0
+  return () => ((state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296)
+}
+function render(kind, seed) {
+  if (!Number.isInteger(kind) || !failures[kind]) throw new RangeError('unknown symptom')
+  const rng = random(seed)
+  const int = n => Math.floor(rng() * n)
+  const ink = 20 + int(55), accent = 80 + int(70)
+  const p = new Uint8Array(64 * 48).fill(236 + int(20))
+  function rect(x,y,w,h,tone) {
+    for (let row=y; row<Math.min(48,y+h); row++) {
+      p.fill(tone, row*64+x, row*64+Math.min(64,x+w))
+    }
+  }
+  const left = 9 + int(5), top = 11 + int(4)
+  rect(0,0,left-2,48,ink)
+  rect(2,2,3,3,240)
+  for (let y=9; y<42; y+=6) rect(2,y,left-6,2,145+int(100))
+  rect(left,3,10+int(13),3,ink)
+  rect(49,2,12,5,accent)
+  rect(left,top-3,61-left,2,189)
+  if (kind !== 1) {
+    for (let y=top+1; y<46; y+=6) {
+      rect(left,y,3,3,accent)
+      const gap = kind === 5 ? 7 : 14
+      for (let i=0;i<3;i++) {
+        const width = 3 + int(gap-4)
+        rect(left+5+gap*i,y,width,2,kind === 4 ? 207+int(17) : ink+int(80))
+      }
+      rect(left,y+4,61-left,1,221)
+    }
+  }
+  if (kind === 0) {
+    rect(0,0,21+int(6),48,ink)
+    for (let y=4; y<43; y+=7) rect(3,y,9+int(8),2,224)
+  }
+  if (kind === 2) {
+    const x = 15+int(5), y = 10+int(7)
+    for (let i=0;i<p.length;i++) p[i] *= 0.58
+    rect(x,y,32,21,255)
+    rect(x+3,y+3,15,2,ink)
+    rect(x+3,y+8,26,1,accent)
+    rect(x+18,y+14,11,4,ink)
+  }
+  if (kind === 3) {
+    const y = 35+int(5)
+    rect(0,y,64,48-y,ink)
+    rect(5,y+3,22,2,220)
+    rect(50,y+2,10,5,240)
+  }
+  return p
+}
+
+const paraphrase = ['Navigation overlaps data','No entries on reload','Popup will not close',
+  'Bottom entry cut off','Placeholders stay forever','Cells bunched up']
+const vague = ['Layout problem','Cannot see items','View broken','List looks wrong']
+const variants = ['on a tablet','when switching tabs','in compact view','after changing filters',
+  'on mobile','in landscape','at full zoom','after signing in','in the preview','after sorting',
+  'when returning','at narrow widths']
+function reports(split) {
+  // Separate random streams and phrase sets. Every screen has every symptom.
+  const rounds = {archive:1, validation:6, test:6}[split]
+  if (!Number.isInteger(rounds)) throw new RangeError('unknown split')
+  const rng = random({archive:31,validation:427,test:863}[split])
+  const rows = []
+  for (let n=0; n<rounds; n++) {
+    for (const screen of screens) {
+      for (let k=0; k<failures.length; k++) {
+        const key = screen+' / '+failures[k]
+        let text = key, attachment = 'correct'
+        if (split !== 'archive') {
+          const issue = [failures[k],paraphrase[k],vague[Math.floor(rng()*4)]][n%3]
+          text = screen+' • '+issue+' '+variants[n+(split==='test'?6:0)]
+          const chance = rng()
+          attachment = chance<0.12 ? 'missing' : chance<0.27 ? 'stale' : 'correct'
+        }
+        const kind = attachment==='stale' ? (k+1+Math.floor(rng()*5))%6 : k
+        const image = attachment==='missing' ? null : render(kind,Math.floor(rng()*2**32))
+        rows.push({text,key,image,attachment,description:image ? failures[kind] : 'No attachment'})
+      }
+    }
+  }
+  // Break ties by a stable ticket order independent of the query.
+  for (let i=rows.length-1;i>0;i--) {
+    const j=Math.floor(rng()*(i+1))
+    ;[rows[i],rows[j]]=[rows[j],rows[i]]
+  }
+  return rows.map((r,i)=>({...r,id:101+i}))
+}
+
+return {screens,failures,random,render,reports}
+})();
+
+parts["encoder"]=(()=>{
+const {random,render}=parts["fixtures"]
+
+function pool(image) {
+  if (!(image instanceof Uint8Array) || image.length!==3072) throw new TypeError('expected 64×48 grayscale')
+  const x = new Float64Array(192)
+  for (let i=0;i<image.length;i++) {
+    const cell=(i>>8)*16 + ((i%64)>>2)
+    x[cell]+=(1-image[i]/255)/16
+  }
+  return x
+}
+
+const hidden=16, classes=6
+function layer(inputs,outputs,rng) {
+  return Array.from({length:outputs},()=>Float64Array.from({length:inputs+1},
+    ()=> (rng()-0.5)*Math.sqrt(12/inputs)))
+}
+function forward(weights,x) {
+  return weights.map(row=>{
+    let v=row[x.length]
+    for (let i=0;i<x.length;i++) v+=x[i]*row[i]
+    return v
+  })
+}
+function update(weights,x,gradient,rate) {
+  for (let j=0;j<gradient.length;j++) {
+    const row=weights[j], step=rate*gradient[j]
+    for (let i=0;i<x.length;i++) row[i]-=step*x[i]
+    row[x.length]-=step
+  }
+}
+
+function train() {
+  const rng=random(1701), a=layer(192,hidden,rng), b=layer(hidden,classes,rng)
+  const data=Array.from({length:480},(_,i)=>({
+    label:i%classes, x:pool(render(i%classes,Math.floor(rng()*2**32)))
+  }))
+  const encode=x=>forward(a,x).map(v=>Math.max(0,v))
+  const losses=[]
+  for (let epoch=0;epoch<16;epoch++) {
+    let loss=0
+    for (let i=data.length-1;i>=0;i--) {
+      const j=Math.floor(rng()*(i+1))
+      ;[data[i],data[j]]=[data[j],data[i]]
+      const {x,label}=data[i], h=encode(x), logits=forward(b,h)
+      const max=Math.max(...logits), exp=logits.map(v=>Math.exp(v-max))
+      const total=exp.reduce((s,v)=>s+v,0)
+      loss-=Math.log(exp[label]/total)
+      const g=exp.map((v,k)=>v/total-Number(k===label))
+      const back=h.map((v,k)=>v>0 ? g.reduce((s,d,c)=>s+b[c][k]*d,0) : 0)
+      const rate=0.035/(1+epoch/10)
+      update(b,h,g,rate)
+      update(a,x,back,rate)
+    }
+    losses.push(loss/data.length)
+  }
+  return {encode,losses,data}
+}
+
+return {pool,train}
+})();
+
+parts["search"]=(()=>{
+const {reports}=parts["fixtures"]
+const {pool,train}=parts["encoder"]
+
+const tokens = s => s.toLowerCase().match(/[a-z0-9]+/g) ?? []
+function cosine(a,b) {
+  if (a.length!==b.length) throw new RangeError('unequal dimensions')
+  let dot=0, aa=0, bb=0
+  for (let i=0;i<a.length;i++) {
+    dot+=a[i]*b[i]
+    aa+=a[i]**2
+    bb+=b[i]**2
+  }
+  return aa && bb ? dot/Math.sqrt(aa*bb) : 0
+}
+function index(records,encode) {
+  const docs=records.map(row=>new Set(tokens(row.text)))
+  const vocab=[...new Set(docs.flatMap(d=>[...d]))]
+  const idf=vocab.map(t=>1+Math.log((1+docs.length)/(1+docs.filter(d=>d.has(t)).length)))
+  const vector=terms=>vocab.map((t,i)=>terms.has(t)?idf[i]:0)
+  const archive=records.map(({id,text,image},i)=>({id,text,image,words:vector(docs[i]),visual:encode(pool(image))}))
+  // Only these two fields cross the retrieval boundary.
+  return ({text,image})=>{
+    if (typeof text!=='string' || text.length>250) throw new TypeError('invalid query')
+    const words=vector(new Set(tokens(text))), visual=image ? encode(pool(image)) : null
+    if (!words.some(Boolean) && !visual) return []
+    return archive.map(d=>({id:d.id,text:d.text,image:d.image,
+      lexical:cosine(words,d.words), visual:visual ? cosine(visual,d.visual) : null}))
+  }
+}
+function rank(scores,w) {
+  if (!Number.isFinite(w) || w<0 || w>1) throw new RangeError('invalid image weight')
+  return scores.map(d=>({...d,score:d.visual===null ? d.lexical : (1-w)*d.lexical+w*d.visual}))
+    .sort((a,b)=>b.score-a.score || a.id-b.id)
+}
+function evaluate(rows,w) {
+  const ranks=rows.map(({scores,key})=>rank(scores,w).findIndex(d=>d.text===key)+1)
+  if (ranks.includes(0)) throw new Error('missing target')
+  return {weight:w,first:ranks.filter(r=>r===1).length,three:ranks.filter(r=>r<=3).length,
+    mrr:Number((ranks.reduce((s,r)=>s+1/r,0)/rows.length).toFixed(5))}
+}
+function run() {
+  const model=train(), archive=reports('archive')
+  const validation=reports('validation'), test=reports('test')
+  function compare(encode) {
+    const search=index(archive,encode)
+    const prepare=rows=>rows.map(q=>({...q,scores:search(q)}))
+    const dev=prepare(validation)
+    const grid=Array.from({length:11},(_,i)=>evaluate(dev,i/10))
+    const best=grid.reduce((a,b)=>b.mrr>a.mrr ? b : a)
+    const cases=prepare(test)
+    return {search,cases,grid,result:evaluate(cases,best.weight)}
+  }
+  const raw=compare(x=>x), learned=compare(model.encode)
+  const {cases,result}=learned
+  const groups={}
+  for (const type of ['correct','stale','missing']) {
+    const subset=cases.filter(c=>c.attachment===type)
+    groups[type]={n:subset.length,text:evaluate(subset,0).first,hybrid:evaluate(subset,result.weight).first}
+  }
+  const report={n:test.length,text:evaluate(cases,0),raw:raw.result,hybrid:result,groups,
+    grid:learned.grid,rawGrid:raw.grid,loss:model.losses.map(n=>Number(n.toFixed(5)))}
+  return {report,cases,search:learned.search,model}
+}
+
+return {cosine,index,rank,run}
+})();
+
+parts["screening"]=(()=>{
+const {reports}=parts["fixtures"]
+const {index,rank}=parts["search"]
+
+// Scores are compared at six decimal places. Never split a tie by ticket ID.
+function scoreOf(list) {
+  const best=list[0]?.score
+  if (!Number.isFinite(best)) return 0
+  return Math.round(best*1e6)/1e6
+}
+function suggest(list,cutoff) {
+  if (!Number.isFinite(cutoff) || cutoff<0 || cutoff>1) throw new RangeError('invalid cutoff')
+  const score=scoreOf(list)
+  if (score<=cutoff || score<=scoreOf(list.slice(1))) return null
+  return list[0].id
+}
+
+function fitCutoff(absent,budget) {
+  if (!Number.isInteger(budget) || budget<0 || budget>=absent.length) {
+    throw new RangeError('expected a count smaller than the validation set')
+  }
+  // Strictly greater than the (budget + 1)th score leaves at most budget matches.
+  return absent.map(scoreOf).sort((a,b)=>b-a)[budget]
+}
+
+function pairBuilder(archive,encode,weight) {
+  const full=index(archive,encode)
+  const without=new Map()
+  return ({text,image,key})=>{
+    const targets=archive.filter(d=>d.text===key)
+    if (targets.length!==1) throw new Error('expected exactly one target')
+    const id=targets[0].id
+    if (!without.has(id)) {
+      // Recompute vocabulary and IDF on the smaller archive before scoring.
+      without.set(id,index(archive.filter(d=>d.id!==id),encode))
+    }
+    const query={text,image}
+    return {id,text,present:rank(full(query),weight),absent:rank(without.get(id)(query),weight)}
+  }
+}
+function measure(pairs,decide) {
+  let right=0, wrong=0, falseAlerts=0
+  for (const {id,text,present,absent} of pairs) {
+    const chosen=decide(present,text)
+    if (chosen===id) right++
+    else if (chosen!==null) wrong++
+    if (decide(absent,text)!==null) falseAlerts++
+  }
+  return {pairs:pairs.length,right,wrong,deferred:pairs.length-right-wrong,falseAlerts}
+}
+
+function screening(encode,weight) {
+  const pair=pairBuilder(reports('archive'),encode,weight)
+  const validation=reports('validation').map(pair)
+  const budget=Math.floor(validation.length*0.05)
+  const cutoff=fitCutoff(validation.map(v=>v.absent),budget)
+  const decide=list=>suggest(list,cutoff)
+  const test=reports('test').map(pair)
+  const summary={weight,budget,cutoff,validation:measure(validation,decide),
+    always:measure(test,list=>list[0]?.id ?? null),screened:measure(test,decide)}
+  return {summary,test,validation}
+}
+
+return {suggest,fitCutoff,pairBuilder,measure,screening}
+})();
+
+parts["scope"]=(()=>{
+const {screens}=parts["fixtures"]
+const {fitCutoff,measure,suggest}=parts["screening"]
+
+// The field before the separator is the only screen declaration. A symptom
+// mentioning another screen must never supply or override that field.
+function screenField(text,separator) {
+  if (typeof text!=='string') return null
+  const parts=text.split(separator)
+  if (parts.length!==2 || !parts[1].trim()) return null
+  const value=parts[0].trim().toLowerCase()
+  return screens.find(s=>s.toLowerCase()===value) ?? null
+}
+
+function agrees(list,text) {
+  const requested=screenField(text,'•')
+  return requested!==null && requested===screenField(list[0]?.text,'/')
+}
+
+// Never promote a runner-up. Check the original winner against the
+// runner-up's score even if they belong to different screens.
+function scoped(list,text,cutoff) {
+  return agrees(list,text) ? suggest(list,cutoff) : null
+}
+
+function comparePolicies(pairs,base,adjusted) {
+  return {
+    scoreOnly:measure(pairs,list=>suggest(list,base)),
+    sameCutoff:measure(pairs,(list,text)=>scoped(list,text,base)),
+    refitted:measure(pairs,(list,text)=>scoped(list,text,adjusted))
+  }
+}
+
+function scopeStudy({summary,validation,test}) {
+  const {budget,cutoff}=summary
+  // Count blocked suggestions as zero, keeping the original denominator.
+  const eligible=validation.map(({absent,text})=>agrees(absent,text) ? absent : [])
+  const adjusted=fitCutoff(eligible,budget)
+  return {cutoff,adjusted,budget,
+    validation:comparePolicies(validation,cutoff,adjusted),
+    replay:comparePolicies(test,cutoff,adjusted)}
+}
+
+return {screenField,agrees,scoped,comparePolicies,scopeStudy}
+})();
+
+parts["capture"]=(()=>{
+const {screens}=parts["fixtures"]
+const {scoped,screenField}=parts["scope"]
+
+const validTime=t=>Number.isSafeInteger(t) && t>=0
+const validId=id=>typeof id==='string' && id.trim().length>0
+
+// Event time is measured in milliseconds on the capture's own clock.
+// Retain only a recognized category. Never copy unknown event payloads.
+function screenAt(events,capture,maxAge=30000) {
+  if (!validTime(maxAge)) throw new RangeError('invalid freshness window')
+  if (!Array.isArray(events) || !validId(capture?.session) ||
+      !validId(capture?.tab) || !validTime(capture?.at)) return {state:'invalid'}
+  let at=-1
+  const winners=new Set()
+  for (const event of events) {
+    if (event?.session!==capture.session || event.tab!==capture.tab) continue
+    if (!validTime(event.at)) return {state:'invalid'}
+    if (event.at>capture.at || event.at<at) continue
+    if (event.at>at) {
+      at=event.at
+      winners.clear()
+    }
+    winners.add(screens.includes(event.screen) ? event.screen : null)
+  }
+  if (at===-1) return {state:'missing'}
+  const age=capture.at-at
+  if (age>maxAge) return {state:'stale'}
+  if (winners.has(null)) return {state:'unknown'}
+  if (winners.size!==1) return {state:'conflict'}
+  return {state:'fresh',screen:[...winners][0],age}
+}
+
+// A second observation can veto a suggestion, never generate or rerank one.
+function review(list,text,cutoff,events,capture,mode='require') {
+  if (!['require','optional'].includes(mode)) throw new RangeError('unknown mode')
+  const candidate=scoped(list,text,cutoff)
+  const observation=screenAt(events,capture)
+  if (candidate===null) return {id:null,reason:'baseline',observation}
+  if (observation.state!=='fresh') {
+    // Only missing or expired context may fall back. Ambiguity always defers.
+    const fallback=mode==='optional' && ['missing','stale'].includes(observation.state)
+    return {id:fallback ? candidate : null,reason:fallback ? 'fallback' : observation.state,observation}
+  }
+  if (observation.screen!==screenField(text,'•')) return {id:null,reason:'mismatch',observation}
+  return {id:candidate,reason:'confirmed',observation}
+}
+
+return {screenAt,review}
+})();
+
+parts["capture-cases"]=(()=>{
+const {screens,failures,random,render}=parts["fixtures"]
+
+// Choose the simulated app screen before creating any report variants.
+function stressRows() {
+  const rng=random(71377)
+  const rows=[]
+  const context=['after a workspace switch','while scrolling','at login','in split view']
+  const loose=['Menu over the data','Table appears blank','Window blocks the list',
+    'Bottom control covers data','Content keeps loading','Columns shifted sideways']
+  for (const [i,screen] of screens.entries()) {
+    const other=screens[(i+1)%screens.length]
+    for (const [j,failure] of failures.entries()) {
+      for (const [k,suffix] of context.entries()) {
+        const body=(k<2 ? failure : loose[j])+' '+suffix
+        const kind=k===1 ? (j+1)%failures.length : j
+        const image=render(kind,Math.floor(rng()*2**32))
+        rows.push({key:screen+' / '+failure,image,active:screen,other,
+          variants:{clean:screen+' • '+body,missing:body,
+            multiple:screen+', '+other+' • '+body,incorrect:other+' • '+body}})
+      }
+    }
+  }
+  return rows
+}
+
+const capture={session:'sample',tab:'A',at:60000}
+const scenarios=['observed','missing','expired','conflict','misreported']
+function timeline({active,other},scenario) {
+  const transition=(at,screen)=>({...capture,at,screen})
+  const noise=[
+    transition(62000,other),
+    {...transition(59999,other),tab:'B'},
+    {...transition(59999,other),session:'previous'}
+  ]
+  switch (scenario) {
+    case 'observed': return [...noise,transition(55000,active),transition(32000,other)]
+    case 'missing': return noise
+    case 'expired': return [...noise,transition(29999,active)]
+    case 'conflict': return [...noise,transition(55000,active),transition(55000,other)]
+    case 'misreported': return [...noise,transition(55000,other)]
+    default: throw new RangeError('unknown scenario')
+  }
+}
+
+return {stressRows,capture,scenarios,timeline}
+})();
+
+parts["app"]=(()=>{
+const {capture,stressRows,timeline}=parts["capture-cases"]
+const {review}=parts["capture"]
+const {scopeStudy,scoped,agrees}=parts["scope"]
+const {screening,suggest}=parts["screening"]
+const {run,rank}=parts["search"]
+
+const byId=id=>document.getElementById(id)
+const {cases,search,report,model}=run()
+const picker=byId('example'), input=byId('query'), slider=byId('weight')
+const featured=[3,142,cases.findIndex(c=>!c.image),158]
+const labels=['Popup with different wording','Stale screenshot','No screenshot','Misleading match']
+for (const i of new Set([...featured,...cases.keys()])) {
+  const name=labels[featured.indexOf(i)] ?? cases[i].text.split(' • ')[0]
+  picker.add(new Option(name+' · '+(i+1),i))
+}
+function el(tag,text,cls='') {
+  const node=document.createElement(tag)
+  node.className=cls
+  node.textContent=text
+  return node
+}
+function picture(image,description) {
+  if (!image) return el('span','No attachment')
+  const canvas=document.createElement('canvas')
+  canvas.width=64
+  canvas.height=48
+  canvas.setAttribute('role','img')
+  canvas.setAttribute('aria-label',description)
+  const ctx=canvas.getContext('2d'), data=ctx.createImageData(64,48)
+  image.forEach((p,i)=>data.data.set([p,p,p,255],4*i))
+  ctx.putImageData(data,0,0)
+  return canvas
+}
+function refresh() {
+  const sample=cases[Number(picker.value)]
+  const w=sample.image ? slider.valueAsNumber/100 : 0
+  byId('amount').textContent=Math.round(w*100)+'%'
+  const scores=search({text:input.value,image:sample.image})
+  const sorted=rank(scores,w)
+  if (sorted[0]?.score===0) sorted.length=0
+  const place=arr=>arr.findIndex(d=>d.text===sample.key)+1
+  const status=byId('status')
+  status.className=''
+  if (!sorted.length) {
+    status.textContent='No matching evidence at this weight. Try a screen name such as Billing.'
+  } else if (sample.text!==input.value) {
+    status.textContent='Edited report. The original answer is hidden.'
+  } else {
+    const pos=place(sorted)
+    status.className=pos===1 ? '' : 'bad'
+    status.textContent='Known match at #'+pos+' (text alone #'+place(rank(scores,0))+'). '+sample.key+
+      (sample.attachment==='stale' ? '. This attachment shows a different bug.' : '')
+  }
+  const results=byId('results')
+  results.replaceChildren()
+  for (const d of sorted.slice(0,3)) {
+    const row=el('article',''), body=el('div','')
+    body.append(el('div','ISSUE '+d.id+'  /  SCORE '+d.score.toFixed(3),'num'),el('h3',d.text),
+      el('div','Text '+d.lexical.toFixed(2)+' · Image '+(d.visual?.toFixed(2) ?? 'absent'),'sub'))
+    row.append(picture(d.image,d.text),body)
+    results.append(row)
+  }
+}
+function reset() {
+  const item=cases[Number(picker.value)]
+  byId('preview').replaceChildren(picture(item.image,item.description))
+  input.value=item.text
+  slider.disabled=!item.image
+  slider.value=item.image ? report.hybrid.weight*100 : 0
+  refresh()
+}
+picker.onchange=reset
+input.oninput=slider.oninput=refresh
+byId('text').onclick=()=>{slider.value=0;refresh()}
+byId('reset').onclick=reset
+for (const [name,{first}] of [['Text only',report.text],['Text + raw pixels',report.raw],['Text + encoder',report.hybrid]]) {
+  const row=el('div','','bar'), track=el('div','','track'), fill=el('div','','fill')
+  fill.style.width=100*first/report.n+'%'
+  track.append(fill)
+  row.append(el('span',name),track,el('strong',first+' / '+report.n))
+  byId('bars').append(row)
+}
+const {stale,missing}=report.groups
+byId('warning').textContent='On '+stale.n+' stale screenshots, text alone got '+stale.text+
+  ' right and the hybrid got '+stale.hybrid+'. All '+missing.n+' missing images fell back to text.'
+reset()
+
+const study=screening(model.encode,report.hybrid.weight)
+const policy=scopeStudy(study)
+const {summary,test}=study
+const ruleSelect=byId('policy')
+const pairSelect=byId('pair')
+const examples=new Map([[1,'Correct suggestion'],[76,'Wrong screen'],[9,'Wrong symptom'],[49,'Recovered match'],[3,'Deferred match']])
+for (const i of new Set([...examples.keys(),...cases.keys()])) {
+  pairSelect.add(new Option((examples.get(i) ?? cases[i].text.split(' • ')[0])+' · '+(i+1),i))
+}
+function compareArchives() {
+  const i=Number(pairSelect.value), pair=test[i]
+  const mode=ruleSelect.value, check=mode!=='scoreOnly'
+  const cutoff=mode==='refitted' ? policy.adjusted : policy.cutoff
+  const {right,wrong,deferred,falseAlerts,pairs}=policy.replay[mode]
+  byId('rule').textContent='Require a unique winner above '+cutoff.toFixed(6)+
+    (check ? ' on the same screen.' : '.')+
+    ' Use '+Math.round(summary.weight*100)+'% image weight when attached.'
+  byId('cost').textContent='Duplicate present · '+right+' correct, '+wrong+' wrong, '+
+    deferred+' deferred. Duplicate removed · '+falseAlerts+' false suggestions in '+pairs+
+    ' searches. Score alone produced '+policy.replay.scoreOnly.falseAlerts+' false suggestions.'
+  byId('reportTitle').textContent=cases[i].text
+  for (const side of ['present','absent']) {
+    const list=pair[side]
+    const chosen=check ? scoped(list,pair.text,cutoff) : suggest(list,cutoff)
+    const result=chosen===null ? 'Defer to reviewer' :
+      chosen===pair.id ? 'Correct suggestion' : 'False suggestion'
+    const style=chosen===null ? '' : chosen===pair.id ? 'right' : 'wrong'
+    const label=side==='present' ? 'Duplicate present' : 'Duplicate removed'
+    const lead=list[0]
+    const reason=chosen!==null ? '' : check && !agrees(list,pair.text) ?
+      'Screen mismatch' : 'No unique score above cutoff'
+    byId(side).replaceChildren(
+      el('div',label+' · '+list.length+' tickets','num'),
+      el('h3',lead.text),
+      el('div','Top ticket #'+lead.id+' · '+lead.score.toFixed(6),'sub'),
+      el('strong',result,style),el('div',reason,'sub'))
+  }
+}
+ruleSelect.onchange=pairSelect.onchange=compareArchives
+compareArchives()
+
+const incident=stressRows()[0]
+const explanations={
+  mismatch:'The reported screen and captured screen disagree.',
+  missing:'The capture has no matching event.',
+  stale:'The most recent matching event expired.',
+  conflict:'Two screens share the latest timestamp.',
+  fallback:'Using the report alone because the event is missing or expired.',
+  confirmed:'The report and app agree. Both can still be wrong.',
+  baseline:'No ticket passed the original score and screen checks.'
+}
+function replayCapture() {
+  const text=incident.variants[byId('declared').value]
+  const events=timeline(incident,byId('event').value)
+  const list=rank(search({text,image:incident.image}),summary.weight)
+  const lead=list[0]
+  byId('captureTitle').textContent=text
+  byId('candidate').textContent='Highest score '+lead.score.toFixed(3)+' · #'+lead.id+' '+lead.text
+  for (const mode of ['require','optional']) {
+    const {id,reason}=review(list,text,policy.cutoff,events,capture,mode)
+    // Only evaluation sees the answer. Neither search nor review receives it.
+    const good=lead.text===incident.key
+    const verdict=id===null ? 'Defer to reviewer' :
+      (good ? 'Correct suggestion' : 'Wrong suggestion')+' #'+id
+    byId(mode).replaceChildren(
+      el('div',mode==='require' ? 'Require a fresh event' : 'Allow fallback to report','num'),
+      el('strong',verdict,id===null ? '' : good ? 'right' : 'wrong'),
+      el('div',explanations[reason],'sub'))
+  }
+  const entries=events.slice().sort((a,b)=>a.at-b.at).map(event=>{
+    const note=event.session!==capture.session ? 'previous session' :
+      event.tab!==capture.tab ? 'another tab' : event.at>capture.at ? 'after capture' :
+      capture.at-event.at>30000 ? 'expired' : 'eligible'
+    return el('li',event.at/1000+' s · '+event.screen+' · '+note)
+  })
+  byId('events').replaceChildren(...entries)
+}
+byId('declared').onchange=byId('event').onchange=replayCapture
+replayCapture()
+
+return {}
+})();
+const zoom=document.getElementById("zoom");
+zoom.style.display="block"; zoom.style.overflowX="auto";
+zoom.addEventListener("click",event=>{
+  event.preventDefault();
+  const image=document.getElementById("assignment");
+  image.style.width=image.style.width==="100%" ? "1060px" : "100%";
+});
+</script>
+</body></html>

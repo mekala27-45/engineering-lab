@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="534" viewBox="0 0 1060 534" role="img" aria-labelledby="title desc">
+<title id="title">FrameFind · Sensitivity to the event assignment</title>
+<desc id="desc">Correct · require, replay 22, mean 27, fifth to 95th percentile 23 to 31. Correct · fallback, replay 33, mean 36, fifth to 95th percentile 32 to 39. Wrong · require, replay 4, mean 4.5, fifth to 95th percentile 2 to 7. Wrong · fallback, replay 15, mean 13.5, fifth to 95th percentile 10 to 18. Extra from fallback, replay 11, mean 9, fifth to 95th percentile 6 to 13.</desc>
+<rect width="1060" height="534" rx="18" fill="#f6f8f4"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32" y="39" text-anchor="start" font-size="14" font-weight="700" fill="#08725e">FRAMEFIND    /    EVENT REPLAY</text>
+<text x="32" y="81" text-anchor="start" font-size="32" font-weight="700" fill="#193632">How much does the shuffle change?</text>
+<text x="32" y="113" text-anchor="start" font-size="18" font-weight="500" fill="#526962">120 reports per label condition. The same 45 passed the original cutoff in both.</text>
+<line x1="34" x2="66" y1="146" y2="146" stroke="#08725e" stroke-width="9"/>
+<text x="78" y="152" text-anchor="start" font-size="16" font-weight="500" fill="#193632">5th to 95th percentile</text>
+<circle cx="278" cy="146" r="6" fill="#193632" stroke="white" stroke-width="2"/>
+<text x="292" y="152" text-anchor="start" font-size="16" font-weight="500" fill="#193632">Seeded replay</text>
+<text x="782" y="190" text-anchor="middle" font-size="15" font-weight="700" fill="#526962">Replay</text>
+<text x="867" y="190" text-anchor="middle" font-size="15" font-weight="700" fill="#526962">Mean</text>
+<text x="973" y="190" text-anchor="middle" font-size="15" font-weight="700" fill="#526962">P05 to P95</text>
+<line x1="264" x2="264" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="264" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">0</text>
+<line x1="314" x2="314" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="314" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">5</text>
+<line x1="364" x2="364" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="364" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">10</text>
+<line x1="414" x2="414" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="414" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">15</text>
+<line x1="464" x2="464" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="464" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">20</text>
+<line x1="514" x2="514" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="514" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">25</text>
+<line x1="564" x2="564" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="564" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">30</text>
+<line x1="614" x2="614" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="614" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">35</text>
+<line x1="664" x2="664" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="664" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">40</text>
+<line x1="714" x2="714" y1="202" y2="449" stroke="#d1ddd6" stroke-width="1"/>
+<text x="714" y="190" text-anchor="middle" font-size="14" font-weight="500" fill="#526962">45</text>
+<text x="32" y="234" text-anchor="start" font-size="18" font-weight="600" fill="#193632">Correct · require</text>
+<line x1="494" x2="574" y1="228" y2="228" stroke="#08725e" stroke-width="10"/>
+<circle cx="484" cy="228" r="6" fill="#193632" stroke="white" stroke-width="2"/>
+<text x="782" y="234" text-anchor="middle" font-size="18" font-weight="700" fill="#193632">22</text>
+<text x="867" y="234" text-anchor="middle" font-size="18" font-weight="500" fill="#193632">27</text>
+<text x="973" y="234" text-anchor="middle" font-size="17" font-weight="500" fill="#193632">23 to 31</text>
+<text x="32" y="283" text-anchor="start" font-size="18" font-weight="600" fill="#193632">Correct · fallback</text>
+<line x1="584" x2="654" y1="277" y2="277" stroke="#08725e" stroke-width="10"/>
+<circle cx="594" cy="277" r="6" fill="#193632" stroke="white" stroke-width="2"/>
+<text x="782" y="283" text-anchor="middle" font-size="18" font-weight="700" fill="#193632">33</text>
+<text x="867" y="283" text-anchor="middle" font-size="18" font-weight="500" fill="#193632">36</text>
+<text x="973" y="283" text-anchor="middle" font-size="17" font-weight="500" fill="#193632">32 to 39</text>
+<text x="32" y="332" text-anchor="start" font-size="18" font-weight="600" fill="#193632">Wrong · require</text>
+<line x1="284" x2="334" y1="326" y2="326" stroke="#b74c20" stroke-width="10"/>
+<circle cx="304" cy="326" r="6" fill="#193632" stroke="white" stroke-width="2"/>
+<text x="782" y="332" text-anchor="middle" font-size="18" font-weight="700" fill="#193632">4</text>
+<text x="867" y="332" text-anchor="middle" font-size="18" font-weight="500" fill="#193632">4.5</text>
+<text x="973" y="332" text-anchor="middle" font-size="17" font-weight="500" fill="#193632">2 to 7</text>
+<text x="32" y="381" text-anchor="start" font-size="18" font-weight="600" fill="#193632">Wrong · fallback</text>
+<line x1="364" x2="444" y1="375" y2="375" stroke="#b74c20" stroke-width="10"/>
+<circle cx="414" cy="375" r="6" fill="#193632" stroke="white" stroke-width="2"/>
+<text x="782" y="381" text-anchor="middle" font-size="18" font-weight="700" fill="#193632">15</text>
+<text x="867" y="381" text-anchor="middle" font-size="18" font-weight="500" fill="#193632">13.5</text>
+<text x="973" y="381" text-anchor="middle" font-size="17" font-weight="500" fill="#193632">10 to 18</text>
+<line x1="32" x2="1028" y1="397" y2="397" stroke="#c6d3cb" stroke-width="1"/>
+<text x="32" y="430" text-anchor="start" font-size="18" font-weight="600" fill="#193632">Extra from fallback</text>
+<line x1="324" x2="394" y1="424" y2="424" stroke="#555c94" stroke-width="10"/>
+<circle cx="374" cy="424" r="6" fill="#193632" stroke="white" stroke-width="2"/>
+<text x="782" y="430" text-anchor="middle" font-size="18" font-weight="700" fill="#193632">11</text>
+<text x="867" y="430" text-anchor="middle" font-size="18" font-weight="500" fill="#193632">9</text>
+<text x="973" y="430" text-anchor="middle" font-size="17" font-weight="500" fill="#193632">6 to 13</text>
+<text x="32" y="483" text-anchor="start" font-size="16" font-weight="500" fill="#526962">Correct uses clean labels. Wrong uses deliberately incorrect labels. The target ticket is present.</text>
+<text x="32" y="508" text-anchor="start" font-size="16" font-weight="500" fill="#526962">Extra counts the additional suggestions from fallback in either condition. Only event placement varies.</text>
+</g>
+</svg>

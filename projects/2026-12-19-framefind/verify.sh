@@ -9,6 +9,7 @@ node worker-benchmark.mjs
 node history-benchmark.mjs
 if command -v google-chrome >/dev/null; then
   python3 browser_check.py
+  python3 replay_check.py
   python3 scale_check.py
   python3 policy_check.py
 elif [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
