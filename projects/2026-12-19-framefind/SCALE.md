@@ -51,6 +51,12 @@ Recovery has one retry across the entire query. A reported failure can trigger i
 
 The [failure matrix](recovery.test.mjs) compares the same workload with recovery disabled and enabled. It terminates each Node worker in turn after dispatch, discards in-flight messages and waits for its exit. The browser control reports its own deliberate termination because Web Workers lack a Node-style exit event. Additional tests cover cancellation, stale messages, timeouts, bad acknowledgements and mutations of caller-owned inputs.
 
+### Check what each worker returned
+
+In a 48-ticket fixture with four workers, both ticket 48 and nonexistent ticket 52 route to worker zero. Checking the remainder alone allowed 52 through. The coordinator now looks up every returned ID in the retained snapshot and recomputes its score before merging. For the text shortlist it checks both the text score and the blended score. Any difference ends the query without a retry.
+
+The lookup map adds one reference per ticket and reuses the saved vectors. At four workers and five results per worker, an indexed search rechecks up to 20 scores. The comparison rechecks up to 120 with a shortlist depth of 20. The visited counter measures worker scoring only. The round-trip timer includes these checks. They catch corrupt IDs and scores but cannot detect an omitted better match. Use **Check against full scan** to test that separately.
+
 Recovery costs one extra snapshot in coordinator memory. It only handles an isolated worker loss on the same machine. Losing the browser tab discards the entire in-memory archive. These replays are safe because search cannot mutate tickets.
 
 See [Node worker events](https://nodejs.org/api/worker_threads.html) and [the HTML worker standard](https://html.spec.whatwg.org/multipage/workers.html).

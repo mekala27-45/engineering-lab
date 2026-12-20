@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Worker} from 'node:worker_threads'
 import {openPool} from './demo/pool.mjs'
 import {serve} from './demo/engine.mjs'
-import {scan} from './demo/tree.mjs'
+import {scan, partition} from './demo/tree.mjs'
 import {prepare} from './demo/market.mjs'
 
 function vector(i) {
@@ -123,6 +123,47 @@ test('invalid budgets and partitions are rejected before workers start', async (
   await assert.rejects(pool.load(small().filter(r => r.id % 4)), /empty partition/)
   assert.equal(loads.length, 0)
   pool.close()
+})
+
+// Keep the request, shard, list length and order valid. Each bad response
+// must fail even if its ticket would be discarded during the global merge.
+for (const [mode, list, field] of [
+  ['index', 'top', 'id'], ['scan', 'top', 'score'],
+  ['compare', 'full', 'id'], ['compare', 'lex', 'score'], ['compare', 'lex', 'hybrid']
+]) {
+  test(`reject a corrupted ${mode} ${list} ${field} without retry`, async t => {
+    const rows = small()
+    const local = partition(0, rows.filter(r => r.id % 4 === 0))
+    const {pool, loads, retired} = harness(({shard, m, reply}) => {
+      if (shard !== 0 || m.type !== 'search') return
+      const answer = local(m)
+      const hit = answer[list][0]
+      if (field === 'id') hit.id = 52 // Correct remainder, absent from this snapshot.
+      else hit[field] += 0.001
+      reply(answer)
+      return true
+    })
+    t.after(() => pool.close())
+    await pool.load(rows)
+    await assert.rejects(pool.search(query(), 5, 10, mode), /snapshot/)
+    assert.equal(loads.length, 4)
+    assert.equal(retired.length, 4)
+    await assert.rejects(pool.search(query()), /unavailable/)
+  })
+}
+
+test('sparse ticket IDs remain valid after a rejected snapshot and caller edits', async t => {
+  const {pool} = harness(() => false)
+  t.after(() => pool.close())
+  await assert.rejects(pool.load(small().filter(r => r.id % 4)), /empty partition/)
+  const rows = small().map(row => ({...row, id: row.id * 101}))
+  const expected = scan(rows, query(), 5)
+  await pool.load(rows)
+  rows.forEach(row => { row.id = 0; row.v.fill(0) })
+  for (const mode of ['index', 'scan', 'compare']) {
+    const result = await pool.search(query(), 5, 10, mode)
+    assert.deepEqual(result.top, expected)
+  }
 })
 
 test('30,000 tickets, four real worker terminations per policy, no partial rankings', {timeout: 90000}, async () => {

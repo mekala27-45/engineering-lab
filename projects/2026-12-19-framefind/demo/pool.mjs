@@ -1,4 +1,4 @@
-import {combine} from './tree.mjs'
+import {combine, verifyReply} from './tree.mjs'
 
 // One immutable index per pool. A search may replace one missing worker once.
 // Snapshot construction, malformed replies and cancellation are never retried.
@@ -6,6 +6,7 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
   if (!Number.isInteger(size) || size < 1 || size > 8) throw new RangeError('bad shard count')
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > 60000 ||
       ![0, 1].includes(retryLimit)) throw new RangeError('invalid recovery policy')
+  const vectors = new Map()
   const slots = [], sizes = [], bins = Array.from({length: size}, () => [])
   let closed = false, ready = false, pending, serial = 0
 
@@ -19,6 +20,7 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
     closed = true
     for (const slot of slots) slot?.worker?.terminate()
     bins.length = 0
+    vectors.clear()
     if (pending) {
       clearTimers()
       pending.reject(error)
@@ -70,8 +72,7 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
     } else if (!ready || answer.request !== pending.message.request) {
       throw new Error('unexpected worker reply')
     }
-    if (ready && [answer.top, answer.full, answer.lex].some(list =>
-      list?.some(hit => hit.id % size !== shard))) throw new Error('wrong worker for ticket')
+    if (ready) verifyReply(answer, pending.message, vectors, size)
     pending.replies.set(shard, answer)
     if (pending.replies.size !== size) return
     const {message, replies, resolve, recovery} = pending
@@ -118,6 +119,7 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
         bins.forEach(bin => { bin.length = 0 })
         throw new Error('empty partition')
       }
+      for (const row of snapshot) vectors.set(row.id, row.v)
       return sendAll(i => {
         sizes[i] = bins[i].length
         start(i)

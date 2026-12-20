@@ -26,6 +26,29 @@ function blend(v, q, text) {
 
 const score = (v, q) => blend(v, q, lexical(v, q))
 
+// Routing alone cannot distinguish a real ticket from a missing ID in the
+// same shard. Recompute only the returned hits against the retained vectors.
+export function verifyReply(answer, message, vectors, size) {
+  const {q, k, depth, mode} = message
+  function verify(hits, limit, textOnly = false) {
+    if (!Array.isArray(hits) || hits.length > limit) throw new Error('invalid result list')
+    for (const hit of hits) {
+      const v = vectors.get(hit.id)
+      if (!v || hit.id % size !== answer.shard) throw new Error('ticket outside shard snapshot')
+      const text = lexical(v, q)
+      const hybrid = blend(v, q, text)
+      if (hit.score !== (textOnly ? text : hybrid) || (textOnly && hit.hybrid !== hybrid)) {
+        throw new Error('ticket score differs from snapshot')
+      }
+    }
+  }
+  verify(answer.top, k)
+  if (mode === 'compare') {
+    verify(answer.full, k)
+    verify(answer.lex, depth, true)
+  }
+}
+
 // Split the widest coordinate at its midrange. A median fallback keeps
 // outliers from producing a tree with nearly linear depth.
 export function build(rows, leaf = 24) {
