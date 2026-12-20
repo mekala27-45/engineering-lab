@@ -18,6 +18,8 @@ The first hit is ticket 11121. The command checks all five ranked results agains
 
 [Remove the matching ticket](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/replay.html) or open [the offline replay](FrameFind.html). Compare suggestions before and after removing the known match. Try a stale screen event and inspect the distribution of mistakes. To rebuild this replay, run `node offline.mjs`.
 
+[Compare suggestion rules](POLICIES.md) on 180 reports with and without the matching ticket. At a 5% validation limit, adding a lead threshold returned four more correct suggestions and 18 more mistakes on the test set. [Open the comparison](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/policies.html).
+
 ## Run
 
 From this directory, serve the demo with Python 3.12.

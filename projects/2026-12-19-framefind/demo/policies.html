@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FrameFind | Compare review rules</title>
+<link rel="stylesheet" href="./policies.css">
+<script type="module" src="./policies.mjs"></script>
+</head>
+<body>
+<header><strong><span aria-hidden="true">▣</span> FrameFind</strong><a href="./index.html">Back to triage</a></header>
+<main>
+<div class="lead">
+<div>
+<small>180 SYNTHETIC REPORTS &nbsp; · &nbsp; 360 SEARCHES</small>
+<h1>When should search<br>suggest a duplicate?</h1>
+<p>Run each report twice. Keep the real match in one archive and remove it from the other. Both have 29 tickets.</p>
+</div>
+<fieldset>
+<legend>False suggestion limit</legend>
+<div id="budgets" role="group" aria-label="Validation limit"></div>
+<p id="limit"></p>
+</fieldset>
+</div>
+<noscript>Enable JavaScript to run the evaluation in this browser.</noscript>
+<section aria-live="polite" class="summary">
+<small>HELD-OUT RESULTS</small>
+<h2 id="headline">Training the screenshot encoder…</h2>
+<p id="explain"></p>
+</section>
+<div class="split" id="results"></div>
+<div class="footnote" id="always"></div>
+<section id="replay">
+<small>PAIRED REPLAY</small>
+<h2>Where do the rules disagree?</h2>
+<div class="toolbar">
+<label>Report
+<select id="example"></select>
+</label>
+<label class="check"><input type="checkbox" id="disagree"> Show disagreements only</label>
+</div>
+<div id="input"><div id="thumb"></div><div><h3 id="query"></h3><p id="truth"></p></div></div>
+<div class="split" id="trials" aria-live="polite"></div>
+</section>
+<details>
+<summary>How the comparison works</summary>
+<p>Each search combines text similarity with a screenshot encoder trained on 480 synthetic images. The image weight is 40% when an attachment exists. Both methods use the same top two scores, rounded to six decimals. Both defer on ties.</p>
+<p>The score cutoff requires a unique winner above the first excluded score on validation searches with no duplicate. The second rule requires both a minimum score and a minimum gap over the runner-up. It searches 1,071 threshold pairs to maximize correct suggestions within the same validation limit.</p>
+<p>Every ticket is removed six times from each side. Vocabulary and term weights are fitted again after each distinct exclusion. The rule sees scores only. The answer and attachment labels are used for evaluation.</p>
+<p>Precision divides correct suggestions by all suggestions. A false suggestion with no match counts against the validation limit. A wrong ticket when the match exists hurts precision too, but is measured separately.</p>
+<p>The validation limit can be exceeded on the test set. These pairs reuse the same reports and have an artificial 50% missing-match rate. The measured precision depends on that mix. No ticket is closed automatically.</p>
+</details>
+<footer>FrameFind · All training and search run locally in your browser.</footer>
+</main>
+</body>
+</html>
