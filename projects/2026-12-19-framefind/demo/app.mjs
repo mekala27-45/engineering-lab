@@ -1,3 +1,4 @@
+import {sampleFromHash, sampleLink} from './sample.mjs'
 import {run, rank} from './search.mjs'
 import {rankTrace} from './review.mjs'
 
@@ -145,6 +146,8 @@ function refresh() {
 
 function reset() {
   const item=cases[Number(picker.value)]
+  byId('scale').setAttribute('href', sampleLink('scale', item.id))
+  byId('scale').textContent = 'Inspect report ' + item.id + ' in 30,000 tickets →'
   byId('case-id').textContent='CASE '+(Number(picker.value)+1)
   for (const button of queue.children) button.setAttribute('aria-pressed',String(button.dataset.case===picker.value))
   byId('attachment').textContent=item.image?'64 × 48 px':'Not provided'
@@ -184,4 +187,11 @@ for (const [name,{first}] of [['Text only',report.text],['Text + raw pixels',rep
 const {stale,missing}=report.groups
 byId('warning').textContent='On '+stale.n+' stale screenshots, text alone got '+stale.text+
   ' right and the hybrid got '+stale.hybrid+'. All '+missing.n+' missing images fell back to text.'
-reset()
+function openSample() {
+  const id = sampleFromHash(location.hash)
+  const index = cases.findIndex(row => row.id === id)
+  picker.value = String(index < 0 ? featured[0] : index)
+  reset()
+}
+window.addEventListener('hashchange', openSample)
+openSample()

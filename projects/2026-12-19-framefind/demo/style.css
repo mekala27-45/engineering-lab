@@ -166,3 +166,6 @@ figcaption{margin-bottom:5px}
   .compare .frame{padding:6px;min-height:92px}
 }
 @media(max-width:335px){header{flex-wrap:wrap;gap:0}nav{gap:16px}}
+
+#scale{margin-top:12px;line-height:1.4}
+#scope{color:var(--muted);font-size:13px}
