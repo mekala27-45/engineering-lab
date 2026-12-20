@@ -1,0 +1,44 @@
+*{box-sizing:border-box}
+:root{--paper:#fbf8ee;--ink:#212721;--deep:#165342;--rust:#9b391e;--line:#c6c4b5}
+body{max-width:1100px;margin:auto;padding:0 clamp(16px,4vw,50px) 44px;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,.controls{display:flex;gap:12px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:2px solid;font:600 13px/1.5 ui-monospace,monospace;text-transform:uppercase}
+a{color:var(--deep);text-underline-offset:4px;font-weight:650}
+h1,h2{font:normal clamp(40px,7vw,76px)/1.04 Georgia,serif;letter-spacing:-.035em;margin:36px 0 0}
+h2{font-size:29px;line-height:1.15;margin:0}
+p{margin:10px 0 18px}
+.intro{max-width:720px;font-size:19px}
+.controls{justify-content:start;margin:22px 0}
+label{display:block;font-size:14px;font-weight:650}
+select,button{font:inherit;color:inherit;background:transparent;cursor:pointer;min-height:44px}
+select{display:block;width:100%;max-width:100%;padding:8px;margin-top:5px;font-size:16px;font-weight:450;border:1px solid var(--ink);border-radius:2px}
+:focus-visible{outline:3px solid #2a50ba;outline-offset:3px}
+.finding{border-block:1px solid;padding:20px 0}
+.finding h2{color:var(--deep);font-size:clamp(28px,4vw,42px)}
+.finding p{margin:8px 0 0}
+.spread{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,50px);margin:28px 0}
+.spread section{min-width:0}
+.proof{border-left:1px solid var(--line);padding-left:clamp(24px,4vw,50px)}
+button{display:grid;grid-template-columns:3em 1fr 5.5em;align-items:center;width:100%;border:none;border-top:1px solid var(--line);font:600 15px ui-monospace,monospace;text-align:right;padding:7px 8px}
+button span:first-child{text-align:left}
+.track{background:#e4e2d5}
+.track i{display:block;height:17px;background:var(--deep);min-width:1px}
+.loss i{background:var(--rust)}
+button:hover{background:#eeecde}
+button[aria-pressed=true]{background:var(--ink);color:white}
+button[aria-pressed=true] i{background:#f09861}
+#ties,details p{font-size:14px}
+#report{font:22px/1.25 Georgia,serif;margin:16px 0}
+table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:8px 3px;border-bottom:1px solid var(--line)}
+caption{text-align:left;font-weight:650;color:var(--deep)}
+#jump{display:inline-block;margin:16px 0}
+summary{cursor:pointer;font-weight:650;padding:10px 0}
+.method{border-top:1px solid}
+#order{font:14px/1.8 ui-monospace,monospace}
+@media(max-width:740px){
+  .spread{grid-template-columns:minmax(0,1fr)}
+  .proof{border-left:0;padding:20px 0 0;border-top:1px solid}
+  .controls label{width:100%;min-width:0}
+  header{font-size:11px}
+}

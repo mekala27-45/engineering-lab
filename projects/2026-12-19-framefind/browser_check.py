@@ -21,6 +21,7 @@ window.onload=()=>{
     check(links.length===2 && links.every(a=>a.getClientRects().length),'visible project links')
     check(links.some(a=>a.href==='https://mekala27-45.github.io/writing/framefind-screenshot-search'),'case study link')
     check(links.some(a=>a.href==='https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-19-framefind'),'source link')
+    check(doc.querySelector('a[href="./ties.html"]'),'tie study link')
     check(get('example').options.length===180,'case count')
     check(doc.querySelectorAll('article').length===3,'initial ranking')
     get('text').click()
@@ -104,6 +105,54 @@ window.onload=()=>{
 </script>"""
 
 
+TIES = """<!doctype html><meta charset="utf-8">
+<output id="result">waiting</output>
+<iframe title="tie analysis" height="960" width="WIDTH" src="./ties.html"></iframe>
+<script>
+window.onload=()=>{
+  const doc=document.querySelector('iframe').contentDocument
+  const get=id=>doc.getElementById(id)
+  function check(ok,msg){if(!ok)throw Error(msg)}
+  function change(id,value){
+    get(id).value=value
+    get(id).dispatchEvent(new Event('change'))
+  }
+  try {
+    check(get('baseline').textContent.includes('130 hybrid hits and 80 text hits'),'initial counts')
+    check(get('ties').textContent.includes('60 reports with text and 5'),'ties')
+    check(get('bars').children.length===4,'expected four margins')
+    check(get('bars').firstElementChild.textContent.includes('42.19%'),'probability')
+    for(const group of ['all','stale','missing','correct']){
+      change('group',group)
+      for(const mode of ['native','rounded']){
+        change('precision',mode)
+        const bars=get('bars')
+        if(group==='stale') check(bars.lastElementChild.value===(mode==='native'?'0':'1'),'stale upper bound')
+        if(group==='missing') check(bars.children.length===1 && bars.firstElementChild.value==='0','fallback')
+        for(const button of bars.children){
+          button.click()
+          check(button.getAttribute('aria-pressed')==='true','selection')
+          check(get('score').textContent.endsWith('= '+get('gap').textContent),'margin replay')
+          check(Number(get('gap').textContent)===Number(button.value),'selected margin')
+          check(new Set(get('order').textContent.split(' → ')).size===30,'priority order')
+          const picker=get('example')
+          if(picker.disabled) check(get('change').hidden,'stale example')
+          else {
+            change('example',picker.options[picker.length-1].value)
+            const id=picker.selectedOptions[0].textContent.split(' ')[1]
+            check(get('jump').getAttribute('href')==='./index.html#report='+id,'triage link')
+            check(get('choices').children.length===2 && !get('change').hidden,'comparison')
+          }
+          check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'overflow')
+        }
+      }
+    }
+    document.getElementById('result').textContent='passed'
+  }catch(e){document.getElementById('result').textContent=e.message}
+}
+</script>"""
+
+
 def check_page(url, profile):
     result = subprocess.run(
         ["google-chrome", "--headless", "--disable-background-networking",
@@ -122,8 +171,8 @@ with TemporaryDirectory() as tmp:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             for width in (1180, 360):
-                for page in ("index", "replay", "policies"):
-                    template = HARNESS if page == "index" else STUDY
+                for page in ("index", "replay", "policies", "ties"):
+                    template = {"index": HARNESS, "ties": TIES}.get(page, STUDY)
                     html = template.replace("WIDTH", str(width)).replace("PAGE", page)
                     (root / "test.html").write_text(html, encoding="utf-8")
                     url = f"http://127.0.0.1:{server.server_port}/test.html"

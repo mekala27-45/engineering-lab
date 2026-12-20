@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which ticket wins a tie? | FrameFind</title>
+<link rel="stylesheet" href="./ties.css">
+<script type="module" src="./tie-view.mjs"></script>
+</head>
+<body>
+<header><a href="./index.html">← FrameFind</a><span>Retrieval notes / 01</span></header>
+<main>
+<h1>Which ticket wins a tie?</h1>
+<p class="intro">The lowest ticket number wins equal scores in triage. Would the screenshot still help if the tickets had arrived in a different order?</p>
+<noscript>Enable JavaScript to train the encoder and count the outcomes.</noscript>
+<div class="controls">
+<label>Attachment
+<select id="group"><option value="all">All reports</option><option value="correct">Relevant screenshot</option><option value="stale">Stale screenshot</option><option value="missing">No screenshot</option></select>
+</label>
+<label>Scores before ranking
+<select id="precision"><option value="native">Full precision</option><option value="rounded">Round to two decimals</option></select>
+</label>
+</div>
+<section class="finding" aria-live="polite">
+<h2 id="headline">Training the encoder…</h2>
+<p id="baseline"></p>
+</section>
+<div class="spread">
+<section>
+<h2>Every possible margin</h2>
+<p>Hybrid hits minus text hits. Select a row to replay one ticket order. Bars show the share of all orders.</p>
+<div id="bars" role="group" aria-label="Margin in first-place matches and share of orders"></div>
+<p id="ties"></p>
+</section>
+<section class="proof">
+<h2>One order that produces <span id="gap"></span></h2>
+<p id="score" role="status"></p>
+<label for="example">Reports where the first choice changed</label>
+<select id="example"></select>
+<div id="change">
+<p id="report"></p>
+<table><caption id="target"></caption>
+<thead><tr><th scope="col">Method</th><th scope="col">ID order</th><th scope="col">New order</th></tr></thead>
+<tbody id="choices"></tbody>
+</table>
+<a id="jump" href="./index.html">Inspect the original report →</a>
+</div>
+<details><summary>See the full ticket order</summary><p id="order"></p></details>
+</section>
+</div>
+<details class="method">
+<summary>How the count works</summary>
+<p>Each report has one known match. A hit means that ticket ranks first. The browser uses the original trained encoder and fixed image weight. With no screenshot both methods use text. Rounding is a separate experiment on final scores. It does not change model weights or training.</p>
+<p>Imagine assigning one priority order to all 30 tickets. Both methods and every report use that same order for ties. Each of the 30! orders is equally likely in this calculation. A different order changes no similarity scores.</p>
+<p>Only ties containing the correct ticket can change the hit count. The counter groups overlapping ties, counts orders by the set of tickets left and combines the groups. It keeps one example for each margin. Other orders with that margin can have different hit counts. A check mark means the first ticket was correct.</p>
+<p>Each filter counts the selected reports separately. These ranges measure only the effect of tie order on synthetic reports. They cannot predict production accuracy. Triage always opens at full precision in ID order.</p>
+</details>
+</main>
+</body>
+</html>
