@@ -1,3 +1,4 @@
+import {sampleFromHash,sampleLink} from './sample.mjs'
 import {run} from './search.mjs'
 import {audit,suggest} from './decisions.mjs'
 
@@ -69,6 +70,9 @@ function example(row) {
 }
 function replay() {
   const pair=pairs[Number(picker.value)]
+  const back=document.querySelector('header a')
+  if (back) back.setAttribute('href',picker.selectedIndex<0 ? './index.html' :
+    sampleLink('index',cases[Number(picker.value)].id))
   if (!pair || picker.selectedIndex<0) {
     get('query').textContent='No disagreements at this setting.'
     get('truth').textContent=''
@@ -90,7 +94,7 @@ function replay() {
     get('thumb').append(canvas)
   }
   get('query').textContent=pair.text
-  get('truth').textContent='Known match #'+pair.target+' · '+(image?'Same screenshot in both trials':'No screenshot')
+  get('truth').textContent='Report '+cases[Number(picker.value)].id+' · Known match #'+pair.target+' · '+(image?'Same screenshot in both trials':'No screenshot')
   get('trials').replaceChildren(...trials.map(k=>example(pair[k])))
 }
 function populate() {
@@ -131,3 +135,19 @@ for (const entry of settings) {
 filter.onchange=populate
 picker.onchange=replay
 draw()
+
+function openReport() {
+  const id=sampleFromHash(location.hash)
+  const index=cases.findIndex(row=>row.id===id)
+  if (index<0) return
+  if (filter.checked) {
+    filter.checked=false
+    populate()
+  }
+  picker.value=String(index)
+  replay()
+  picker.focus()
+  get('replay').scrollIntoView()
+}
+window.addEventListener('hashchange',openReport)
+openReport()

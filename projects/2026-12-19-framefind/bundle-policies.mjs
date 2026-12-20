@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {Script} from 'node:vm'
 
 const read=file=>readFileSync(new URL('./demo/'+file,import.meta.url),'utf8')
-const modules=['fixtures','encoder','search','decisions','policies']
+const modules=['sample','fixtures','encoder','search','decisions','policies']
 const source=modules.map(name=>read(name+'.mjs')
   .replace(/^import \{[^}]+\} from '\.\/[a-z]+\.mjs'$/gm,'')
   .replace(/^export (?=const |function )/gm,'')

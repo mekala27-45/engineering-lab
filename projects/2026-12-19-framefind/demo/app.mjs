@@ -147,6 +147,10 @@ function refresh() {
 function reset() {
   const item=cases[Number(picker.value)]
   byId('scale').setAttribute('href', sampleLink('scale', item.id))
+  byId('policies').setAttribute('href', sampleLink('policies', item.id))
+  byId('remove').setAttribute('href', sampleLink('replay', item.id))
+  byId('policies').textContent = 'Compare rules for report ' + item.id + ' →'
+  byId('remove').textContent = 'Remove the match for report ' + item.id
   byId('scale').textContent = 'Inspect report ' + item.id + ' in 30,000 tickets →'
   byId('case-id').textContent='CASE '+(Number(picker.value)+1)
   for (const button of queue.children) button.setAttribute('aria-pressed',String(button.dataset.case===picker.value))

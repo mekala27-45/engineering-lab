@@ -831,7 +831,26 @@ function timeline({active,other},scenario) {
 return {stressRows,capture,scenarios,timeline}
 })();
 
+parts["sample"]=(()=>{
+// The link carries only a fixed synthetic test ID. Never serialize an edit.
+function sampleFromHash(hash) {
+  const match = /^#report=([1-9][0-9]{2})$/.exec(hash)
+  const id = match && Number(match[1])
+  return id >= 101 && id <= 280 ? id : null
+}
+
+function sampleLink(view, id) {
+  if (!['index', 'scale', 'policies', 'replay'].includes(view) || !Number.isInteger(id) || id < 101 || id > 280) {
+    throw new RangeError('unknown demo or sample')
+  }
+  return './' + view + '.html#report=' + id
+}
+
+return {sampleFromHash,sampleLink}
+})();
+
 parts["app"]=(()=>{
+const {sampleFromHash,sampleLink}=parts["sample"]
 const {capture,stressRows,timeline}=parts["capture-cases"]
 const {review}=parts["capture"]
 const {scopeStudy,scoped,agrees}=parts["scope"]
@@ -939,7 +958,12 @@ function compareArchives() {
   byId('cost').textContent='Duplicate present · '+right+' correct, '+wrong+' wrong, '+
     deferred+' deferred. Duplicate removed · '+falseAlerts+' false suggestions in '+pairs+
     ' searches. Score alone produced '+policy.replay.scoreOnly.falseAlerts+' false suggestions.'
-  byId('reportTitle').textContent=cases[i].text
+  const back=byId('triage')
+  if (back) {
+    back.setAttribute('href',sampleLink('index',cases[i].id))
+    back.textContent='← Open compared report '+cases[i].id+' in triage'
+  }
+  byId('reportTitle').textContent='Report '+cases[i].id+' · '+cases[i].text
   for (const side of ['present','absent']) {
     const list=pair[side]
     const chosen=check ? scoped(list,pair.text,cutoff) : suggest(list,cutoff)
@@ -959,6 +983,20 @@ function compareArchives() {
 }
 ruleSelect.onchange=pairSelect.onchange=compareArchives
 compareArchives()
+
+// The editable ranking and the fixed pair are independent after opening a link.
+function openReport() {
+  const id=sampleFromHash(location.hash)
+  const index=cases.findIndex(row=>row.id===id)
+  if (index<0) return
+  picker.value=pairSelect.value=String(index)
+  reset()
+  compareArchives()
+  pairSelect.focus()
+  pairSelect.closest('section').scrollIntoView()
+}
+window.addEventListener('hashchange',openReport)
+openReport()
 
 const incident=stressRows()[0]
 const explanations={

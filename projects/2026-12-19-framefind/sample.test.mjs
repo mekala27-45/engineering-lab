@@ -21,6 +21,16 @@ test('the same synthetic report and image survive a round trip between both arch
   }
 })
 
+test('every comparison opens the original sample, without edits or settings', () => {
+  for (const [index, report] of reports('test').entries()) {
+    for (const page of ['policies', 'replay']) {
+      const link = sampleLink(page, report.id)
+      assert.equal(link, './' + page + '.html#report=' + (101 + index))
+      assert.equal(sampleFromHash(link.slice(link.indexOf('#'))), report.id)
+    }
+  }
+})
+
 test('invalid fragments cannot select a report or supply an external destination', () => {
   for (const hash of ['', '#report=100', '#report=281', '#report=00101', '#report=1e2',
     '#report=104&query=test', '#report=104.0', '#report=104#report=105', '#report=%31%30%34']) {

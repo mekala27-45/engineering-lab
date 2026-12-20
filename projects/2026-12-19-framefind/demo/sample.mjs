@@ -6,7 +6,7 @@ export function sampleFromHash(hash) {
 }
 
 export function sampleLink(view, id) {
-  if (!['index', 'scale'].includes(view) || !Number.isInteger(id) || id < 101 || id > 280) {
+  if (!['index', 'scale', 'policies', 'replay'].includes(view) || !Number.isInteger(id) || id < 101 || id > 280) {
     throw new RangeError('unknown demo or sample')
   }
   return './' + view + '.html#report=' + id

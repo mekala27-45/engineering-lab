@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url'
 
 // Only the named imports and declarations in this demo are supported.
 // Keep separate scopes and reject new dependencies until reviewed.
-const modules=['fixtures','encoder','search','screening','scope','capture','capture-cases','app']
+const modules=['fixtures','encoder','search','screening','scope','capture','capture-cases','sample','app']
 function link(read) {
   const available=new Map()
   return modules.map(name=>{
