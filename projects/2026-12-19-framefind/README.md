@@ -12,7 +12,7 @@ From this directory, serve the demo with Python 3.12.
 python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 ```
 
-Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **Reset case**. Try **Stale screenshot** next. Adding an unrelated attachment drops the right ticket from seventh to seventeenth. Editing the report hides the answer because the original label may no longer apply.
+Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **Reset case**. Choose **Stale screenshot** and open **Inspect known match**. That ticket falls from seventh to seventeenth when the unrelated attachment gets 40% of the weight. Move the inspection slider back to zero to preview the text ranking. **Apply weight to search** updates the entire list. Closing the comparison leaves the search unchanged. You can also show all 30 tickets and open any candidate to trace its rank. Editing the report hides the answer because the original label may no longer apply.
 
 Run `./verify.sh` with Node 22 or newer. It checks syntax, trains the model, reproduces the results and tests input handling. The hosted run also requires Python and Google Chrome for the browser controls at 360 and 1180 pixels. Without Chrome, local runs report that skip.
 

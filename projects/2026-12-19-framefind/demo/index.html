@@ -4,47 +4,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FrameFind | Duplicate issue search</title>
+<meta name="description" content="Triage a bug report against 30 tickets. Inspect a candidate and see when screenshot similarity changes its rank.">
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.mjs"></script>
 </head>
 <body>
-<header><div class="brand"><b aria-hidden="true">▣</b> FrameFind</div><small>01 / ISSUE TRIAGE</small></header>
+<header>
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#5235cf"/>
+      <path d="M12 23H8V8h15v4" stroke="#bfb5ff" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M14 14h14v12H14z" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M18 20h6" stroke="white" stroke-width="2.5"/>
+    </svg>
+    FrameFind
+  </div>
+  <nav aria-label="Project links">
+    <a href="https://mekala27-45.github.io/writing/framefind-screenshot-search">Case study ↗</a>
+    <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-19-framefind">GitHub ↗</a>
+  </nav>
+</header>
 <main>
-<h1>Find the duplicate.</h1>
-<p>Compare a bug report with 30 open tickets. Change how much the screenshot counts.</p>
-<nav aria-label="Project links">
-  <a href="https://mekala27-45.github.io/writing/framefind-screenshot-search">Read the case study</a>
-  <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-19-framefind">View source on GitHub</a>
-</nav>
-<noscript>Enable JavaScript to train and run the search.</noscript>
-<div class="grid">
-<section class="query">
-  <h2>Incoming report</h2>
-  <label for="example">Replay a test case</label>
-  <select id="example"></select>
-  <div class="frame" id="preview"></div>
-  <label for="query">Report text</label>
-  <textarea id="query" maxlength="250" rows="3" spellcheck="false"></textarea>
-  <label class="line" for="weight">Screenshot weight <output id="amount" for="weight"></output></label>
-  <input type="range" min="0" max="100" step="5" value="40" id="weight">
-  <div class="line"><button id="text">Text only</button><button id="reset">Reset case</button></div>
-</section>
-<section class="results">
-  <div class="line"><h2>Closest tickets</h2><small>TOP 3</small></div>
-  <div role="status" id="status">Training the encoder…</div>
-  <div id="results"></div>
-  <p class="note">Scores combine two cosine similarities. A high score does not establish that a ticket is a duplicate.</p>
-</section>
-</div>
-<section class="bench">
-  <h2>Which method ranked the right ticket first?</h2>
-  <p>Fixed benchmark · 180 synthetic reports · One known match per report</p>
-  <div id="bars"></div>
-  <p id="warning"></p>
-  <details><summary>Training and evaluation</summary>
-  <p>The browser trains a 16-unit neural encoder on 480 synthetic screen images. It uses 180 separate validation queries to select a weight for each image method. The bars show the untouched test set. Editing a report only changes the interactive ranking.</p>
-  <p>All screens follow one layout family. The images are schematic, the vocabulary is small and every query has a match. Check the original report before acting. No data leaves this page when you search.</p>
-  </details>
-</section>
+  <noscript>Enable JavaScript to train and run the search.</noscript>
+  <div class="desk">
+    <aside aria-label="Report queue">
+      <h1>Issue triage</h1>
+      <p>Find a duplicate among 30 open tickets.</p>
+      <h2 class="meta">Featured cases</h2>
+      <div id="queue"></div>
+      <label class="meta" for="example">All 180 test reports</label>
+      <select id="example"></select>
+      <p class="hint">Synthetic reports<br>Search runs in this tab</p>
+    </aside>
+    <section class="query" aria-labelledby="incoming">
+      <div class="line"><h2 id="incoming">Incoming report</h2><span class="code" id="case-id"></span></div>
+      <label for="query">Report text</label>
+      <textarea id="query" maxlength="250" rows="3" spellcheck="false"></textarea>
+      <div class="line"><span class="field">Attachment</span><span id="attachment"></span></div>
+      <div class="frame" id="preview"></div>
+      <div class="line">
+        <label for="weight">Screenshot weight</label>
+        <output id="amount" for="weight"></output>
+      </div>
+      <input type="range" min="0" max="100" step="5" value="40" id="weight">
+      <div class="actions"><button id="text">Text only</button><button id="reset">Reset case</button></div>
+    </section>
+    <section class="matches" aria-labelledby="closest">
+      <div class="line"><h2 id="closest">Closest tickets</h2><span id="count" class="code"></span></div>
+      <div class="answer">
+        <p role="status" id="status">Training the encoder…</p>
+        <button id="target" hidden></button>
+      </div>
+      <div id="results"></div>
+      <button id="more" hidden aria-expanded="false" aria-controls="results">Show all 30 tickets</button>
+      <p class="note">Select a ticket to compare its screenshot and test its rank at other weights. Scores measure similarity. A reviewer decides whether the reports describe the same bug.</p>
+    </section>
+  </div>
+  <section class="bench" aria-labelledby="bench-title">
+    <div>
+      <div class="meta">Fixed benchmark · 180 reports</div>
+      <h2 id="bench-title">Which method put the right ticket first?</h2>
+      <p id="warning"></p>
+    </div>
+    <div id="bars"></div>
+    <details><summary>Training and evaluation</summary>
+      <p>The browser trains a 16-unit neural encoder on 480 synthetic screen images. It chooses each image weight using 180 separate validation queries. The bars show the held-out test set, with one known match per report. Editing the report changes only the interactive ranking.</p>
+      <p>All images use the same layout family. The vocabulary is small and every report has a duplicate. When scores tie, the lower ticket number ranks first. Scores are rounded for display.</p>
+    </details>
+  </section>
 </main>
-</body></html>
+
+<dialog id="inspect" aria-labelledby="ticket-name">
+  <div class="line">
+    <span class="code" id="ticket-id"></span>
+    <form method="dialog"><button autofocus>Close</button></form>
+  </div>
+  <h2 id="ticket-name"></h2>
+  <div class="compare">
+    <figure><figcaption>Incoming report</figcaption><div class="frame" id="left"></div></figure>
+    <figure><figcaption>Open ticket</figcaption><div class="frame" id="right"></div></figure>
+  </div>
+  <p id="breakdown"></p>
+  <h3>How does this ticket move?</h3>
+  <p id="position" role="status"></p>
+  <div id="trace" aria-hidden="true"></div>
+  <label class="line" for="trial">Test screenshot weight <output id="percent" for="trial"></output></label>
+  <input type="range" id="trial" min="0" max="100" step="5" value="40">
+  <div class="line scale"><span>Text only</span><span>Image only</span></div>
+  <button id="apply">Apply weight to search</button>
+</dialog>
+</body>
+</html>
