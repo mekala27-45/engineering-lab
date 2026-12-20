@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>FrameFind | Review a batch</title>
+<link rel="stylesheet" href="./practice.css">
+<script type="module" src="./practice.mjs"></script>
+</head>
+<body>
+<header><a href="./index.html">← FrameFind</a><span>Practice / Synthetic tickets</span></header>
+<main>
+<div class="mast">
+  <h1>Duplicate or new?</h1>
+  <label>Batch <select id="batch" disabled></select></label>
+</div>
+<p id="intro">Compare each report with 29 open tickets. Link one, mark it new or hold for more evidence. Answers appear after 12 decisions. Nothing is sent to an issue tracker.</p>
+<div class="meter"><progress id="progress" max="12" value="0" aria-label="Decisions recorded"></progress><span id="done"></span></div>
+<noscript>This practice round needs JavaScript.</noscript>
+<p id="notice" role="status">Training the screenshot encoder…</p>
+<section id="desk" hidden>
+<div class="pair">
+  <section class="incoming">
+    <div class="tag" id="number"></div>
+    <h2 id="query" tabindex="-1"></h2>
+    <div class="shot" id="left"></div>
+    <p>Read both the description and the image. The screenshot may be out of date.</p>
+  </section>
+  <section class="open">
+    <div class="tag" id="rank" aria-live="polite"></div>
+    <h2 id="ticket"></h2>
+    <div class="shot" id="right"></div>
+    <div class="browse">
+      <button id="prev" aria-label="Previous candidate">←</button>
+      <select id="candidate" aria-label="Browse ranked tickets"></select>
+      <button id="next" aria-label="Next candidate">→</button>
+    </div>
+  </section>
+</div>
+<div id="actions">
+  <button class="main" id="link"></button>
+  <button id="fresh">Mark new</button>
+  <button id="hold">Hold for review</button>
+  <button id="undo">Undo last</button>
+</div>
+</section>
+<section id="results" hidden>
+  <h2 id="summary" tabindex="-1">Batch complete</h2>
+  <p>Compare your decisions with linking the first result every time. A hold stays unresolved. A miss means marking an existing duplicate as new.</p>
+  <div id="totals"></div>
+  <h3>Review the answers</h3>
+  <p>Report links reopen the original 30-ticket archive. The practice round always leaves one ticket out.</p>
+  <ol id="log"></ol>
+</section>
+<footer>
+  <span id="storage"></span>
+  <button id="reset" disabled>Clear this batch</button>
+</footer>
+<dialog id="confirm" aria-labelledby="clear-title">
+  <h2 id="clear-title">Clear this batch?</h2>
+  <p>Remove the saved decisions for this batch only. The same reports will appear again.</p>
+  <form method="dialog"><button autofocus>Cancel</button><button id="erase" value="clear">Clear decisions</button></form>
+</dialog>
+</main>
+</body>
+</html>
