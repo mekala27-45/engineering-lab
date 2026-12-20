@@ -1,3 +1,4 @@
+import {sampleFromHash,sampleLink} from './sample.mjs'
 import {capture,stressRows,timeline} from './capture-cases.mjs'
 import {review} from './capture.mjs'
 import {scopeStudy,scoped,agrees} from './scope.mjs'
@@ -105,7 +106,12 @@ function compareArchives() {
   byId('cost').textContent='Duplicate present · '+right+' correct, '+wrong+' wrong, '+
     deferred+' deferred. Duplicate removed · '+falseAlerts+' false suggestions in '+pairs+
     ' searches. Score alone produced '+policy.replay.scoreOnly.falseAlerts+' false suggestions.'
-  byId('reportTitle').textContent=cases[i].text
+  const back=byId('triage')
+  if (back) {
+    back.setAttribute('href',sampleLink('index',cases[i].id))
+    back.textContent='← Open compared report '+cases[i].id+' in triage'
+  }
+  byId('reportTitle').textContent='Report '+cases[i].id+' · '+cases[i].text
   for (const side of ['present','absent']) {
     const list=pair[side]
     const chosen=check ? scoped(list,pair.text,cutoff) : suggest(list,cutoff)
@@ -125,6 +131,20 @@ function compareArchives() {
 }
 ruleSelect.onchange=pairSelect.onchange=compareArchives
 compareArchives()
+
+// The editable ranking and the fixed pair are independent after opening a link.
+function openReport() {
+  const id=sampleFromHash(location.hash)
+  const index=cases.findIndex(row=>row.id===id)
+  if (index<0) return
+  picker.value=pairSelect.value=String(index)
+  reset()
+  compareArchives()
+  pairSelect.focus()
+  pairSelect.closest('section').scrollIntoView()
+}
+window.addEventListener('hashchange',openReport)
+openReport()
 
 const incident=stressRows()[0]
 const explanations={

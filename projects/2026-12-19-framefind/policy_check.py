@@ -23,7 +23,7 @@ window.onload=()=>{
   }
   try {
     const back=doc.querySelector('header a')
-    check('PAGE'==='policies.html' ? back?.getAttribute('href')==='./index.html' : !back,'navigation')
+    check('PAGE'==='policies.html' ? back?.getAttribute('href')==='./index.html#report=104' : !back,'navigation')
     check(get('example').options.length===180,'expected 180 cases')
     check(get('headline').textContent.includes('4 more correct and 18 more wrong'),'default policy')
     check(get('query').textContent.includes('Popup will not close'),'featured case')
@@ -45,6 +45,7 @@ window.onload=()=>{
       check(picker.length>0 && picker.length<180,'filtered count')
       for(const option of Array.from(picker.options)){
         change('example',option.value)
+        if(back) check(back.getAttribute('href')==='./index.html#report='+(101+Number(option.value)),'filtered return link')
         const cards=Array.from(get('trials').children)
         check(cards.some(card=>{
           const [a,b]=card.querySelectorAll('strong')

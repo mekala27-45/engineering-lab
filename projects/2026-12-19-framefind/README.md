@@ -16,6 +16,8 @@ node search.mjs --verify "mobile north build120 Inventory loading bars never fin
 
 The first hit is ticket 11121. The command checks all five ranked results against a full scan and an independent check of the saved vectors. For a visual walkthrough, save the raw standalone HTML file and open it in a browser. Select **Text shortcut**, then choose **Rank 3 · #15269** to inspect the first ticket the shortcut missed on report 101.
 
+To follow one report through the hosted studies, choose **Stale screenshot** in triage. Open [report 243 with its match removed](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/replay.html#report=243) or [compare the two rules](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/policies.html#report=243). Both open case 143. The return link follows the selected comparison. Only the synthetic report number travels in the URL. Edits and slider settings stay on the original page.
+
 [Remove the matching ticket](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/replay.html) or open [the offline replay](FrameFind.html). Compare suggestions before and after removing the known match. Try a stale screen event and inspect the distribution of mistakes. To rebuild this replay, run `node offline.mjs`.
 
 [Compare suggestion rules](POLICIES.md) on 180 reports with and without the matching ticket. At a 5% validation limit, adding a lead threshold returned four more correct suggestions and 18 more mistakes on the test set. [Open the comparison](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/policies.html).

@@ -10,6 +10,8 @@ from threading import Thread
 HARNESS = """<!doctype html><meta charset="utf-8">
 <output id="result">waiting</output>
 <iframe title="test frame" height="960" width="WIDTH" src="./index.html"></iframe>
+<iframe id="paired" title="missing match" height="960" width="WIDTH" src="./replay.html#report=243"></iframe>
+<iframe id="rules" title="decision rules" height="960" width="WIDTH" src="./policies.html#report=243"></iframe>
 <script>
 window.onload=()=>{
   const doc=document.querySelector('iframe').contentDocument
@@ -29,6 +31,28 @@ window.onload=()=>{
     check(get('status').textContent.includes('at #1 '),'restore')
     doc.querySelector('[data-case="142"]').click()
     check(get('example').value==='142' && get('status').textContent.includes('at #17 '),'stale shortcut')
+    const sample=get('query').value
+    const checkLinks=()=>{
+      for(const [key,page] of [['scale','scale'],['policies','policies'],['remove','replay']]){
+        check(get(key).getAttribute('href')==='./'+page+'.html#report=243','unexpected link to '+page)
+      }
+    }
+    checkLinks()
+    for(const [frame,picker,title,back] of [
+      ['paired','pair','reportTitle','#triage'],['rules','example','query','header a']
+    ]) {
+      const view=document.getElementById(frame).contentDocument
+      const select=view.getElementById(picker)
+      check(select.value==='142' && view.getElementById('example').value==='142',frame+' wrong report')
+      check(view.activeElement===select,frame+' missing focus')
+      check(view.getElementById(title).textContent.includes(sample),frame+' report text changed')
+      const link=view.querySelector(back)
+      check(link.getAttribute('href')==='./index.html#report=243',frame+' wrong return link')
+      select.value='179'
+      select.dispatchEvent(new Event('change'))
+      check(link.getAttribute('href')==='./index.html#report=280',frame+' stale return link')
+      check(view.documentElement.scrollWidth<=view.documentElement.clientWidth,frame+' overflow')
+    }
     get('target').click()
     check(get('inspect').open && get('position').textContent.includes('Rank #17 '),'known match inspection')
     check(get('trace').querySelector('circle'),'rank trace')
@@ -47,6 +71,9 @@ window.onload=()=>{
     get('weight').value=0
     get('weight').dispatchEvent(new Event('input'))
     check(get('status').textContent.includes('at #7 '),'slider change')
+    get('query').value='edited text #report=104'
+    get('query').dispatchEvent(new Event('input'))
+    checkLinks()
     get('example').selectedIndex=2
     get('example').dispatchEvent(new Event('change'))
     check(get('weight').disabled,'missing image')
