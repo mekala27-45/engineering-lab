@@ -1,0 +1,235 @@
+{
+  "weight": 0.4,
+  "always": {
+    "hit": 132,
+    "wrong": 48,
+    "absent": 180,
+    "presentTotal": 180,
+    "absentTotal": 180,
+    "suggested": 360,
+    "deferred": 0,
+    "precision": 0.36667
+  },
+  "settings": [
+    {
+      "percent": 0,
+      "scoreOnly": {
+        "policy": {
+          "score": 0.91511,
+          "strict": true
+        },
+        "validation": {
+          "hit": 49,
+          "wrong": 0,
+          "absent": 0,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 49,
+          "deferred": 311,
+          "precision": 1
+        },
+        "test": {
+          "hit": 54,
+          "wrong": 0,
+          "absent": 0,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 54,
+          "deferred": 306,
+          "precision": 1
+        }
+      },
+      "withGap": {
+        "policy": {
+          "score": 0.7,
+          "gap": 0.06
+        },
+        "validation": {
+          "hit": 58,
+          "wrong": 0,
+          "absent": 0,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 58,
+          "deferred": 302,
+          "precision": 1
+        },
+        "test": {
+          "hit": 66,
+          "wrong": 4,
+          "absent": 5,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 75,
+          "deferred": 285,
+          "precision": 0.88
+        }
+      }
+    },
+    {
+      "percent": 5,
+      "scoreOnly": {
+        "policy": {
+          "score": 0.897433,
+          "strict": true
+        },
+        "validation": {
+          "hit": 51,
+          "wrong": 0,
+          "absent": 9,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 60,
+          "deferred": 300,
+          "precision": 0.85
+        },
+        "test": {
+          "hit": 56,
+          "wrong": 0,
+          "absent": 9,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 65,
+          "deferred": 295,
+          "precision": 0.86154
+        }
+      },
+      "withGap": {
+        "policy": {
+          "score": 0.65,
+          "gap": 0.09
+        },
+        "validation": {
+          "hit": 61,
+          "wrong": 3,
+          "absent": 8,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 72,
+          "deferred": 288,
+          "precision": 0.84722
+        },
+        "test": {
+          "hit": 60,
+          "wrong": 11,
+          "absent": 16,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 87,
+          "deferred": 273,
+          "precision": 0.68966
+        }
+      }
+    },
+    {
+      "percent": 10,
+      "scoreOnly": {
+        "policy": {
+          "score": 0.897091,
+          "strict": true
+        },
+        "validation": {
+          "hit": 51,
+          "wrong": 0,
+          "absent": 18,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 69,
+          "deferred": 291,
+          "precision": 0.73913
+        },
+        "test": {
+          "hit": 56,
+          "wrong": 0,
+          "absent": 20,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 76,
+          "deferred": 284,
+          "precision": 0.73684
+        }
+      },
+      "withGap": {
+        "policy": {
+          "score": 0.65,
+          "gap": 0.02
+        },
+        "validation": {
+          "hit": 100,
+          "wrong": 5,
+          "absent": 18,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 123,
+          "deferred": 237,
+          "precision": 0.81301
+        },
+        "test": {
+          "hit": 88,
+          "wrong": 14,
+          "absent": 19,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 121,
+          "deferred": 239,
+          "precision": 0.72727
+        }
+      }
+    },
+    {
+      "percent": 20,
+      "scoreOnly": {
+        "policy": {
+          "score": 0.858612,
+          "strict": true
+        },
+        "validation": {
+          "hit": 53,
+          "wrong": 0,
+          "absent": 36,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 89,
+          "deferred": 271,
+          "precision": 0.59551
+        },
+        "test": {
+          "hit": 57,
+          "wrong": 0,
+          "absent": 34,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 91,
+          "deferred": 269,
+          "precision": 0.62637
+        }
+      },
+      "withGap": {
+        "policy": {
+          "score": 0.6,
+          "gap": 0.05
+        },
+        "validation": {
+          "hit": 113,
+          "wrong": 14,
+          "absent": 36,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 163,
+          "deferred": 197,
+          "precision": 0.69325
+        },
+        "test": {
+          "hit": 95,
+          "wrong": 19,
+          "absent": 38,
+          "presentTotal": 180,
+          "absentTotal": 180,
+          "suggested": 152,
+          "deferred": 208,
+          "precision": 0.625
+        }
+      }
+    }
+  ]
+}

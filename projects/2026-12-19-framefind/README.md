@@ -16,6 +16,8 @@ node search.mjs --verify "mobile north build120 Inventory loading bars never fin
 
 The first hit is ticket 11121. The command checks all five ranked results against a full scan and an independent check of the saved vectors. For a visual walkthrough, save the raw standalone HTML file and open it in a browser. Select **Text shortcut**, then choose **Rank 3 · #15269** to inspect the first ticket the shortcut missed on report 101.
 
+[Compare suggestion rules](POLICIES.md) on 180 reports with and without the matching ticket. At a 5% validation limit, adding a lead threshold returned four more correct suggestions and 18 more mistakes on the test set. [Open the comparison](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/policies.html).
+
 ## Run
 
 From this directory, serve the demo with Python 3.12.
