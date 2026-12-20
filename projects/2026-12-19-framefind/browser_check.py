@@ -27,6 +27,20 @@ window.onload=()=>{
     check(get('status').textContent.includes('at #4 '),'text baseline')
     get('reset').click()
     check(get('status').textContent.includes('at #1 '),'restore')
+    doc.querySelector('[data-case="142"]').click()
+    check(get('example').value==='142' && get('status').textContent.includes('at #17 '),'stale shortcut')
+    get('target').click()
+    check(get('inspect').open && get('position').textContent.includes('Rank #17 '),'known match inspection')
+    check(get('trace').querySelector('circle'),'rank trace')
+    get('trial').value=0
+    get('trial').dispatchEvent(new Event('input'))
+    check(get('position').textContent.includes('Rank #7 ') && get('weight').value==='40','isolated trial')
+    get('apply').click()
+    check(!get('inspect').open && get('status').textContent.includes('at #7 '),'apply inspected weight')
+    get('more').click()
+    check(doc.querySelectorAll('article').length===30,'expanded ranking')
+    get('more').click()
+    check(doc.querySelectorAll('article').length===3,'collapse ranking')
     get('example').value='142'
     get('example').dispatchEvent(new Event('change'))
     check(get('status').textContent.includes('at #17 '),'stale replay')
@@ -36,12 +50,17 @@ window.onload=()=>{
     get('example').selectedIndex=2
     get('example').dispatchEvent(new Event('change'))
     check(get('weight').disabled,'missing image')
+    doc.querySelector('article button').click()
+    check(get('inspect').open && get('trial').disabled && get('apply').disabled,'missing inspection')
+    get('inspect').close()
     get('query').value='<img onerror=alert(1)>'
     get('query').dispatchEvent(new Event('input'))
     check(!doc.querySelector('article,img'),'unknown input')
     get('query').value='Shipping'
     get('query').dispatchEvent(new Event('input'))
     check(doc.querySelectorAll('article').length===3,'edited query')
+    check(get('target').hidden,'edited reports cannot reveal the original answer')
+    check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'overflow after editing')
     document.getElementById('result').textContent='passed'
   }catch(e){document.getElementById('result').textContent=e.message}
 }

@@ -14,7 +14,7 @@ A tester writes “Inventory • Popup will not close when returning.” The exi
 node search.mjs --verify "mobile north build120 Inventory loading bars never finish"
 ```
 
-The first hit is ticket 11121. The command checks all five ranked results against a separate scan. For a visual walkthrough, save the raw standalone HTML file and open it in a browser. Try **Highlight changes** and select another thumbnail.
+The first hit is ticket 11121. The command checks all five ranked results against a full scan and an independent check of the saved vectors. For a visual walkthrough, save the raw standalone HTML file and open it in a browser. Select **Text shortcut**, then choose **Rank 3 · #15269** to inspect the first ticket the shortcut missed on report 101.
 
 ## Run
 
@@ -24,7 +24,7 @@ From this directory, serve the demo with Python 3.12.
 python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 ```
 
-Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **Reset case**. Try **Stale screenshot** next. Adding an unrelated attachment drops the right ticket from seventh to seventeenth. Editing the report hides the answer because the original label may no longer apply.
+Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **Reset case**. Choose **Stale screenshot** and open **Inspect known match**. That ticket falls from seventh to seventeenth when the unrelated attachment gets 40% of the weight. Move the inspection slider back to zero to preview the text ranking. **Apply weight to search** updates the entire list. Closing the comparison leaves the search unchanged. You can also show all 30 tickets and open any candidate to trace its rank. Editing the report hides the answer because the original label may no longer apply.
 
 From the small archive, choose **Inspect report 104 in 30,000 tickets**. The comparison opens the same synthetic screenshot and report with an added client, region and build. **Original demo** returns to the corresponding small example. The link only carries the synthetic report number. Edits, image weight and failure settings stay in their original view.
 
