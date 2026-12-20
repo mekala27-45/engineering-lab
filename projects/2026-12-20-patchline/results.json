@@ -1,0 +1,101 @@
+[
+  {
+    "policy": "cooldown",
+    "minutes": 10,
+    "urgent": 160,
+    "by120": 0,
+    "urgentP95": 4280,
+    "routine": 640,
+    "routineP95": 160,
+    "routineBy120": 480,
+    "heldAtIntake": 160
+  },
+  {
+    "policy": "fifo",
+    "minutes": 10,
+    "urgent": 160,
+    "by120": 69,
+    "urgentP95": 230,
+    "routine": 640,
+    "routineP95": 240,
+    "routineBy120": 333,
+    "heldAtIntake": 160
+  },
+  {
+    "policy": "priority",
+    "minutes": 10,
+    "urgent": 160,
+    "by120": 160,
+    "urgentP95": 80,
+    "routine": 640,
+    "routineP95": 240,
+    "routineBy120": 160,
+    "heldAtIntake": 160
+  },
+  {
+    "policy": "cooldown",
+    "minutes": 15,
+    "urgent": 160,
+    "by120": 0,
+    "urgentP95": 4290,
+    "routine": 640,
+    "routineP95": 240,
+    "routineBy120": 320,
+    "heldAtIntake": 160
+  },
+  {
+    "policy": "fifo",
+    "minutes": 15,
+    "urgent": 160,
+    "by120": 45,
+    "urgentP95": 345,
+    "routine": 640,
+    "routineP95": 360,
+    "routineBy120": 224,
+    "heldAtIntake": 160
+  },
+  {
+    "policy": "priority",
+    "minutes": 15,
+    "urgent": 160,
+    "by120": 160,
+    "urgentP95": 120,
+    "routine": 640,
+    "routineP95": 360,
+    "routineBy120": 0,
+    "heldAtIntake": 160
+  },
+  {
+    "policy": "cooldown",
+    "minutes": 20,
+    "urgent": 160,
+    "by120": 0,
+    "urgentP95": 4300,
+    "routine": 640,
+    "routineP95": 320,
+    "routineBy120": 240,
+    "heldAtIntake": 160
+  },
+  {
+    "policy": "fifo",
+    "minutes": 20,
+    "urgent": 160,
+    "by120": 31,
+    "urgentP95": 460,
+    "routine": 640,
+    "routineP95": 480,
+    "routineBy120": 173,
+    "heldAtIntake": 160
+  },
+  {
+    "policy": "priority",
+    "minutes": 20,
+    "urgent": 160,
+    "by120": 120,
+    "urgentP95": 160,
+    "routine": 640,
+    "routineP95": 480,
+    "routineBy120": 0,
+    "heldAtIntake": 160
+  }
+]

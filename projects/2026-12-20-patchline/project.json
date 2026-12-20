@@ -1,0 +1,6 @@
+{
+  "title": "Patchline",
+  "area": "Software supply chain",
+  "summary": "Which fixes can reach review today? Trace a release through the dependency graph, separate urgent patches and replay two approvals.",
+  "stack": "JavaScript · Node.js · SQLite · GitHub Actions"
+}

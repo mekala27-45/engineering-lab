@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Patchline · Release review</title>
+<link rel="stylesheet" href="./desk.css">
+<script type="module" src="./desk.mjs"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <b><svg width="38" height="32" viewBox="0 0 38 32" aria-hidden="true"><path d="M0 6h16l9 10h13M0 26h16l9-10" stroke="currentColor" fill="none" stroke-width="5"/></svg>Patchline</b>
+  <nav aria-label="Workspace"><button id="review" aria-pressed="true">Review queue</button><button id="load" aria-pressed="false">Capacity test</button></nav>
+  <span class="badge">Synthetic · No installs</span>
+</div></header>
+<main class="wrap">
+<noscript>Please enable JavaScript to run the review simulation.</noscript>
+<section id="desk">
+  <div class="lead">
+    <div><div class="kicker">Release desk / 20 Dec 2026</div>
+    <h1>What can move today?</h1>
+    <p>Hold new releases for 72 hours. Route verified runtime fixes to two reviewers.</p></div>
+    <div class="clock"><output id="clock"></output><button id="advance">Advance 24h</button><button id="reset">Restart</button></div>
+  </div>
+  <div class="work">
+    <aside>
+      <div class="line"><h2>Intake</h2><label>Show <select id="filter"><option value="">All lanes</option><option>Urgent</option><option>Routine</option><option>Cooling</option><option>Split</option><option>Blocked</option></select></label></div>
+      <div id="list"></div>
+    </aside>
+    <article id="sheet" aria-labelledby="title">
+      <div class="line"><span id="code"></span><strong id="lane"></strong></div>
+      <h2 id="title" tabindex="-1"></h2><p id="reason"></p>
+      <div id="evidence"></div>
+      <section class="signature">
+        <div class="line"><h3>Review record</h3><b id="status"></b></div>
+        <p id="votes"></p>
+        <div class="controls"><label>Act as <select id="actor"><option value="maint">Maintainer</option><option value="security">Security</option><option value="builder">Author</option><option value="observer">Observer</option></select></label>
+        <button id="approve">Record approval</button><button id="withdraw">Withdraw</button></div>
+        <p id="feedback" role="status"></p>
+      </section>
+      <details><summary>Decision history</summary><ol id="events"></ol></details>
+    </article>
+  </div>
+</section>
+<section id="experiment" hidden>
+  <div class="lead"><div><div class="kicker">Capacity test / 40 synthetic queues</div><h1>Who waits for a fix?</h1>
+  <p>One review slot. Two approvals per urgent patch. A two-hour target.</p></div>
+  <label>Minutes per approval <select id="cost"><option>10</option><option selected>15</option><option>20</option></select></label></div>
+  <div class="paper"><h2>Completed within two hours</h2>
+    <p>Compare the same 160 urgent fixes and 640 mature routine updates.</p>
+    <div id="chart" aria-live="polite"></div>
+    <p id="delta"></p>
+    <details open><summary>Read the experiment</summary>
+      <p>Each queue starts with 24 requests. Two lack acceptable evidence and two routine releases are too young. These four stay outside the replay. The remaining 20 share one reviewer slot. A pair of distinct reviewers takes two consecutive turns on an urgent fix.</p>
+      <p>Blanket cooldown delays every new release. Arrival order lets urgent fixes skip the wait but keeps their place. Urgent first also moves those fixes to the front. The 95th percentile measures elapsed minutes from intake. This fixed workload assumes every eligible request passes review. It cannot estimate actual incident prevention.</p>
+    </details>
+  </div>
+</section>
+<footer>Local simulation · Decisions last until reload or restart. No changes leave this page. <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-20-patchline">Code and tests ↗</a></footer>
+</main>
+</body>
+</html>
