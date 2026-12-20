@@ -2,6 +2,8 @@
 
 A tester writes “Inventory • Popup will not close when returning.” The existing ticket says “Dialog stuck over results.” With text alone, the ticket ranks fourth. Adding the screenshot moves it to first.
 
+[Try a 12-report practice round](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/practice.html). Decide whether to link a ticket, mark the report new or hold it for more evidence. The answer key appears after the last decision.
+
 ![FrameFind compares the incoming screenshot with a ranked ticket and shows five selectable previews](review.png)
 
 [Phone preview](phone.png) · [Standalone comparison](FrameFind-Scale.html) · [Reproduce the measurements](SCALE.md)
@@ -35,6 +37,26 @@ Open [the local page](http://127.0.0.1:8000/). Select **Text only** and then **R
 From the small archive, choose **Inspect report 104 in 30,000 tickets**. The comparison opens the same synthetic screenshot and report with an added client, region and build. **Original demo** returns to the corresponding small example. The link only carries the synthetic report number. Edits, image weight and failure settings stay in their original view.
 
 Run `./verify.sh` with Node 22 or newer. It checks syntax, trains the model, reproduces the results and tests input handling. The hosted run also requires Python and Google Chrome for the browser controls at 360 and 1180 pixels. Without Chrome, local runs report that skip.
+
+## Review a batch before seeing the answers
+
+Start with batch 1. Browse the ranked tickets next to the incoming screenshot and choose a disposition. Undo the last choice while the batch is open. Reload to resume or switch batches without losing a decision. The final comparison shows wrong links, missed duplicates, correct decisions and unresolved holds on the same 12 reports. Clearing a batch removes only its choices.
+
+The [batch builder](demo/rounds.mjs) shuffles 180 synthetic test reports with seed 619 into 15 disjoint batches. Six reports per batch have no matching ticket. For the other six, it removes an unrelated ticket. Every search rebuilds or reuses an index fitted to the 29 remaining tickets. Both the reviewer and the baseline see the same candidates. The links in the answer key return to the original 30-ticket archive.
+
+| Fixed policy | Correct / 180 | Wrong links | Missed duplicates | Held |
+| --- | ---: | ---: | ---: | ---: |
+| Always link the first result | 68 | 112 | 0 | 0 |
+| Always mark new | 90 | 0 | 90 | 0 |
+| Hold every report | 0 | 0 | 0 | 180 |
+
+The first policy gets 5 of 12 right in batch 1. Across all batches it links 90 reports with no match and picks the wrong ticket on 22 other reports. Half the reports deliberately lack a match. That rate drives the comparison. The original benchmark below always includes the answer. These are policy counts on synthetic inputs. There are no measured human results.
+
+[IndexedDB](demo/round-store.mjs) stores one record per batch containing only a revision and up to 12 choices. Each write reads and compares the revision in the same transaction. If another tab saved first, the stale tab shows the committed state and asks for a fresh decision. Undo and clear both advance the revision. An unavailable database at startup enables temporary practice with a visible warning. If an active transaction fails, the page stops accepting decisions for that view until it reloads successfully.
+
+This exercise hides labels in the interface. The synthetic fixtures and code remain public. Anyone using the same browser profile and origin can access saved decisions. Clearing browser storage loses them. No account, tracker or remote database is involved.
+
+Run `node --test rounds.test.mjs` for assignment, scoring and state transitions. Run `python3 practice_check.py` with Chrome for two concurrent views, resume, undo, reveal and batch isolation. The [IndexedDB transaction rules](https://www.w3.org/TR/2026/WD-IndexedDB-3-20261030/#transaction-scheduling) explain why the read and write belong together. [Research on repeated algorithm exposure](https://arxiv.org/abs/2607.27701) gives context for interpreting assisted decisions. Repeated attempts on familiar examples cannot measure independent performance.
 
 ## How the search works
 
