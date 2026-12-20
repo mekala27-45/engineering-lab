@@ -166,6 +166,79 @@ test('sparse ticket IDs remain valid after a rejected snapshot and caller edits'
   }
 })
 
+test('the same omission can survive index and scan agreement but fails an independent audit', async t => {
+  const rows = small(), q = query()
+  const expected = scan(rows, q, 5)
+  assert.equal(expected[0].id, 39)
+  const local = partition(3, rows.filter(r => r.id % 4 === 3))
+  const {pool} = harness(({shard, m, reply}) => {
+    if (shard !== 3 || m.type !== 'search') return
+    // Simulate the same dropped winner on both retrieval paths.
+    const answer = local({...m, k: 6})
+    assert.equal(answer.top.shift().id, 39)
+    reply(answer)
+    return true
+  })
+  t.after(() => pool.close())
+  await pool.load(rows)
+  const index = await pool.search(q, 5, 5, 'index')
+  const full = await pool.search(q, 5, 5, 'scan')
+  assert.deepEqual(index.top, full.top)
+  assert.notDeepEqual(index.top, expected)
+  const audit = pool.audit(q, index.top)
+  assert.equal(audit.exact, false)
+  assert.deepEqual(audit.top, expected)
+  assert.deepEqual(audit.missing, [{...expected[0], rank: 1}])
+  assert.equal(audit.checked, 48)
+})
+
+test('equal scores keep smaller IDs even when all five winners were omitted', async t => {
+  const {pool} = harness(() => false)
+  t.after(() => pool.close())
+  const rows = small().reverse(), q = query()
+  q.v.fill(0)
+  await pool.load(rows)
+  const proposed = [22, 23, 24, 25, 26].map(id => ({id, score: 0}))
+  const audit = pool.audit(q, proposed)
+  assert.deepEqual(audit.top, scan(rows, q, 5))
+  assert.deepEqual(audit.missing.map(h => h.id), [1, 2, 3, 4, 5])
+  assert.equal(audit.pruned, 0)
+  assert.equal(proposed[0].id, 22)
+})
+
+test('audits reject invalid cutoffs and are bound to a loaded snapshot', async () => {
+  const {pool} = harness(() => false)
+  const rows = small(), q = query(), hits = scan(rows, q, 5)
+  assert.throws(() => pool.audit(q, hits), /unavailable/)
+  await pool.load(rows)
+  try {
+    assert.throws(() => pool.audit(q, hits.slice(1)), /incomplete/)
+    assert.throws(() => pool.audit(q, [...hits.slice(0, 4), hits[0]]), /ticket/)
+    assert.throws(() => pool.audit(q, [...hits].reverse()), /order/)
+    assert.throws(() => pool.audit(q, [{...hits[0], score: 1}, ...hits.slice(1)]), /score/)
+    assert.throws(() => pool.audit(q, [{...hits[0], id: 99}, ...hits.slice(1)]), /ticket/)
+    assert.throws(() => pool.audit({...q, weight: NaN}, hits), /query/)
+    assert.equal(pool.audit(q, hits).exact, true)
+  } finally { pool.close() }
+  assert.throws(() => pool.audit(q, hits), /unavailable/)
+})
+
+test('cutoff audit restores full rankings over weights and result depths', async t => {
+  const {pool} = harness(() => false)
+  t.after(() => pool.close())
+  const rows = small()
+  await pool.load(rows)
+  for (const weight of [0, 0.01, 0.4, 0.99, 1]) {
+    const q = {...query(), weight}
+    for (const k of [1, 5, 20, 48, 100]) {
+      const proposed = scan(rows.slice(-k), q, k)
+      const audit = pool.audit(q, proposed, k)
+      assert.deepEqual(audit.top, scan(rows, q, k))
+      if (weight === 1) assert.equal(audit.pruned, 0)
+    }
+  }
+})
+
 test('30,000 tickets, four real worker terminations per policy, no partial rankings', {timeout: 90000}, async () => {
   const {rows, cases, features} = prepare(30000)
   const data = rows.map(features.ticket)

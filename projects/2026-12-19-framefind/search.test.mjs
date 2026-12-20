@@ -63,6 +63,7 @@ test('CLI resolves the canonical ticket and verifies all five matches', () => {
   assert.equal(result.status, 0, result.stderr)
   const output = JSON.parse(result.stdout)
   assert.equal(output.verified, true)
+  assert.deepEqual(output.audit, {checked: 30000, missing: []})
   assert.equal(output.hits.length, 5)
   assert.equal(output.hits[0].id, 11121)
   assert.equal(output.visited + output.skipped, 30000)

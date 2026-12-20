@@ -100,3 +100,10 @@ figure p{font-size:12px;padding:8px}.mat{padding:6px;height:35vw}
 #matches canvas{height:12vw}#matches span{font-size:10px}#status,#selection{font-size:12px}
 #difference{font-size:13px}#cutoff{max-width:100%}footer{letter-spacing:.025em}
 }
+.omissions{border-left:3px solid var(--coral);background:#231c25;padding:13px 16px;margin:0 0 16px}
+.omissions.complete{border-color:var(--violet);background:var(--panel)}
+.omissions h3{font-size:13px;letter-spacing:.04em}
+#gapDetail{margin-top:6px;line-height:1.55}
+#jump{display:flex;flex-wrap:wrap;gap:8px}
+#jump button{margin-top:9px;min-height:44px;font:600 13px/1.4 var(--mono);color:var(--coral);background:#17131a}
+#jump button:hover{border-color:var(--coral)}

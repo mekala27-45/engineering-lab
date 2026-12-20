@@ -1,5 +1,6 @@
 import {performance} from 'node:perf_hooks'
 import assert from 'node:assert/strict'
+import {auditRanking} from './demo/audit.mjs'
 import {prepare} from './demo/market.mjs'
 import {build, lookup, scan, shortlist, combine} from './demo/tree.mjs'
 
@@ -13,9 +14,11 @@ const indexed = performance.now()
 const sizes = bins.map(bin => bin.length)
 assert.equal(new Set(rows.map(r => r.text)).size, rows.length)
 
+const vectors = new Map(bins.flat().map(r => [r.id, r.v]))
+
 function evaluate(weight, depth) {
   const elapsed = {scan: [], index: [], shortlist: []}
-  const result = {weight, depth, queries: cases.length, exact: 0, retained: 0, sameFirst: 0,
+  const result = {weight, depth, queries: cases.length, exact: 0, affected: 0, missing: 0, pruned: 0, retained: 0, sameFirst: 0,
     fullCorrect: 0, limitedCorrect: 0, visited: 0, bounds: 0, total: rows.length * cases.length}
   for (let i = -10; i < cases.length; i++) {
     const c = cases[Math.abs(i)]
@@ -37,6 +40,13 @@ function evaluate(weight, depth) {
     if (i < 0) continue
     const r = combine(parts, i, sizes, 5, depth)
     assert.deepEqual(r.top, r.full)
+    // Outside the method timers. Audit the lossy path without access to r.full.
+    const checked = auditRanking(vectors, q, r.limited, 5)
+    assert.deepEqual(checked.top, r.full)
+    assert.equal(checked.missing.length, 5 - r.retained)
+    result.affected += Number(!checked.exact)
+    result.missing += checked.missing.length
+    result.pruned += checked.pruned
     assert.equal(r.visited + r.skipped, rows.length)
     result.exact += Number(r.exact)
     result.retained += r.retained

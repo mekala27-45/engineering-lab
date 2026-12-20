@@ -51,6 +51,20 @@ frame.onload = async () => {
     check(get('candidate').textContent.endsWith(buttons()[1].textContent.slice(1)), 'wrong preview')
     get('limited').click()
     check(strip() === rankIDs(3), 'shortcut thumbnails')
+    const jumps = [...get('jump').querySelectorAll('button')]
+    check(jumps.length === 2 && get('gapDetail').textContent.includes('30,000'), 'missing independent audit')
+    const correct = rankIDs(1).split(',')
+    const omitted = correct.filter(id => !strip().split(',').includes(id))
+    check(omitted.join() === '#15269,#5080', 'report 101 regression')
+    for (const [i, button] of jumps.entries()) {
+      check(button.textContent.endsWith(omitted[i]), 'wrong omission')
+      check(button.offsetHeight >= 44, 'small omission target')
+      button.click()
+      const selected = buttons()[correct.indexOf(omitted[i])]
+      check(strip() === rankIDs(2) && doc.activeElement === selected, 'omitted ticket focus')
+      check(selected.getAttribute('aria-pressed') === 'true', 'omitted ticket selection')
+      check(get('selection').textContent.includes(omitted[i]), 'wrong ticket detail')
+    }
     get('indexed').click()
     check(strip() === rankIDs(2), 'index reset')
     get('evidence').open = true
@@ -71,6 +85,7 @@ frame.onload = async () => {
     get('run').click()
     await done()
     check(get('output').hidden && !get('live').hidden, 'expected index only')
+    check(!get('jump').children.length && !get('gapDetail').textContent, 'stale omissions')
     check(get('matches').children.length === 5, 'five matches')
     check(get('diff').disabled && !get('empty').hidden && get('rankMode').hidden, 'text-only preview')
     check(get('matches').firstChild.textContent.includes('#11121'), 'wrong first ticket')
@@ -113,6 +128,7 @@ frame.onload = async () => {
     get('run').click()
     await idle()
     check(get('retain').textContent === '5 / 5', 'text parity')
+    check(!get('jump').children.length && get('gapDetail').textContent.includes('kept all five'), 'false omission')
     get('count').value = '3000'
     get('example').value = '103'
     get('weight').value = '0.4'

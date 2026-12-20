@@ -106,7 +106,15 @@ figure p{font-size:12px;padding:8px}.mat{padding:6px;height:35vw}
 #matches{gap:4px}#matches button{padding:4px 2px;text-align:center}
 #matches canvas{height:12vw}#matches span{font-size:10px}#status,#selection{font-size:12px}
 #difference{font-size:13px}#cutoff{max-width:100%}footer{letter-spacing:.025em}
-}</style>
+}
+.omissions{border-left:3px solid var(--coral);background:#231c25;padding:13px 16px;margin:0 0 16px}
+.omissions.complete{border-color:var(--violet);background:var(--panel)}
+.omissions h3{font-size:13px;letter-spacing:.04em}
+#gapDetail{margin-top:6px;line-height:1.55}
+#jump{display:flex;flex-wrap:wrap;gap:8px}
+#jump button{margin-top:9px;min-height:44px;font:600 13px/1.4 var(--mono);color:var(--coral);background:#17131a}
+#jump button:hover{border-color:var(--coral)}
+</style>
 <script type="module">
 const workerURL = URL.createObjectURL(new Blob(["// All features and query weights are nonnegative. The componentwise maximum\n// of a subtree bounds every dot product in that subtree, even with rounding.\n// Both dot products are clipped at one in the scorer and in the bound.\nconst order = (a, b) => b.score - a.score || a.id - b.id\n\nfunction offer(best, item, limit) {\n  if (best.length === limit && order(item, best[limit - 1]) >= 0) return\n  let i = best.length\n  while (i && order(item, best[i - 1]) < 0) i--\n  best.splice(i, 0, item)\n  if (best.length > limit) best.pop()\n}\n\nfunction lexical(v, q) {\n  let total = 0\n  for (const i of q.active) total += v[i] * q.v[i]\n  return Math.min(1, total)\n}\n\nfunction blend(v, q, text) {\n  if (!q.weight) return text\n  let image = 0\n  for (let i = q.offset; i < v.length; i++) image += v[i] * q.v[i]\n  return (1 - q.weight) * text + q.weight * Math.min(1, image)\n}\n\nconst score = (v, q) => blend(v, q, lexical(v, q))\n\n// Routing alone cannot distinguish a real ticket from a missing ID in the\n// same shard. Recompute only the returned hits against the retained vectors.\nfunction verifyReply(answer, message, vectors, size) {\n  const {q, k, depth, mode} = message\n  function verify(hits, limit, textOnly = false) {\n    if (!Array.isArray(hits) || hits.length > limit) throw new Error('invalid result list')\n    for (const hit of hits) {\n      const v = vectors.get(hit.id)\n      if (!v || hit.id % size !== answer.shard) throw new Error('ticket outside shard snapshot')\n      const text = lexical(v, q)\n      const hybrid = blend(v, q, text)\n      if (hit.score !== (textOnly ? text : hybrid) || (textOnly && hit.hybrid !== hybrid)) {\n        throw new Error('ticket score differs from snapshot')\n      }\n    }\n  }\n  verify(answer.top, k)\n  if (mode === 'compare') {\n    verify(answer.full, k)\n    verify(answer.lex, depth, true)\n  }\n}\n\n// Split the widest coordinate at its midrange. A median fallback keeps\n// outliers from producing a tree with nearly linear depth.\nfunction build(rows, leaf = 24) {\n  if (!rows.length || !Number.isInteger(leaf) || leaf < 1) throw new RangeError('bad leaf or empty shard')\n  const dim = rows[0].v.length\n  const ids = new Set()\n  for (const {v, id} of rows) {\n    if (!Number.isSafeInteger(id) || id < 1 || ids.has(id) || dim < 16 || v.length !== dim ||\n        v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001)) throw new TypeError('bad row')\n    ids.add(id)\n  }\n  function split(items) {\n    const hi = new Float64Array(dim), lo = new Float64Array(dim).fill(Infinity)\n    for (const {v} of items) {\n      for (let i = 0; i < dim; i++) {\n        if (v[i] > hi[i]) hi[i] = v[i]\n        if (v[i] < lo[i]) lo[i] = v[i]\n      }\n    }\n    const node = {hi, size: items.length}\n    if (items.length <= leaf) return {...node, items}\n    let axis = 0\n    for (let i = 1; i < dim; i++) {\n      if (hi[i] - lo[i] > hi[axis] - lo[axis]) axis = i\n    }\n    if (hi[axis] === lo[axis]) return {...node, items}\n    const cut = (hi[axis] + lo[axis]) / 2\n    let left = [], right = []\n    for (const row of items) (row.v[axis] < cut ? left : right).push(row)\n    if (Math.min(left.length, right.length) * 10 < items.length) {\n      const sorted = items.slice().sort((a, b) => a.v[axis] - b.v[axis] || a.id - b.id)\n      const mid = Math.floor(sorted.length / 2)\n      left = sorted.slice(0, mid)\n      right = sorted.slice(mid)\n    }\n    return {...node, left: split(left), right: split(right)}\n  }\n  return split(rows)\n}\n\nfunction valid(dim, q, k) {\n  if (!Number.isInteger(k) || k < 1 || k > 100 || q.offset !== dim - 16 ||\n      q.v.length !== dim || !Number.isFinite(q.weight) || q.weight < 0 || q.weight > 1 ||\n      q.v.some(x => !Number.isFinite(x) || x < 0 || x > 1.00000001) ||\n      q.active.some(i => !Number.isInteger(i) || i < 0 || i >= q.offset)) {\n    throw new TypeError('invalid request')\n  }\n}\n\nfunction lookup(root, q, k) {\n  valid(root.hi.length, q, k)\n  const top = []\n  let visited = 0, skipped = 0, bounds = 0\n  function walk(node, upper) {\n    // Scores equal to the cutoff may win by ticket number.\n    if (top.length === k && upper < top[k - 1].score) {\n      skipped += node.size\n      return\n    }\n    if (node.items) {\n      visited += node.size\n      for (const {id, v} of node.items) offer(top, {id, score: score(v, q)}, k)\n      return\n    }\n    const a = score(node.left.hi, q), b = score(node.right.hi, q)\n    bounds += 2\n    if (a > b) { walk(node.left, a); walk(node.right, b) }\n    else { walk(node.right, b); walk(node.left, a) }\n  }\n  walk(root, Infinity)\n  return {top, visited, skipped, bounds}\n}\n\nfunction scan(rows, q, k) {\n  valid(rows[0].v.length, q, k)\n  const top = []\n  for (const {id, v} of rows) offer(top, {id, score: score(v, q)}, k)\n  return top\n}\n\nfunction shortlist(rows, q, depth) {\n  valid(rows[0].v.length, q, depth)\n  const list = []\n  for (const {id, v} of rows) {\n    const text = lexical(v, q)\n    offer(list, {id, score: text, v}, depth)\n  }\n  return list.map(({id, score: text, v}) => ({id, score: text, hybrid: blend(v, q, text)}))\n}\n\n// Local top k suffices because every shard uses the same total order.\n// Require every partition from this request before making a completeness claim.\nfunction checkHits(hits, count) {\n  if (!Array.isArray(hits) || hits.length !== count) throw new Error('inconsistent shard')\n  const ids = new Set()\n  for (const [i, hit] of hits.entries()) {\n    if (!Number.isSafeInteger(hit.id) || hit.id < 1 || ids.has(hit.id) ||\n        !Number.isFinite(hit.score) || hit.score < 0 || hit.score > 1 ||\n        (i && order(hits[i - 1], hit) > 0)) throw new Error('invalid ranked hits')\n    ids.add(hit.id)\n  }\n}\n\nfunction combine(parts, request, sizes, k, depth, mode = 'compare') {\n  if (!['compare', 'index', 'scan'].includes(mode)) throw new Error('invalid mode')\n  if (!sizes.length || parts.length !== sizes.length || depth < k) throw new Error('incomplete search')\n  const seen = new Set()\n  let visited = 0, skipped = 0, bounds = 0\n  for (const p of parts) {\n    if (p.request !== request || seen.has(p.shard) || !Number.isInteger(p.shard) ||\n        p.shard < 0 || p.shard >= sizes.length || p.visited + p.skipped !== sizes[p.shard] ||\n        (p.mode ?? 'compare') !== mode ||\n        ![p.visited, p.skipped, p.bounds].every(n => Number.isSafeInteger(n) && n >= 0) ||\n        (mode === 'scan' && (p.skipped || p.bounds))) throw new Error('inconsistent shard')\n    const count = Math.min(k, sizes[p.shard])\n    checkHits(p.top, count)\n    if (mode === 'compare') {\n      checkHits(p.full, count)\n      checkHits(p.lex, Math.min(depth, sizes[p.shard]))\n      if (p.lex.some(h => !Number.isFinite(h.hybrid))) throw new Error('invalid hybrid score')\n    } else if (p.full || p.lex) throw new Error('unexpected comparison data')\n    seen.add(p.shard)\n    visited += p.visited\n    skipped += p.skipped\n    bounds += p.bounds\n  }\n  const merge = field => parts.flatMap(p => p[field]).sort(order)\n  const top = merge('top').slice(0, k)\n  checkHits(top, Math.min(k, sizes.reduce((a, b) => a + b, 0)))\n  if (mode !== 'compare') return {mode, top, visited, skipped, bounds}\n  const full = merge('full').slice(0, k)\n  const limited = merge('lex').slice(0, depth).map(x => ({id: x.id, score: x.hybrid})).sort(order).slice(0, k)\n  const overlap = list => list.filter(x => full.some(y => x.id === y.id)).length\n  return {full, top, limited, visited, skipped, bounds, retained: overlap(limited),\n    exact: full.every((x, i) => x.id === top[i].id && x.score === top[i].score)}\n}\n\nfunction partition(shard, rows) {\n  const root = build(rows)\n  return ({request, q, k, depth, mode = 'compare'}) => {\n    const header = {shard, request, mode}\n    if (mode === 'scan') {\n      return {...header, top: scan(rows, q, k), visited: rows.length, skipped: 0, bounds: 0}\n    }\n    if (mode === 'index') return {...header, ...lookup(root, q, k)}\n    if (mode !== 'compare') throw new Error('invalid mode')\n    return {...header, ...lookup(root, q, k), full: scan(rows, q, k), lex: shortlist(rows, q, depth)}\n  }\n}\n\n\n\n// A shard owns one immutable sample. Initialization and search use the\n// same message format in Node worker_threads and browser workers.\nfunction serve(send) {\n  let search\n  return msg => {\n    if (msg.type === 'load') {\n      if (search) throw new Error('snapshot already loaded')\n      search = partition(msg.shard, msg.rows)\n      send({type: 'ready', shard: msg.shard, size: msg.rows.length})\n    } else if (msg.type === 'search' && search) {\n      send(search(msg))\n    } else throw new Error('unexpected message')\n  }\n}\n\n\n\nconst receive = serve(answer => self.postMessage(answer))\nself.onmessage = event => receive(event.data)\n"], {type: 'text/javascript'}))
 // The renderer produces the actual bytes consumed by both the model and the UI.
@@ -551,6 +559,65 @@ function partition(shard, rows) {
   }
 }
 
+// Check a proposed top k without using worker responses, the search tree,
+// or the worker scorer. The pool owns this validated, immutable vector map.
+function auditRanking(vectors, q, hits, k) {
+  if (!vectors.size || !Number.isInteger(k) || k < 1 || k > 100 ||
+      !Array.isArray(hits) || hits.length !== Math.min(k, vectors.size)) {
+    throw new Error('incomplete ranking')
+  }
+  const dim = vectors.values().next().value.length
+  if (q.offset !== dim - 16 || q.v.length !== dim || !Number.isFinite(q.weight) ||
+      q.weight < 0 || q.weight > 1 || !Array.isArray(q.active) ||
+      q.active.some(i => !Number.isInteger(i) || i < 0 || i >= q.offset) ||
+      q.v.some(x => !Number.isFinite(x) || x < 0)) throw new Error('invalid audit query')
+
+  const ids = new Set()
+  const compare = (a, b) => b.score - a.score || a.id - b.id
+  const best = []
+  let pruned = 0
+  function evaluate(id, v, floor) {
+    let dot = 0
+    for (const i of q.active) dot += q.v[i] * v[i]
+    const base = (1 - q.weight) * Math.min(1, dot)
+    // The image contributes at most its weight. Equality may win by ID.
+    if (base + q.weight < floor) {
+      pruned++
+      return null
+    }
+    let visual = 0
+    if (q.weight) {
+      for (let j = q.offset; j < dim; j++) visual += q.v[j] * v[j]
+    }
+    return {id, score: base + q.weight * Math.min(1, visual)}
+  }
+
+  // Never trust a supplied cutoff. Establish it from k real, distinct rows.
+  for (const hit of hits) {
+    if (!vectors.has(hit.id) || ids.has(hit.id)) throw new Error('invalid audit ticket')
+    const actual = evaluate(hit.id, vectors.get(hit.id), -Infinity)
+    if (actual.score !== hit.score || (best.length && compare(best.at(-1), actual) > 0)) {
+      throw new Error('incorrect score or order')
+    }
+    ids.add(hit.id)
+    best.push(actual)
+  }
+
+  for (const [id, v] of vectors) {
+    if (ids.has(id)) continue
+    const last = best.at(-1)
+    const candidate = evaluate(id, v, last.score)
+    if (candidate && compare(candidate, last) < 0) {
+      best.pop()
+      best.push(candidate)
+      best.sort(compare)
+    }
+  }
+  const missing = best.flatMap((hit, i) => ids.has(hit.id) ? [] : [{...hit, rank: i + 1}])
+  return {exact: missing.length === 0, top: best, missing, checked: vectors.size, pruned}
+}
+
+
 
 
 // One immutable index per pool. A search may replace one missing worker once.
@@ -677,6 +744,10 @@ function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
         sizes[i] = bins[i].length
         start(i)
       })
+    },
+    audit(q, hits, k = 5) {
+      if (closed || !ready || pending) throw new Error('workers unavailable or busy')
+      return auditRanking(vectors, q, hits, k)
     },
     async search(q, k = 5, depth = 20, mode = 'compare') {
       if (closed || !ready || pending) throw new Error('workers unavailable or busy')
@@ -867,9 +938,37 @@ el('indexed').addEventListener('click', () => showStrip(false))
 el('limited').addEventListener('click', () => showStrip(true))
 el('settings').open = !matchMedia('(max-width:830px)').matches
 
-function paint(q, result) {
+function matchesAudit(hits, audit) {
+  return hits.length === audit.top.length &&
+    hits.every((h, i) => h.id === audit.top[i].id && h.score === audit.top[i].score)
+}
+
+function explainOmissions(audit) {
+  const list = el('jump')
+  list.replaceChildren()
+  list.parentElement.classList.toggle('complete', audit.exact)
+  const summary = audit.exact ? 'The shortcut kept all five tickets.' :
+    'The shortcut left out ' + audit.missing.length + ' of the top five. Select a rank to compare its screenshot.'
+  put('gapDetail', summary + ' Checked ' + fmt(audit.checked) + ' saved vectors independently of the workers.')
+  for (const hit of audit.missing) {
+    const button = add(list, 'button', 'Rank ' + hit.rank + ' · #' + hit.id)
+    button.type = 'button'
+    button.addEventListener('click', () => {
+      showStrip(false)
+      selectMatch(hit.rank - 1)
+      el('matches').children[hit.rank - 1].firstChild.focus()
+    })
+  }
+}
+
+function paint(q, result, vector) {
   const {rows} = snapshot
   const {top, full, limited, visited, skipped, bounds, parts, retained, exact} = result
+  const audit = searchPool.audit(vector, limited)
+  if (!matchesAudit(top, audit) || !matchesAudit(full, audit)) {
+    throw new Error('The saved tickets disagree with the worker rankings')
+  }
+  explainOmissions(audit)
   showInspector(q, result)
   const target = rows.find(row => row.text === q.key)
   put('target', 'Sample attachment ' + q.attachment + ' · Labeled ticket #' + target.id + ' · ' + q.key +
@@ -907,6 +1006,8 @@ function invalidate() {
   el('output').hidden = true
   el('live').hidden = true
   put('auditResult', '')
+  el('jump').replaceChildren()
+  put('gapDetail', '')
 }
 
 function enableControls(enabled) {
@@ -940,14 +1041,22 @@ el('audit').addEventListener('click', async () => {
   try {
     put('auditResult', 'Scanning every ticket…')
     const reference = await searchPool.search(vector, 5, 5, 'scan')
-    const same = reference.top.length === top.length &&
-      top.every((hit, i) => hit.id === reference.top[i].id && hit.score === reference.top[i].score)
+    const audit = searchPool.audit(vector, top)
+    const same = audit.exact && matchesAudit(reference.top, audit)
+    if (!same) {
+      el('stage').hidden = true
+      inspect = null
+      lastSearch = null
+    }
     put('auditResult', same ? 'All five IDs, scores and ranks match across ' +
-      fmt(reference.visited) + ' tickets.' : 'Mismatch. The full scan returned a different ranking.')
+      fmt(audit.checked) + ' tickets in the full scan and the independent check.' :
+      'Mismatch. Ranking hidden. Run a fresh search.')
   } catch (error) {
     searchPool.close()
     snapshot = null
     lastSearch = null
+    el('stage').hidden = true
+    inspect = null
     put('auditResult', 'Check unavailable. Run a fresh search.')
   } finally {
     enableControls(true)
@@ -993,7 +1102,7 @@ async function runSearch() {
     const start = performance.now()
     const result = await searchPool.search(vector, 5, depth, text ? 'index' : 'compare')
     if (text) showMatches(q, vector, result, performance.now() - start)
-    else paint(q, result)
+    else paint(q, result, vector)
     const recovery = result.recovery
     const note = recovery
       ? 'Rebuilt worker ' + (recovery.shard + 1) + ' from ' + fmt(recovery.reloaded) +
@@ -1101,11 +1210,16 @@ runSearch()
 </section>
 <section id="live" hidden aria-label="Custom search">
 <p id="customSummary"></p>
-<div class="verify"><button id="audit" type="button">Check against full scan</button>
+<div class="verify"><button id="audit" type="button">Verify top five</button>
 <span id="auditResult" role="status"></span></div>
 </section>
 <section id="output" hidden>
 <p id="target"></p>
+<section class="omissions" aria-labelledby="gapTitle">
+<h3 id="gapTitle">What the text shortcut missed</h3>
+<p id="gapDetail"></p>
+<div id="jump" aria-label="Inspect omitted tickets" role="group"></div>
+</section>
 <details id="evidence">
 <summary>Search evidence</summary>
 <div class="readout">

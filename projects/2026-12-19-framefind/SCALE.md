@@ -8,6 +8,18 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory demo
 
 Open [the search comparison](http://127.0.0.1:8000/scale.html). Report 101 describes loading placeholders in Inventory. With 40% image weight, reranking 20 text matches retains three of the full scan's first five tickets. Select **Text only** and **Run search**. All five return. Underlined ticket numbers identify substitutions.
 
+## Inspect a missing ticket
+
+For report 101, choose **Text shortcut** and scroll to **What the text shortcut missed**. Select **Rank 3 · #15269**. The strip switches to the indexed results, focuses the third thumbnail and opens that ticket beside the original screenshot. Ticket #5080 is the other omission at rank four. Both had higher blended scores than the last two returned by the shortcut. These comparisons measure disagreement with exhaustive search. Only one ticket has a relevance label.
+
+A worker can return valid scores and still leave out a winner. In a [48-ticket test](recovery.test.mjs), worker four drops ticket 39 from both its index and scan replies. Both rankings start with ticket 25. A second check using the saved vectors puts ticket 39 back in first place.
+
+The [independent check](demo/audit.mjs) recomputes each proposed score before trusting the cutoff. It then reads every remaining vector outside the workers. For text similarity t and weight w, a ticket can score at most (1 − w)t + w because image similarity is capped at one. If this bound falls below the current fifth score, the check skips the image dot product. It evaluates ties because a lower ID can still win. Each better candidate raises or preserves the cutoff. The resulting five tickets are compared against the proposed IDs to identify omissions.
+
+This is a linear pass over the snapshot and adds work on the browser's main thread. Image-only queries lose the pruning benefit. The check shares vectorization and model weights with search. It cannot catch a faulty encoder or a ticket missing from the original snapshot. The sample comparison runs it automatically and hides results if the index or full scan disagrees. For typed queries and the CLI, verification is optional.
+
+[OpenSearch on candidate depth](https://docs.opensearch.org/3.10/vector-search/ai-search/hybrid-search/pagination/) describes how an early cutoff changes the candidates available for ranking. [Elastic on MAXSCORE](https://www.elastic.co/search-labs/blog/more-skipping-with-bm-maxscore) explains how upper bounds can safely avoid scoring work.
+
 ## Move between archives
 
 On the served demo, try [the stale screenshot](http://127.0.0.1:8000/index.html#report=243). Follow the link to inspect the same example against 30,000 tickets, then use **Original demo** to go back. Only the synthetic sample ID travels between views. The report retains its screenshot and attachment label. The larger archive adds deployment context, so the numerical rank can change.
@@ -24,7 +36,7 @@ The left screen belongs to the report. Select a thumbnail or use the left and ri
 
 Type `mobile north build120 Inventory loading bars never finish` and choose **Find tickets**. The first result should be **#11121**. Try removing the build number to see how ties change the result. Text is processed in the tab. Use synthetic descriptions only.
 
-A custom search asks each worker for its indexed top five and skips both the exhaustive scan and the shortlist. **Check against full scan** sends the same query to a separate exhaustive path on the same snapshot. The check compares all five IDs, scores and positions. Editing the text discards the check. A matching scan confirms ranking consistency. A custom description has no relevance label.
+A custom search asks each worker for its indexed top five and skips both the exhaustive scan and the shortlist. **Verify top five** runs a full scan through the workers and compares both rankings with the independent check. Each ID, score and position must match. Editing the text discards the check. A matching scan confirms ranking consistency. A custom description has no relevance label.
 
 Optionally attach the selected sample's screenshot. Report 101 has a screenshot. Reports without one fall back to text. If the text contains no indexed terms and there is no usable image, the demo requests a different description. Clear the text to return to the original labeled comparison.
 
@@ -35,7 +47,7 @@ node search.mjs "mobile north build120 Inventory loading bars never finish"
 node search.mjs --verify "mobile north build120 Inventory loading bars never finish"
 ```
 
-The JSON result includes the archive size, scored and skipped counts, and five ranked tickets. The `verified` field is null until requested. Failed checks and invalid input return a nonzero exit code.
+The JSON result includes the archive size, scored and skipped counts, and five ranked tickets. The `verified` field is null until requested. With `--verify`, the `audit` object reports the number checked and any missing winners. Failed checks and invalid input return a nonzero exit code.
 
 ## Lose one search worker
 
@@ -55,7 +67,7 @@ The [failure matrix](recovery.test.mjs) compares the same workload with recovery
 
 In a 48-ticket fixture with four workers, both ticket 48 and nonexistent ticket 52 route to worker zero. Checking the remainder alone allowed 52 through. The coordinator now looks up every returned ID in the retained snapshot and recomputes its score before merging. For the text shortlist it checks both the text score and the blended score. Any difference ends the query without a retry.
 
-The lookup map adds one reference per ticket and reuses the saved vectors. At four workers and five results per worker, an indexed search rechecks up to 20 scores. The comparison rechecks up to 120 with a shortlist depth of 20. The visited counter measures worker scoring only. The round-trip timer includes these checks. They catch corrupt IDs and scores but cannot detect an omitted better match. Use **Check against full scan** to test that separately.
+The lookup map adds one reference per ticket and reuses the saved vectors. At four workers and five results per worker, an indexed search rechecks up to 20 scores. The comparison rechecks up to 120 with a shortlist depth of 20. The visited counter measures worker scoring only. The round-trip timer includes these checks. They catch corrupt IDs and scores but cannot detect an omitted better match. The independent check above tests for omissions separately.
 
 Recovery costs one extra snapshot in coordinator memory. It only handles an isolated worker loss on the same machine. Losing the browser tab discards the entire in-memory archive. These replays are safe because search cannot mutate tickets.
 

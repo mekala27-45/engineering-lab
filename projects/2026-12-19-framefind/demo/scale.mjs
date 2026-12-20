@@ -143,9 +143,37 @@ el('indexed').addEventListener('click', () => showStrip(false))
 el('limited').addEventListener('click', () => showStrip(true))
 el('settings').open = !matchMedia('(max-width:830px)').matches
 
-function paint(q, result) {
+function matchesAudit(hits, audit) {
+  return hits.length === audit.top.length &&
+    hits.every((h, i) => h.id === audit.top[i].id && h.score === audit.top[i].score)
+}
+
+function explainOmissions(audit) {
+  const list = el('jump')
+  list.replaceChildren()
+  list.parentElement.classList.toggle('complete', audit.exact)
+  const summary = audit.exact ? 'The shortcut kept all five tickets.' :
+    'The shortcut left out ' + audit.missing.length + ' of the top five. Select a rank to compare its screenshot.'
+  put('gapDetail', summary + ' Checked ' + fmt(audit.checked) + ' saved vectors independently of the workers.')
+  for (const hit of audit.missing) {
+    const button = add(list, 'button', 'Rank ' + hit.rank + ' · #' + hit.id)
+    button.type = 'button'
+    button.addEventListener('click', () => {
+      showStrip(false)
+      selectMatch(hit.rank - 1)
+      el('matches').children[hit.rank - 1].firstChild.focus()
+    })
+  }
+}
+
+function paint(q, result, vector) {
   const {rows} = snapshot
   const {top, full, limited, visited, skipped, bounds, parts, retained, exact} = result
+  const audit = searchPool.audit(vector, limited)
+  if (!matchesAudit(top, audit) || !matchesAudit(full, audit)) {
+    throw new Error('The saved tickets disagree with the worker rankings')
+  }
+  explainOmissions(audit)
   showInspector(q, result)
   const target = rows.find(row => row.text === q.key)
   put('target', 'Sample attachment ' + q.attachment + ' · Labeled ticket #' + target.id + ' · ' + q.key +
@@ -183,6 +211,8 @@ function invalidate() {
   el('output').hidden = true
   el('live').hidden = true
   put('auditResult', '')
+  el('jump').replaceChildren()
+  put('gapDetail', '')
 }
 
 function enableControls(enabled) {
@@ -216,14 +246,22 @@ el('audit').addEventListener('click', async () => {
   try {
     put('auditResult', 'Scanning every ticket…')
     const reference = await searchPool.search(vector, 5, 5, 'scan')
-    const same = reference.top.length === top.length &&
-      top.every((hit, i) => hit.id === reference.top[i].id && hit.score === reference.top[i].score)
+    const audit = searchPool.audit(vector, top)
+    const same = audit.exact && matchesAudit(reference.top, audit)
+    if (!same) {
+      el('stage').hidden = true
+      inspect = null
+      lastSearch = null
+    }
     put('auditResult', same ? 'All five IDs, scores and ranks match across ' +
-      fmt(reference.visited) + ' tickets.' : 'Mismatch. The full scan returned a different ranking.')
+      fmt(audit.checked) + ' tickets in the full scan and the independent check.' :
+      'Mismatch. Ranking hidden. Run a fresh search.')
   } catch (error) {
     searchPool.close()
     snapshot = null
     lastSearch = null
+    el('stage').hidden = true
+    inspect = null
     put('auditResult', 'Check unavailable. Run a fresh search.')
   } finally {
     enableControls(true)
@@ -269,7 +307,7 @@ async function runSearch() {
     const start = performance.now()
     const result = await searchPool.search(vector, 5, depth, text ? 'index' : 'compare')
     if (text) showMatches(q, vector, result, performance.now() - start)
-    else paint(q, result)
+    else paint(q, result, vector)
     const recovery = result.recovery
     const note = recovery
       ? 'Rebuilt worker ' + (recovery.shard + 1) + ' from ' + fmt(recovery.reloaded) +

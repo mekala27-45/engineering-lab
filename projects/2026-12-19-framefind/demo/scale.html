@@ -71,11 +71,16 @@
 </section>
 <section id="live" hidden aria-label="Custom search">
 <p id="customSummary"></p>
-<div class="verify"><button id="audit" type="button">Check against full scan</button>
+<div class="verify"><button id="audit" type="button">Verify top five</button>
 <span id="auditResult" role="status"></span></div>
 </section>
 <section id="output" hidden>
 <p id="target"></p>
+<section class="omissions" aria-labelledby="gapTitle">
+<h3 id="gapTitle">What the text shortcut missed</h3>
+<p id="gapDetail"></p>
+<div id="jump" aria-label="Inspect omitted tickets" role="group"></div>
+</section>
 <details id="evidence">
 <summary>Search evidence</summary>
 <div class="readout">

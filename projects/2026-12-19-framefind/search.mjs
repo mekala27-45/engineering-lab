@@ -14,6 +14,9 @@ export async function createSearch(count = 30000) {
     await pool.load(rows.map(features.ticket))
     return {
       rows, cases, close: pool.close,
+      audit(report, hits, weight = 0.4) {
+        return pool.audit(features.query(report, weight), hits)
+      },
       async run(report, mode = 'index', weight = 0.4) {
         const vector = features.query(report, weight)
         return pool.search(vector, 5, 5, mode)
@@ -42,7 +45,9 @@ async function main(args) {
     }
     if (check) {
       const reference = await session.run(report, 'scan')
-      output.verified = reference.top.length === result.top.length &&
+      const audit = session.audit(report, result.top)
+      output.audit = {checked: audit.checked, missing: audit.missing}
+      output.verified = audit.exact && reference.top.length === result.top.length &&
         reference.top.every((hit, i) => hit.id === result.top[i].id && hit.score === result.top[i].score)
       if (!output.verified) process.exitCode = 1
     }

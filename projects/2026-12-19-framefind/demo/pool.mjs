@@ -1,3 +1,4 @@
+import {auditRanking} from './audit.mjs'
 import {combine, verifyReply} from './tree.mjs'
 
 // One immutable index per pool. A search may replace one missing worker once.
@@ -124,6 +125,10 @@ export function openPool(factory, size = 4, timeout = 20000, retryLimit = 1) {
         sizes[i] = bins[i].length
         start(i)
       })
+    },
+    audit(q, hits, k = 5) {
+      if (closed || !ready || pending) throw new Error('workers unavailable or busy')
+      return auditRanking(vectors, q, hits, k)
     },
     async search(q, k = 5, depth = 20, mode = 'compare') {
       if (closed || !ready || pending) throw new Error('workers unavailable or busy')
