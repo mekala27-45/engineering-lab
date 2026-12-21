@@ -173,7 +173,35 @@ function test(){
   check(get('baseline-rejected').textContent==='16 / 16','observed baseline rejections')
   check(get('faults-recovered').textContent==='3 / 3','fault trial recovery')
   fits()
-  out.textContent='passed'
+  if(!live){out.textContent='passed';return}
+  // Reuse the same console after a successful run. A competing writer can
+  // make our next cutoff stale, then a dropped connection can interrupt a run.
+  const client=frame.contentWindow,run=get('live-run')
+  const http=client.fetch.bind(client)
+  const afterRun=inspect=>{
+   if(run.disabled){setTimeout(()=>afterRun(inspect),20);return}
+   try{inspect()}catch(e){out.textContent=e.message}
+  }
+  client.fetch=async(path,options)=>path==='./v1/advance'
+   ?new Response(JSON.stringify({error:'feature or frontier conflict'}),{status:409})
+   :http(path,options)
+  run.click()
+  afterRun(()=>{
+   check(get('mode').textContent.includes('unexpected responses'),'flag failed writes')
+   check(!get('local-note').textContent.includes('committed two'),'no false commit note')
+   for(const step of get('steps').querySelectorAll('button')){
+    step.click()
+    check(get('result-caption').textContent.includes('Unexpected response'),'no false caption')
+   }
+   client.fetch=async()=>{throw Error('simulated interruption')}
+   run.click()
+   afterRun(()=>{
+    check(get('mode').textContent.includes('failed'),'transport failure')
+    check(!get('response').textContent&&!get('steps').children.length,'clear stale result')
+    check(get('receipt-prev').disabled&&get('receipt-next').disabled,'disable stale navigation')
+    out.textContent='passed'
+   })
+  })
  }catch(e){out.textContent=e.message}
 }
 frame.onload=test

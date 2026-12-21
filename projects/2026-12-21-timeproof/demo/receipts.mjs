@@ -6,20 +6,35 @@ const labels={
   conflict:['Reuse changed payload','Reject conflicting key'],
 }
 const captions={
-  original:'Commit succeeds; acknowledgement is assumed lost by the client.',
+  original:'Commit confirmed. The client simulates losing this acknowledgement.',
   newer:'The current frontier has moved beyond the first request.',
   retry:'The original receipt is returned without applying another write.',
   conflict:'The same key cannot authorize a changed request.',
 }
+function expected(row){
+  const body=row.response
+  if(row.kind==='conflict'){
+    return row.status===409&&body?.error==='request ID already committed with a different payload'
+  }
+  return row.status===200&&body?.request_id===row.key&&body.cutoff===row.request.cutoff&&
+    body.accepted===1&&body.replayed===(row.kind==='retry')
+}
 let trace=[],index=0
 function render(){
   const row=trace[index]
-  if(!row)return
+  if(!row){
+    for(const id of ['key','request','response','result-caption'])get(id).textContent=''
+    get('status-code').textContent='—'
+    get('step-count').textContent='0 / 0'
+    get('receipt-prev').disabled=get('receipt-next').disabled=true
+    return
+  }
   get('steps').querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
   get('key').textContent='Idempotency-Key: "'+row.key+'"'
   get('request').textContent=JSON.stringify(row.request,null,2)
   get('status-code').textContent=String(row.status)
-  get('result-caption').textContent=captions[row.kind]
+  get('result-caption').textContent=expected(row)?captions[row.kind]:
+    'Unexpected response. Check the HTTP status and response body.'
   get('response').textContent=JSON.stringify(row.response,null,2)
   get('step-count').textContent=(index+1)+' / '+trace.length
   get('receipt-prev').disabled=index===0
@@ -46,6 +61,8 @@ async function submit(body,key,kind){
 async function liveRun(){
   const button=get('live-run')
   button.disabled=true
+  setTrace([])
+  get('local-note').textContent='Waiting for the local store.'
   get('mode').textContent='Running actual loopback requests…'
   try{
     const status=await fetch('./v1/status')
@@ -64,11 +81,14 @@ async function liveRun(){
     const changed=body(hour);changed.readings[0].value=99
     rows.push(await submit(changed,key,'conflict'))
     setTrace(rows)
-    const passed=rows.every((row,i)=>row.status===(i===3?409:200))&&rows[2].response.replayed===true
+    const passed=rows.every(expected)
     get('mode').textContent=passed?'Live loopback trace · 4 responses observed':'Live loopback trace · unexpected responses, inspect results'
-    get('local-note').textContent='This run committed two synthetic batches in the local database. The benchmark below remains the independently recorded test.'
+    get('local-note').textContent=passed
+      ?'This run committed two synthetic batches in the local database. The benchmark below remains the independently recorded test.'
+      :'The responses did not confirm the expected sequence. Check each step before drawing conclusions.'
   }catch(error){
-    get('mode').textContent='Live run failed: '+error.message
+    get('local-note').textContent='No complete trace was received. Some writes may have reached the store.'
+    get('mode').textContent='Live run failed. '+error.message
   }finally{button.disabled=false}
 }
 async function start(){
