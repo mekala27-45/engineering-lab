@@ -89,7 +89,7 @@ STREAM_HARNESS = """<!doctype html><meta charset="utf-8">
 const frame=document.querySelector('iframe'), out=document.querySelector('output')
 function test(){
  const doc=frame.contentDocument, get=id=>doc.getElementById(id)
- if(!get('log')||get('log').children.length!==8){setTimeout(test,50);return}
+ if(!get('log')||get('log').children.length!==8||!get('recovery-scenario')||get('recovery-scenario').disabled){setTimeout(test,50);return}
  const check=(ok,message)=>{if(!ok)throw Error(message)}
  const fits=()=>check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'stream page overflow')
  const state=(hour,naive,online)=>check(
@@ -115,6 +115,15 @@ function test(){
   check(get('baseline-result').textContent==='641 / 3600','replay denominator')
   check(get('online-result').textContent==='0 / 3600','online parity')
   check(get('state-result').textContent==='189 / 1109','active versions')
+  check(get('recovery-status').textContent.includes('Atomic: 9/9 recovered. Split commit: 0/3 recovered.'),'observed recovery summary')
+  check(get('recovery-fleet').textContent.includes('0/3600 disagreements'),'durable fleet parity')
+  check(get('recovery-cases').children.length===4,'four trial outcomes')
+  check(get('recovery-cases').children[2].textContent.includes('0 newly accepted versions'),'postcommit retry')
+  check(get('recovery-cases').children[3].textContent.includes('Retry rejected'),'split-commit failure')
+  const scenario=get('recovery-scenario')
+  scenario.value='TTL expiry';scenario.dispatchEvent(new Event('change'))
+  check(get('recovery-cases').children[3].textContent.includes('h17'),'scenario switched')
+
   fits()
   for(const el of doc.querySelectorAll('img,script[src],link[rel=stylesheet]')){
    const url=new URL(el.src||el.href)

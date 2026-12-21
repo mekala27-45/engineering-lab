@@ -32,6 +32,44 @@ function explanation(frame,online,naive,last) {
   return 'The latest eligible measurement has no surviving value in the TTL window.'
 }
 
+const stages={
+  after_log:'After source log, before state',
+  before_commit:'After state, before commit',
+  after_commit:'After commit, before acknowledgement',
+  split_frontier:'Split transaction: frontier committed first',
+}
+async function recovery() {
+  const response=await fetch('./recovery.json')
+  if(!response.ok) throw Error('Recovery evidence unavailable')
+  const {summary,fleet,matrix}=await response.json()
+  const select=get('recovery-scenario')
+  for(const scenario of [...new Set(matrix.map(row=>row.scenario))]){
+    const option=document.createElement('option')
+    option.value=scenario;option.textContent=scenario;select.append(option)
+  }
+  function draw(){
+    const cases=matrix.filter(row=>row.scenario===select.value)
+    get('recovery-cases').replaceChildren()
+    for(const row of cases){
+      const article=document.createElement('article')
+      article.className='recovery-case'
+      const stage=document.createElement('h3'), outcome=document.createElement('strong')
+      const detail=document.createElement('p'), retry=document.createElement('p')
+      stage.textContent=stages[row.stage]
+      outcome.textContent=row.consistent_on_reopen?'Consistent on reopen':'Inconsistent on reopen'
+      outcome.className=row.consistent_on_reopen?'recovery-pass':'recovery-fail'
+      detail.textContent='Observed cutoff h'+row.observed_cutoff+' · '+row.slot_errors_after_crash+'/'+row.slots+' feature mismatches'
+      retry.textContent=row.parity_after_retry?'Retry restored parity · '+row.retry_accepted+' newly accepted versions':'Retry rejected: frontier already advanced'
+      article.append(stage,outcome,detail,retry)
+      get('recovery-cases').append(article)
+    }
+  }
+  select.addEventListener('change',draw)
+  get('recovery-status').textContent='Atomic: '+summary.atomic_recovered+'/'+summary.atomic_trials+' recovered. Split commit: '+summary.split_recovered+'/'+summary.split_trials+' recovered.'
+  get('recovery-fleet').textContent='Fleet experiment: '+fleet.connection_reopens+' connection reopens, '+fleet.duplicate_deliveries+' duplicate deliveries and '+fleet.sql_differences+'/'+fleet.slots+' disagreements with historical SQL.'
+  draw();select.disabled=false
+}
+
 async function start() {
   const response=await fetch('./stream.json')
   if (!response.ok) throw Error('Replay failed to load')
@@ -70,4 +108,7 @@ async function start() {
   get('detail').textContent=metrics.arrival_wrong_version+' wrong source IDs, '+metrics.arrival_missing+' false missing values and '+metrics.arrival_unexpected+' unexpected values for the last-arrival baseline. '
   render()
 }
-if (typeof document!=='undefined') start().catch(error=>{get('arrival').textContent=error.message;get('hour').textContent='Unavailable'})
+if (typeof document!=='undefined'){
+  start().catch(error=>{get('arrival').textContent=error.message;get('hour').textContent='Unavailable'})
+  recovery().catch(error=>{get('recovery-status').textContent=error.message})
+}

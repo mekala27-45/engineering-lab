@@ -9,7 +9,7 @@
 <script type="module" src="./stream.mjs"></script>
 </head>
 <body>
-<header><div class="mast"><a class="brand" href="./index.html">Timeproof<span>.</span></a><nav aria-label="Sections"><a href="./index.html#lab">Historical replay</a><a href="./index.html#study">Holdout study</a><a href="#results" aria-current="page">Stream experiment</a></nav></div></header>
+<header><div class="mast"><a class="brand" href="./index.html">Timeproof<span>.</span></a><nav aria-label="Sections"><a href="./index.html#lab">Historical replay</a><a href="./index.html#study">Holdout study</a><a href="#results">Stream experiment</a><a href="#recovery">Recovery trials</a></nav></div></header>
 <main>
 <section class="stream-intro">
   <p class="eyebrow">Online feature materialization</p>
@@ -46,6 +46,17 @@
   </div>
   <p id="detail"></p>
   <p class="note">Disagreements compare selected source rows, not model accuracy. Identity history remains unbounded for exact replay detection. The active state retains only the TTL window. <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-21-timeproof">Implementation and reproduction</a>.</p>
+</section>
+<section id="recovery" class="stream-results">
+  <div class="section-head"><h2>What survives a restart?</h2><span>Actual process-exit trials</span></div>
+  <p>The online store writes immutable source identities, active measurement versions and the recording frontier in one SQLite transaction. A control commits the frontier first and dies before writing features.</p>
+  <div class="recovery-controls">
+    <label for="recovery-scenario">Failure scenario <select id="recovery-scenario" disabled></select></label>
+    <p id="recovery-status" role="status">Loading observed recovery evidence…</p>
+  </div>
+  <div class="recovery-comparison" id="recovery-cases" aria-label="Recovery outcomes"></div>
+  <p id="recovery-fleet"></p>
+  <p class="note">These are recorded results of local subprocess exits, not live browser crashes or power-loss tests. <a href="./recovery.json">Inspect raw experiment evidence</a>.</p>
 </section>
 </main>
 <footer>Timeproof · Synthetic delivery replay · No production data</footer>
