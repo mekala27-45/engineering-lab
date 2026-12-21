@@ -10,7 +10,14 @@ function el(tag,cls,text) {
   return node
 }
 const hour=n=>(n>=0?'+':'−')+Math.abs(n)+'h'
-const pos=n=>Math.max(0,Math.min(100,(n+16)/26*100))+'%'
+const ticks=[-16,-8,0,10]
+const pos=n=>Math.max(0,Math.min(100,(n-ticks[0])/(ticks.at(-1)-ticks[0])*100))+'%'
+function tick(n,label) {
+  const mark=el('span','tick',label)
+  mark.style.left=pos(n)
+  return mark
+}
+document.querySelector('.axis').replaceChildren(...ticks.map(n=>tick(n,n===0?'0h':hour(n))))
 let selected=null
 let data
 function render() {
@@ -43,6 +50,7 @@ function render() {
       plot.style.setProperty('--end',pos(b))
       plot.style.setProperty('--cut',pos(delta))
       plot.setAttribute('aria-hidden','true')
+      plot.append(...ticks.map(n=>tick(n)))
       for(const cls of ['cut','segment','event','arrival'])plot.append(el('span',cls))
       btn.append(head,plot)
       btn.onclick=()=>{selected=r.id;inspect(rows,c,cut,visible);for(const b of get('tracks').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.id===selected))}
