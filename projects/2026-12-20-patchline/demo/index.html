@@ -7,6 +7,7 @@
 <title>Patchline · Release review</title>
 <link rel="stylesheet" href="./desk.css">
 <script type="module" src="./desk.mjs"></script>
+<script type="module" src="./shift.mjs"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -56,6 +57,37 @@
       <p>Blanket cooldown delays every new release. Arrival order lets urgent fixes skip the wait but keeps their place. Urgent first also moves those fixes to the front. The 95th percentile measures elapsed minutes from intake. This fixed workload assumes every eligible request passes review. It cannot estimate actual incident prevention.</p>
     </details>
   </div>
+  <section class="paper planner" aria-labelledby="plan-title">
+    <h2 id="plan-title">Plan a two-hour shift</h2>
+    <p>One queue from the experiment. Four urgent fixes need a maintainer vote followed by a security vote. Sixteen routine updates need a maintainer only. Each slot fits one vote.</p>
+    <div class="controls">
+      <label>Coverage <select id="pattern">
+        <option value="handoff">Mid-shift handoff</option>
+        <option value="open">Both roles all shift</option>
+        <option value="early">Security leaves halfway</option>
+        <option value="custom" disabled>Custom</option>
+      </select></label>
+      <label>Minimum routine completions <select id="minimum"></select></label>
+    </div>
+    <fieldset><legend>Who is available?</legend>
+      <div id="availability" class="shift"></div>
+      <p>Change any slot to edit the shift. Changing minutes per approval resets custom coverage.</p>
+    </fieldset>
+    <h3>Best achievable combinations</h3>
+    <p>Choose a combination to set the minimum. The planner maximizes urgent completions first, then routine completions.</p>
+    <div id="frontier" class="controls"></div>
+    <h3>Planned shift</h3>
+    <p id="outcome" role="status"></p>
+    <div id="proposal"><ol class="shift" id="planned" aria-label="Planned votes by end time"></ol></div>
+    <h3>Urgent first, without looking ahead</h3>
+    <p id="baseline"></p>
+    <ol class="shift" id="greedy" aria-label="Greedy votes by end time"></ol>
+    <details><summary>How to read the shift</summary>
+      <p>Start and Finish refer to the same urgent request ID. The times show when votes finish. Each row of slots runs left to right. Either means one of the two reviewers can use the slot.</p>
+      <p>The shift comparison uses the first synthetic queue. Both strategies have the same coverage. The greedy rule finishes a waiting urgent fix whenever possible, then starts another, then takes routine work. It can leave votes unfinished. The planner knows the whole calendar and schedules only complete requests.</p>
+      <p>This experiment allows pauses between votes and fixes their order. The original benchmark above uses adjacent votes with full coverage. The review queue itself allows either reviewer to vote first.</p>
+    </details>
+  </section>
 </section>
 <footer>Local simulation · Decisions last until reload or restart. No changes leave this page. <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-20-patchline">Code and tests ↗</a></footer>
 </main>

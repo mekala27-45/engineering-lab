@@ -1,4 +1,5 @@
 import test from 'node:test'
+import './plan.test.mjs'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
