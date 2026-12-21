@@ -18,6 +18,25 @@ function test(){
  const check=(ok,message)=>{if(!ok)throw Error(message)}
  const fits=()=>check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'page overflow')
  const dispatch=(id,type,value)=>{const el=get(id);el.value=value;el.dispatchEvent(new Event(type))}
+ function alignment(delta){
+  const hours=[-16,-8,0,10], plots=doc.querySelectorAll('.plot')
+  const {left,width}=plots[0].getBoundingClientRect()
+  check(width>0,'empty timeline')
+  const aligned=(el,h)=>{
+   const box=el.getBoundingClientRect()
+   const expected=left+width*(h+16)/26
+   check(Math.abs(box.left+box.width/2-expected)<1,el.className+' misaligned at '+h+'h')
+  }
+  const axis=doc.querySelectorAll('.axis .tick')
+  check([...axis].map(t=>t.textContent).join(' ')==='−16h −8h 0h +10h','axis labels')
+  axis.forEach((tick,i)=>aligned(tick,hours[i]))
+  for(const plot of plots){
+   const grid=plot.querySelectorAll('.tick')
+   check(grid.length===hours.length,'grid ticks')
+   grid.forEach((tick,i)=>aligned(tick,hours[i]))
+   aligned(plot.querySelector('.cut'),delta)
+  }
+ }
  try{
   check(get('asset').options.length===12,'asset count')
   check(get('policies').children.length===3,'policy count')
@@ -25,6 +44,7 @@ function test(){
   check(get('conclusion').textContent.includes('381/400')&&get('conclusion').textContent.includes('269/400'),'observed numbers')
   check(!get('policies').querySelector('.good').textContent.includes('Recorded too late'),'no future data')
   check(get('offset').textContent.includes('+0h'),'initial cutoff')
+  alignment(0)
   fits()
   const baseline=get('policies').innerText
   dispatch('cutoff','input',-12)
@@ -34,13 +54,23 @@ function test(){
   check(get('policies').innerText===baseline,'reset')
   dispatch('cutoff','input',10)
   check(get('offset').textContent.includes('+10h'),'later cutoff')
+  alignment(10)
   get('reset').click()
   const last=get('tracks').querySelector('button:last-child')
   last.click()
+  alignment(0)
   check(last.getAttribute('aria-pressed')==='true'&&get('inspection').textContent.includes(last.dataset.id),'reading inspection')
   const prior=get('status').textContent
-  dispatch('asset','change',get('asset').options[1].value)
+  dispatch('asset','change','P-0802')
   check(get('status').textContent!==prior&&get('tracks').querySelector('button[aria-pressed=true]'),'asset selection')
+  // A retraction at the cutoff exposes the older reading until its 12h window expires.
+  for(const [delta,value] of [[-1,'58.3 (raw)'],[0,'41.2 (old)'],[4,'41.2 (old)'],
+                              [5,'no eligible reading · Missing'],[7,'79.76 (post)']]){
+   dispatch('cutoff','input',delta)
+   const available=get('policies').querySelector('.good')
+   check(available.textContent.includes('vibration: '+value),'P-0802 vibration at '+delta+'h')
+   alignment(delta)
+  }
   fits()
   for(const el of doc.querySelectorAll('img,script[src],link[rel=stylesheet]')){
    const url=new URL(el.src||el.href)
