@@ -1,0 +1,206 @@
+{
+  "frames": [
+    {
+      "arrivals": [
+        {
+          "asset": "pump",
+          "feature": "vibration",
+          "id": "A",
+          "measured": 1,
+          "recorded": 1,
+          "value": 32
+        }
+      ],
+      "cutoff": 1,
+      "naive": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "A",
+        "measured": 1,
+        "recorded": 1,
+        "value": 32
+      },
+      "online": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "A",
+        "measured": 1,
+        "recorded": 1,
+        "value": 32
+      }
+    },
+    {
+      "arrivals": [
+        {
+          "asset": "pump",
+          "feature": "vibration",
+          "id": "B",
+          "measured": 5,
+          "recorded": 5,
+          "value": 66
+        }
+      ],
+      "cutoff": 5,
+      "naive": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "B",
+        "measured": 5,
+        "recorded": 5,
+        "value": 66
+      },
+      "online": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "B",
+        "measured": 5,
+        "recorded": 5,
+        "value": 66
+      }
+    },
+    {
+      "arrivals": [
+        {
+          "asset": "pump",
+          "feature": "vibration",
+          "id": "A2",
+          "measured": 1,
+          "recorded": 7,
+          "value": 36
+        }
+      ],
+      "cutoff": 7,
+      "naive": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "A2",
+        "measured": 1,
+        "recorded": 7,
+        "value": 36
+      },
+      "online": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "B",
+        "measured": 5,
+        "recorded": 5,
+        "value": 66
+      }
+    },
+    {
+      "arrivals": [
+        {
+          "asset": "pump",
+          "feature": "vibration",
+          "id": "B2",
+          "measured": 5,
+          "recorded": 8,
+          "value": null
+        }
+      ],
+      "cutoff": 8,
+      "naive": null,
+      "online": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "A2",
+        "measured": 1,
+        "recorded": 7,
+        "value": 36
+      }
+    },
+    {
+      "arrivals": [
+        {
+          "asset": "pump",
+          "feature": "vibration",
+          "id": "C",
+          "measured": 9,
+          "recorded": 11,
+          "value": 57
+        }
+      ],
+      "cutoff": 11,
+      "naive": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "C",
+        "measured": 9,
+        "recorded": 11,
+        "value": 57
+      },
+      "online": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "C",
+        "measured": 9,
+        "recorded": 11,
+        "value": 57
+      }
+    },
+    {
+      "arrivals": [
+        {
+          "asset": "pump",
+          "feature": "vibration",
+          "id": "B3",
+          "measured": 5,
+          "recorded": 12,
+          "value": 68
+        }
+      ],
+      "cutoff": 12,
+      "naive": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "B3",
+        "measured": 5,
+        "recorded": 12,
+        "value": 68
+      },
+      "online": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "C",
+        "measured": 9,
+        "recorded": 11,
+        "value": 57
+      }
+    },
+    {
+      "arrivals": [],
+      "cutoff": 21,
+      "naive": null,
+      "online": {
+        "asset": "pump",
+        "feature": "vibration",
+        "id": "C",
+        "measured": 9,
+        "recorded": 11,
+        "value": 57
+      }
+    },
+    {
+      "arrivals": [],
+      "cutoff": 22,
+      "naive": null,
+      "online": null
+    }
+  ],
+  "metrics": {
+    "arrival_differences": 641,
+    "arrival_missing": 319,
+    "arrival_unexpected": 0,
+    "arrival_wrong_version": 322,
+    "assets": 24,
+    "cutoffs": 75,
+    "duplicated_deliveries": 28,
+    "max_active_versions": 189,
+    "max_total_versions": 1109,
+    "seed": 9347,
+    "slots": 3600,
+    "source_versions": 1109,
+    "stream_differences": 0,
+    "ttl_hours": 12
+  }
+}
