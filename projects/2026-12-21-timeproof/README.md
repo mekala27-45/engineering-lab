@@ -122,10 +122,10 @@ It reconstructs snapshots using the independent browser selector and compares
 them with the frozen Python-generated trace. Rebuild that trace with
 `python3 online.py write`.
 
-This is an in-memory, single-writer model, not a distributed stream processor.
+The first online materializer is an in-memory, single-writer model, not a distributed stream processor.
 The frontier is a caller-supplied completeness guarantee for recording time;
-it is not an event-time watermark. Recovery requires replay of the authoritative
-history. Durable offsets, partition coordination, bounded deduplication and
+it is not an event-time watermark. Recovery of that in-memory version requires replay of the authoritative
+history; the durable variant below persists its frontier. Partition coordination, bounded deduplication and
 timestamp authentication are left to a production integration. The exact
 identity ledger trades memory for reliable conflict detection.
 
@@ -134,6 +134,62 @@ distinguishes device timestamps and processing progress.
 [Apache Kafka 3.9.2's versioned store API](https://kafka.apache.org/39/javadoc/org/apache/kafka/streams/state/VersionedKeyValueStore.html)
 describes retaining versions for timestamped retrieval. Timeproof implements a
 different two-clock contract without either runtime.
+
+## Durable online feature state
+
+Run `python3 durable_study.py demo` to exercise the disk-backed version, or
+open the [recovery trials](https://mekala27-45.github.io/engineering-lab/2026-12-21-timeproof/stream.html#recovery)
+in the arrival ledger. The [durable store](durable.py) uses SQLite WAL with
+full synchronous commits. Its three tables hold immutable identities,
+the latest revision for each active measurement, and the completeness frontier
+plus TTL. Each batch uses a single immediate transaction to log source
+identities, upsert the highest recorded version, evict expired measurements,
+and advance the frontier. A failed transaction changes none of them. A read
+transaction pins the frontier and all requested asset snapshots together.
+Reopening does not rebuild the active state from history.
+
+The [recovery study](durable_study.py) runs actual child processes on synthetic
+data. Each process terminates with status 91 without closing SQLite at one of
+three boundaries: after inserting identities, after updating state and
+frontier but before commit, or after committing but before returning an
+acknowledgement. Three scenarios cover late corrections, retraction fallback,
+and TTL expiration. A deliberately broken control commits the frontier first
+then exits before feature writes. A separate connection reopens the file and
+compares all four feature slots with an independent history query at the
+observed cutoff; it then retries the exact batch and verifies the resulting
+frontier, identity count and feature rows.
+
+| Process-exit experiment | Consistent on reopen | Parity after retry |
+| --- | ---: | ---: |
+| Atomic transaction (3 scenarios × 3 boundaries) | 9/9 | 9/9 |
+| Split frontier-first commit (3 scenarios × 1 boundary) | 0/3 | 0/3 |
+
+Precommit exits roll back the frontier and all writes; postcommit exits retain
+the new frontier and exact retry accepts zero new identities. The control
+advances the frontier without writing identities. Its snapshot disagrees with
+history and retry rejects the unseen versions as too old.
+
+A separate fleet replay uses the same synthetic seed 9347: 24 assets, 1,109
+source versions, 75 cutoffs, 28 duplicate deliveries and 11 connection reopens.
+Across 3,600 feature slots, the durable store disagrees with historical SQL
+**0 times** and with the in-memory engine **0 times**. The peak active version
+count is 189, with all 1,109 identity rows retained. These counts establish
+semantic parity on this fixture, not a throughput or memory-byte comparison.
+
+Tests also exercise six concurrent exact replays and a reader held open during
+another connection's commit. The reader must see the previous complete
+snapshot, not the new state paired with an old frontier. Rebuild the observed
+evidence with `python3 durable_study.py write`.
+
+[SQLite WAL](https://www.sqlite.org/wal.html) documents snapshot readers and
+the distinction between full and normal synchronous writes.
+[SQLite UPSERT](https://www.sqlite.org/lang_UPSERT.html) documents conditional
+updates to competing rows. The durable store deliberately pays storage and
+commit overhead to preserve source identities and atomic snapshots.
+It assumes a single local filesystem and a trusted completeness frontier.
+The subprocess faults are not hardware or power-loss experiments; distributed
+writers, storage corruption, access control, backup and retention policies
+remain outside scope.
 
 ## Verify
 
@@ -151,7 +207,10 @@ cutoff reset, inspection, summary and page width at 360 and 1280 pixels.
 The additional online checks cover frontier rejection, atomicity, order invariance,
 late corrections, exact replay after eviction, and TTL zero. Three seeded
 fleet tests compare all online features with SQL. JavaScript checks 16 replay
-snapshots and Chrome exercises both pages at the same two widths. Set
+snapshots and Chrome exercises both pages at the same two widths. Eight
+additional durable tests cover atomic rollback, isolation, replay, TTL, restart
+and adversarial process-exit trials. The verification regenerates the durable
+experiment and compares the committed evidence byte-for-byte. Set
 `TIMEPROOF_CHROME` to use a different Chrome binary.
 
 To rebuild a bundle after changing the synthetic generator, use
@@ -159,7 +218,7 @@ To rebuild a bundle after changing the synthetic generator, use
 
 ## Scope and sources
 
-This is an offline audit and in-memory stream replay, not a production feature
+This is an offline audit with in-memory and durable local stream replay, not a production feature
 store, distributed streaming system or prediction service. It assumes immutable recording timestamps, bounded
 sensor histories, distinct arrival hours for versions of one measurement,
 known event ordering and an accurate outcome definition. It does not model
