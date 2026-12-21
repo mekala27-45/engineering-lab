@@ -8,6 +8,8 @@ import os
 import shutil
 import subprocess
 
+from service import LocalServer, Handler
+
 HARNESS = """<!doctype html><meta charset="utf-8">
 <output>waiting</output><iframe width="WIDTH" height="1000" src="./index.html"></iframe>
 <script>
@@ -136,6 +138,70 @@ frame.onload=test
 </script>"""
 
 
+RECEIPT_SCRIPT = """
+const frame=document.querySelector('iframe'),out=document.querySelector('output')
+const live=document.body.dataset.mode==='live'
+let started=false
+function test(){
+ const doc=frame.contentDocument,get=id=>doc.getElementById(id)
+ if(!get('steps')||get('steps').children.length!==4){setTimeout(test,50);return}
+ const check=(ok,message)=>{if(!ok)throw Error(message)}
+ const fits=()=>check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'receipt page overflow')
+ try{
+  if(live&&!started){
+   if(get('live-run').hidden||get('live-run').disabled){setTimeout(test,50);return}
+   get('live-run').click();started=true;setTimeout(test,50);return
+  }
+  if(live&&get('live-run').disabled){setTimeout(test,50);return}
+  if(live)check(get('mode').textContent.includes('4 responses observed'),'live HTTP run')
+  else check(get('mode').textContent.includes('Recorded HTTP trace')&&get('live-run').hidden,'static trace mode')
+  const buttons=get('steps').querySelectorAll('button')
+  buttons[0].click()
+  check(get('receipt-prev').disabled,'first receipt boundary')
+  const first=JSON.parse(get('response').textContent)
+  get('receipt-next').click()
+  const newer=JSON.parse(get('response').textContent)
+  check(newer.cutoff>first.cutoff,'frontier advances')
+  get('receipt-next').click()
+  const retry=JSON.parse(get('response').textContent)
+  check(retry.replayed===true&&retry.cutoff===first.cutoff&&retry.request_id===first.request_id,'old receipt recovered')
+  get('receipt-next').click()
+  check(get('status-code').textContent==='409'&&get('receipt-next').disabled,'conflict response')
+  get('receipt-prev').click()
+  check(buttons[2].getAttribute('aria-pressed')==='true','selection restored')
+  check(get('receipt-matches').textContent==='16 / 16','observed retry matches')
+  check(get('baseline-rejected').textContent==='16 / 16','observed baseline rejections')
+  check(get('faults-recovered').textContent==='3 / 3','fault trial recovery')
+  fits()
+  out.textContent='passed'
+ }catch(e){out.textContent=e.message}
+}
+frame.onload=test
+"""
+
+RECEIPT_HARNESS = """<!doctype html><meta charset="utf-8">
+<body data-mode="MODE"><output>waiting</output><iframe width="WIDTH" height="1000" src="./receipts.html"></iframe>
+<script>SCRIPT</script></body>"""
+
+
+def live_handler(width):
+    # Test-only routes on the actual loopback service. Scripts are external to
+    # keep the production Content-Security-Policy in force.
+    page = RECEIPT_HARNESS.replace("MODE", "live").replace("WIDTH", str(width)).replace(
+        "<script>SCRIPT</script>", '<script src="./check.mjs"></script>')
+    class LiveHarness(Handler):
+        def _dispatch(self):
+            if self.command == "GET" and self.path in ("/check.html", "/check.mjs"):
+                self._boundary()
+                if self.path.endswith(".mjs"):
+                    self._send(200, RECEIPT_SCRIPT.encode(), "text/javascript; charset=utf-8")
+                else:
+                    self._send(200, page.encode(), "text/html; charset=utf-8")
+                return
+            super()._dispatch()
+    return LiveHarness
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -154,7 +220,7 @@ def main():
         with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=root)) as server:
             Thread(target=server.serve_forever,daemon=True).start()
             try:
-                for name, harness in (("historical", HARNESS), ("stream", STREAM_HARNESS)):
+                for name, harness in (("historical", HARNESS), ("stream", STREAM_HARNESS), ("receipt-static", RECEIPT_HARNESS.replace("MODE","recorded").replace("SCRIPT",RECEIPT_SCRIPT))):
                     for width in (360, 1280):
                         (root/"check.html").write_text(harness.replace("WIDTH",str(width)))
                         url=f"http://127.0.0.1:{server.server_port}/check.html"
@@ -168,6 +234,21 @@ def main():
                         print(f"Timeproof {name} browser passed at {width}px")
             finally:
                 server.shutdown()
+        for width in (360, 1280):
+            with LocalServer(0, Path(d)/f"api-{width}.sqlite", handler=live_handler(width)) as server:
+                Thread(target=server.serve_forever,daemon=True).start()
+                try:
+                    flags=os.getenv("TIMEPROOF_CHROME_FLAGS","").split()
+                    url=f"http://127.0.0.1:{server.server_port}/check.html"
+                    proc=subprocess.run([browser,"--headless","--disable-background-networking",
+                                         f"--user-data-dir={d}/profile-live-{width}",
+                                         "--virtual-time-budget=10000","--dump-dom",*flags,url],
+                                        capture_output=True,text=True,timeout=35)
+                    if proc.returncode or "<output>passed</output>" not in proc.stdout:
+                        raise RuntimeError(proc.stdout[:900]+proc.stderr[-500:])
+                    print(f"Timeproof receipt-live browser passed at {width}px")
+                finally:
+                    server.shutdown()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timeproof | Request receipt console</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./receipts.css">
+<script type="module" src="./receipts.mjs"></script>
+</head>
+<body>
+<header><div class="mast"><a class="brand" href="./receipts.html">Timeproof<span>.</span></a><nav aria-label="Sections"><a href="https://mekala27-45.github.io/engineering-lab/2026-12-21-timeproof/">Feature history</a><a href="https://mekala27-45.github.io/engineering-lab/2026-12-21-timeproof/stream.html">Arrival ledger</a><a href="#experiment">Retry experiment</a></nav></div></header>
+<main>
+<section class="receipt-intro">
+  <p class="eyebrow">Durable request contract</p>
+  <h1>When the acknowledgement is lost.</h1>
+  <p>A client sends a batch, the store commits, and the client misses the response. What happens if a newer frontier is committed before that client retries?</p>
+</section>
+<section class="receipt-workspace" aria-label="Request trace inspector">
+  <div class="receipt-toolbar">
+    <div><h2>Request sequence</h2><p id="mode" role="status">Loading recorded experiment…</p></div>
+    <button type="button" id="live-run" hidden disabled>Run on local store</button>
+  </div>
+  <ol class="receipt-steps" id="steps" aria-label="Trace steps"></ol>
+  <div class="receipt-inspect">
+    <div class="receipt-payload"><h3>POST /v1/advance</h3><p id="key"></p><pre id="request"></pre></div>
+    <div class="receipt-payload response"><h3>HTTP <span id="status-code">—</span></h3><p id="result-caption"></p><pre id="response"></pre></div>
+  </div>
+  <div class="receipt-navigation">
+    <button type="button" id="receipt-prev" disabled>← Previous</button>
+    <output id="step-count">—</output>
+    <button type="button" id="receipt-next" disabled>Next →</button>
+  </div>
+  <p class="note" id="local-note">Four selected responses come from the 17-commit loopback experiment. The published page has no writable API.</p>
+</section>
+<section id="experiment" class="receipt-experiment">
+  <div class="section-head"><h2>Delayed retries</h2><span>Observed synthetic experiment</span></div>
+  <div class="receipt-summary">
+    <div><h3>Receipt-aware acknowledgement matches</h3><p id="receipt-matches">—</p></div>
+    <div><h3>Frontier-only stale requests rejected</h3><p id="baseline-rejected">—</p></div>
+    <div><h3>Process-exit receipt trials recovered</h3><p id="faults-recovered">—</p></div>
+  </div>
+  <p id="final-state"></p>
+  <p class="note">The control rejects old cutoffs even if it already accepted their source rows. An atomic receipt returns the original acceptance count without mutating the current feature state. Receipt IDs have no automatic expiry in this demonstration. <a href="./receipts.json">Raw experiment evidence</a>.</p>
+</section>
+</main>
+<footer>Timeproof · Synthetic request inspection · No production data</footer>
+</body>
+</html>

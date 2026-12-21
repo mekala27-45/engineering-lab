@@ -191,6 +191,92 @@ The subprocess faults are not hardware or power-loss experiments; distributed
 writers, storage corruption, access control, backup and retention policies
 remain outside scope.
 
+## Request acknowledgement recovery
+
+The [request receipt console](https://mekala27-45.github.io/engineering-lab/2026-12-21-timeproof/receipts.html)
+shows four selected responses from the synthetic retry experiment. The Pages
+version replays frozen HTTP evidence. To exercise the actual service and
+its interactive console, run:
+
+```sh
+python3 service.py --db timeproof-demo.sqlite --port 8000
+```
+
+Open [the local console](http://127.0.0.1:8000/receipts.html) and choose **Run on
+local store**. It writes two synthetic batches, retries an older request key
+and submits a changed payload to that key. The service binds only to the
+loopback IPv4 address. Use a new or dedicated synthetic SQLite file; stop
+the server with Ctrl+C. To run the repeatable evidence without opening a
+browser, use `python3 receipt_study.py demo`.
+
+### HTTP contract
+
+| Operation | Method and path | Request |
+| --- | --- | --- |
+| Commit or retry batch | POST `/v1/advance` | JSON cutoff and readings; quoted Idempotency-Key |
+| Read current features | POST `/v1/snapshot` | JSON assets array |
+| Inspect frontier and counts | GET `/v1/status` | No body |
+
+Example using the local service with an empty database:
+
+```sh
+curl -X POST http://127.0.0.1:8000/v1/advance \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: "batch-01"' \
+  -d '{"cutoff":1,"readings":[{"id":"v-1","asset":"pump","feature":"vibration","measured":1,"recorded":1,"value":21}]}'
+```
+
+The first acknowledgement is
+`{"accepted":1,"cutoff":1,"replayed":false,"request_id":"batch-01"}`.
+The same key and normalized request returns the original cutoff and acceptance
+count with `replayed:true`, even after a newer frontier commits. Its acceptance
+count describes the **original** operation, not additional writes. Reusing a
+committed key with another payload returns 409. A failed batch never reserves
+a key. The canonical fingerprint includes the cutoff and every normalized row,
+ignores array order, normalizes numeric representations, and retains duplicate
+multiplicity. Exact source IDs are still checked independently.
+
+[ReceiptStore](receipts.py) inserts an idempotency receipt in the same SQLite
+write transaction as the feature batch. A caller losing its acknowledgement can
+retry without relaxing the monotonic frontier for unseen rows. The local
+[HTTP boundary](service.py) accepts strict JSON, one quoted key using a limited
+ASCII character set, 64 KiB request bodies, up to 256 readings and 64 assets.
+Malformed requests receive 400, wrong media types 415, oversize requests 413,
+and state conflicts 409. It rejects unexpected Host and cross-origin browser
+requests, does not enable CORS, and serves an allowlist of synthetic demo
+assets. These safeguards are not authentication or a public-server security
+assessment.
+
+The [retry study](receipt_study.py) starts a real loopback HTTP server and an
+independent frontier-only control. It commits 17 successive synthetic batches,
+then simulates lost acknowledgements by retrying the first 16 after the last
+commit. It compares original acknowledgement contents and final snapshots.
+
+| Delayed retry comparison | Observed |
+| --- | ---: |
+| Existing frontier-only engine rejects stale cutoffs | 16/16 |
+| Receipt-aware HTTP responses match original acknowledgements | 16/16 |
+| Changed payload under committed key | HTTP 409 |
+| Final snapshot compared with frontier-only control | Exact match |
+| Receipt/state crash-boundary trials recovered | 3/3 |
+
+Three actual subprocess exits exercise the identity-log, precommit and
+postcommit boundaries with receipts in the same transaction. In the first two
+cases retry accepts the original write; in the last it returns its persisted
+receipt. Six concurrent clients also submit the same request key in the
+deterministic tests; only one mutates the state.
+
+This is a local, single-host demonstration. The HTTP study discards original
+acknowledgements in the model; it is not an actual network packet-loss test.
+Receipts and exact identity logs grow until a deliberate retention policy is
+implemented. There is no authentication, tenant isolation, external deployment
+or production traffic. The browser console uses only its same-origin loopback
+API and never contacts a local service from the public Pages origin.
+
+References: [RFC 9110 section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2)
+explains retry semantics. The [November 2026 HTTP idempotency-key Internet-Draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09)
+describes request keys and fingerprints. The project uses a documented subset
+of that draft, not a claim of standards compliance.
+
 ## Verify
 
 ```sh
@@ -209,8 +295,11 @@ late corrections, exact replay after eviction, and TTL zero. Three seeded
 fleet tests compare all online features with SQL. JavaScript checks 16 replay
 snapshots and Chrome exercises both pages at the same two widths. Eight
 additional durable tests cover atomic rollback, isolation, replay, TTL, restart
-and adversarial process-exit trials. The verification regenerates the durable
-experiment and compares the committed evidence byte-for-byte. Set
+and adversarial process-exit trials. Fifteen receipt and HTTP tests cover
+late retry, simultaneous same-key requests, malformed requests, boundary
+limits, and actual subprocess exits. Verification regenerates the durable
+and receipt experiments, compares committed evidence byte-for-byte, and tests
+the recorded and loopback API console flows at both screen widths. Set
 `TIMEPROOF_CHROME` to use a different Chrome binary.
 
 To rebuild a bundle after changing the synthetic generator, use
