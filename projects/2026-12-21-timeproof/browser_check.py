@@ -83,6 +83,45 @@ frame.onload=test
 </script>"""
 
 
+STREAM_HARNESS = """<!doctype html><meta charset="utf-8">
+<output>waiting</output><iframe width="WIDTH" height="1000" src="./stream.html"></iframe>
+<script>
+const frame=document.querySelector('iframe'), out=document.querySelector('output')
+function test(){
+ const doc=frame.contentDocument, get=id=>doc.getElementById(id)
+ if(!get('log')||get('log').children.length!==8){setTimeout(test,50);return}
+ const check=(ok,message)=>{if(!ok)throw Error(message)}
+ const fits=()=>check(doc.documentElement.scrollWidth<=doc.documentElement.clientWidth,'stream page overflow')
+ const state=(hour,naive,online)=>check(
+   get('hour').textContent==='Hour '+hour&&get('naive').textContent===naive&&get('online').textContent===online,
+   'incorrect state at '+hour)
+ try{
+  state(1,'32','32');check(get('prev').disabled,'first boundary');fits()
+  get('next').click();state(5,'66','66')
+  get('next').click();state(7,'36','66')
+  get('next').click();state(8,'Missing','36')
+  get('prev').click();state(7,'36','66')
+  const buttons=get('log').querySelectorAll('button')
+  buttons[5].click();state(12,'68','57')
+  buttons[6].click();state(21,'Missing','57')
+  get('next').click();state(22,'Missing','Missing')
+  check(get('next').disabled,'last boundary')
+  check(buttons[7].getAttribute('aria-pressed')==='true','ledger selection')
+  check(get('baseline-result').textContent==='641 / 3600','replay denominator')
+  check(get('online-result').textContent==='0 / 3600','online parity')
+  check(get('state-result').textContent==='189 / 1109','active versions')
+  fits()
+  for(const el of doc.querySelectorAll('img,script[src],link[rel=stylesheet]')){
+   const url=new URL(el.src||el.href)
+   check(url.origin===location.origin,'external asset')
+  }
+  out.textContent='passed'
+ }catch(e){out.textContent=e.message}
+}
+frame.onload=test
+</script>"""
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -101,17 +140,18 @@ def main():
         with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=root)) as server:
             Thread(target=server.serve_forever,daemon=True).start()
             try:
-                for width in (360, 1280):
-                    (root/"check.html").write_text(HARNESS.replace("WIDTH",str(width)))
-                    url=f"http://127.0.0.1:{server.server_port}/check.html"
-                    flags=os.getenv("TIMEPROOF_CHROME_FLAGS","").split()
-                    proc=subprocess.run([browser,"--headless","--disable-background-networking",
-                                         f"--user-data-dir={d}/profile-{width}",
-                                         "--virtual-time-budget=6000","--dump-dom",*flags,url],
-                                        capture_output=True,text=True,timeout=35)
-                    if proc.returncode or "<output>passed</output>" not in proc.stdout:
-                        raise RuntimeError(proc.stdout[:500]+proc.stderr[-500:])
-                    print(f"Timeproof browser passed at {width}px")
+                for name, harness in (("historical", HARNESS), ("stream", STREAM_HARNESS)):
+                    for width in (360, 1280):
+                        (root/"check.html").write_text(harness.replace("WIDTH",str(width)))
+                        url=f"http://127.0.0.1:{server.server_port}/check.html"
+                        flags=os.getenv("TIMEPROOF_CHROME_FLAGS","").split()
+                        proc=subprocess.run([browser,"--headless","--disable-background-networking",
+                                             f"--user-data-dir={d}/profile-{name}-{width}",
+                                             "--virtual-time-budget=6000","--dump-dom",*flags,url],
+                                            capture_output=True,text=True,timeout=35)
+                        if proc.returncode or "<output>passed</output>" not in proc.stdout:
+                            raise RuntimeError(proc.stdout[:500]+proc.stderr[-500:])
+                        print(f"Timeproof {name} browser passed at {width}px")
             finally:
                 server.shutdown()
 

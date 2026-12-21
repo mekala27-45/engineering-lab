@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timeproof | Arrival ledger</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./stream.css">
+<script type="module" src="./stream.mjs"></script>
+</head>
+<body>
+<header><div class="mast"><a class="brand" href="./index.html">Timeproof<span>.</span></a><nav aria-label="Sections"><a href="./index.html#lab">Historical replay</a><a href="./index.html#study">Holdout study</a><a href="#results" aria-current="page">Stream experiment</a></nav></div></header>
+<main>
+<section class="stream-intro">
+  <p class="eyebrow">Online feature materialization</p>
+  <h1>Late does not mean latest.</h1>
+  <p>An older vibration reading can arrive after a newer one. Step through a delivery log to see what the feature store should serve, even when an incoming revision retracts a measurement.</p>
+</section>
+<section class="arrival-workspace" aria-label="Interactive arrival replay">
+  <div class="ledger">
+    <div class="panel-heading"><h2>Delivery log</h2><p>One synthetic pump · 12-hour TTL</p></div>
+    <ol id="log" class="log" aria-label="Recorded hours"></ol>
+  </div>
+  <div class="snapshot">
+    <div class="controls">
+      <button id="prev" disabled type="button">← Previous</button>
+      <output id="hour" aria-live="polite">Loading</output>
+      <button id="next" disabled type="button">Next →</button>
+    </div>
+    <div class="panel-heading"><h2>Current feature</h2><p id="arrival">Loading the replay…</p></div>
+    <div class="values">
+      <div class="value"><h3>Last arrival wins</h3><b id="naive">—</b><p id="naive-info"></p></div>
+      <div class="value correct"><h3>Version-aware</h3><b id="online">—</b><p id="online-info"></p></div>
+    </div>
+    <p id="explanation" role="status" class="explanation"></p>
+    <p class="note">Values and source IDs are computed from the selected prefix of the arrival log. The Python incremental engine is tested against SQL; this browser replay independently reconstructs the same snapshots.</p>
+  </div>
+</section>
+<section id="results" class="stream-results">
+  <div class="section-head"><h2>Fleet replay</h2><span>Deterministic synthetic workload</span></div>
+  <p id="scope"></p>
+  <div class="metric-compare">
+    <div><h3>Last-arrival disagreements</h3><p id="baseline-result" class="big">—</p></div>
+    <div><h3>Incremental disagreements</h3><p id="online-result" class="big">—</p></div>
+    <div><h3>Peak active measurement versions</h3><p id="state-result" class="big">—</p></div>
+  </div>
+  <p id="detail"></p>
+  <p class="note">Disagreements compare selected source rows, not model accuracy. Identity history remains unbounded for exact replay detection. The active state retains only the TTL window. <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-21-timeproof">Implementation and reproduction</a>.</p>
+</section>
+</main>
+<footer>Timeproof · Synthetic delivery replay · No production data</footer>
+</body>
+</html>
