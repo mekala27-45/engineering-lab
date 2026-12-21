@@ -1,0 +1,879 @@
+{
+  "cases": [
+    {
+      "asset": "P-0801",
+      "decision": 19300,
+      "label": 1,
+      "label_at": 19306
+    },
+    {
+      "asset": "P-0802",
+      "decision": 19324,
+      "label": 1,
+      "label_at": 19330
+    },
+    {
+      "asset": "P-0803",
+      "decision": 19348,
+      "label": 0,
+      "label_at": 19354
+    },
+    {
+      "asset": "P-0804",
+      "decision": 19372,
+      "label": 1,
+      "label_at": 19378
+    },
+    {
+      "asset": "P-0805",
+      "decision": 19396,
+      "label": 1,
+      "label_at": 19402
+    },
+    {
+      "asset": "P-0806",
+      "decision": 19420,
+      "label": 0,
+      "label_at": 19426
+    },
+    {
+      "asset": "P-0807",
+      "decision": 19444,
+      "label": 1,
+      "label_at": 19450
+    },
+    {
+      "asset": "P-0808",
+      "decision": 19468,
+      "label": 1,
+      "label_at": 19474
+    },
+    {
+      "asset": "P-0809",
+      "decision": 19492,
+      "label": 1,
+      "label_at": 19498
+    },
+    {
+      "asset": "P-0810",
+      "decision": 19516,
+      "label": 1,
+      "label_at": 19522
+    },
+    {
+      "asset": "P-0811",
+      "decision": 19540,
+      "label": 1,
+      "label_at": 19546
+    },
+    {
+      "asset": "P-0812",
+      "decision": 19564,
+      "label": 0,
+      "label_at": 19570
+    }
+  ],
+  "readings": [
+    {
+      "asset": "P-0801",
+      "feature": "heat",
+      "id": "P-0801-heat-old",
+      "measured": 19292,
+      "recorded": 19293,
+      "value": 29.02
+    },
+    {
+      "asset": "P-0801",
+      "feature": "heat",
+      "id": "P-0801-heat-raw",
+      "measured": 19298,
+      "recorded": 19301,
+      "value": 70.56
+    },
+    {
+      "asset": "P-0801",
+      "feature": "vibration",
+      "id": "P-0801-vibration-old",
+      "measured": 19292,
+      "recorded": 19293,
+      "value": 39.74
+    },
+    {
+      "asset": "P-0801",
+      "feature": "vibration",
+      "id": "P-0801-vibration-raw",
+      "measured": 19298,
+      "recorded": 19299,
+      "value": 46.34
+    },
+    {
+      "asset": "P-0801",
+      "feature": "vibration",
+      "id": "P-0801-vibration-inspection",
+      "measured": 19298,
+      "recorded": 19308,
+      "value": 73.35
+    },
+    {
+      "asset": "P-0801",
+      "feature": "vibration",
+      "id": "P-0801-vibration-post",
+      "measured": 19305,
+      "recorded": 19307,
+      "value": 81.3
+    },
+    {
+      "asset": "P-0802",
+      "feature": "heat",
+      "id": "P-0802-heat-old",
+      "measured": 19316,
+      "recorded": 19317,
+      "value": 63.88
+    },
+    {
+      "asset": "P-0802",
+      "feature": "heat",
+      "id": "P-0802-heat-raw",
+      "measured": 19322,
+      "recorded": 19325,
+      "value": 72.4
+    },
+    {
+      "asset": "P-0802",
+      "feature": "heat",
+      "id": "P-0802-heat-inspection",
+      "measured": 19322,
+      "recorded": 19332,
+      "value": 73.63
+    },
+    {
+      "asset": "P-0802",
+      "feature": "heat",
+      "id": "P-0802-heat-post",
+      "measured": 19329,
+      "recorded": 19331,
+      "value": 80.89
+    },
+    {
+      "asset": "P-0802",
+      "feature": "vibration",
+      "id": "P-0802-vibration-old",
+      "measured": 19316,
+      "recorded": 19317,
+      "value": 41.2
+    },
+    {
+      "asset": "P-0802",
+      "feature": "vibration",
+      "id": "P-0802-vibration-raw",
+      "measured": 19322,
+      "recorded": 19323,
+      "value": 58.3
+    },
+    {
+      "asset": "P-0802",
+      "feature": "vibration",
+      "id": "P-0802-vibration-withdrawn",
+      "measured": 19322,
+      "recorded": 19324,
+      "value": null
+    },
+    {
+      "asset": "P-0802",
+      "feature": "vibration",
+      "id": "P-0802-vibration-inspection",
+      "measured": 19322,
+      "recorded": 19332,
+      "value": 67.96
+    },
+    {
+      "asset": "P-0802",
+      "feature": "vibration",
+      "id": "P-0802-vibration-post",
+      "measured": 19329,
+      "recorded": 19331,
+      "value": 79.76
+    },
+    {
+      "asset": "P-0803",
+      "feature": "heat",
+      "id": "P-0803-heat-old",
+      "measured": 19340,
+      "recorded": 19341,
+      "value": 38.39
+    },
+    {
+      "asset": "P-0803",
+      "feature": "heat",
+      "id": "P-0803-heat-raw",
+      "measured": 19346,
+      "recorded": 19347,
+      "value": 39.58
+    },
+    {
+      "asset": "P-0803",
+      "feature": "heat",
+      "id": "P-0803-heat-inspection",
+      "measured": 19346,
+      "recorded": 19356,
+      "value": 7.13
+    },
+    {
+      "asset": "P-0803",
+      "feature": "heat",
+      "id": "P-0803-heat-post",
+      "measured": 19353,
+      "recorded": 19355,
+      "value": 34.29
+    },
+    {
+      "asset": "P-0803",
+      "feature": "vibration",
+      "id": "P-0803-vibration-old",
+      "measured": 19340,
+      "recorded": 19341,
+      "value": 46.19
+    },
+    {
+      "asset": "P-0803",
+      "feature": "vibration",
+      "id": "P-0803-vibration-raw",
+      "measured": 19346,
+      "recorded": 19347,
+      "value": 49.56
+    },
+    {
+      "asset": "P-0803",
+      "feature": "vibration",
+      "id": "P-0803-vibration-inspection",
+      "measured": 19346,
+      "recorded": 19356,
+      "value": 40.99
+    },
+    {
+      "asset": "P-0803",
+      "feature": "vibration",
+      "id": "P-0803-vibration-post",
+      "measured": 19353,
+      "recorded": 19355,
+      "value": 23.34
+    },
+    {
+      "asset": "P-0804",
+      "feature": "heat",
+      "id": "P-0804-heat-old",
+      "measured": 19364,
+      "recorded": 19365,
+      "value": 37.7
+    },
+    {
+      "asset": "P-0804",
+      "feature": "heat",
+      "id": "P-0804-heat-raw",
+      "measured": 19370,
+      "recorded": 19372,
+      "value": 34.75
+    },
+    {
+      "asset": "P-0804",
+      "feature": "heat",
+      "id": "P-0804-heat-post",
+      "measured": 19377,
+      "recorded": 19379,
+      "value": 74.34
+    },
+    {
+      "asset": "P-0804",
+      "feature": "vibration",
+      "id": "P-0804-vibration-old",
+      "measured": 19364,
+      "recorded": 19365,
+      "value": 49.88
+    },
+    {
+      "asset": "P-0804",
+      "feature": "vibration",
+      "id": "P-0804-vibration-raw",
+      "measured": 19370,
+      "recorded": 19375,
+      "value": 39.24
+    },
+    {
+      "asset": "P-0804",
+      "feature": "vibration",
+      "id": "P-0804-vibration-inspection",
+      "measured": 19370,
+      "recorded": 19380,
+      "value": 73.62
+    },
+    {
+      "asset": "P-0804",
+      "feature": "vibration",
+      "id": "P-0804-vibration-post",
+      "measured": 19377,
+      "recorded": 19379,
+      "value": 68.6
+    },
+    {
+      "asset": "P-0805",
+      "feature": "heat",
+      "id": "P-0805-heat-old",
+      "measured": 19388,
+      "recorded": 19389,
+      "value": 74.82
+    },
+    {
+      "asset": "P-0805",
+      "feature": "heat",
+      "id": "P-0805-heat-raw",
+      "measured": 19394,
+      "recorded": 19395,
+      "value": 35.92
+    },
+    {
+      "asset": "P-0805",
+      "feature": "heat",
+      "id": "P-0805-heat-inspection",
+      "measured": 19394,
+      "recorded": 19404,
+      "value": 67.18
+    },
+    {
+      "asset": "P-0805",
+      "feature": "heat",
+      "id": "P-0805-heat-post",
+      "measured": 19401,
+      "recorded": 19403,
+      "value": 88.86
+    },
+    {
+      "asset": "P-0805",
+      "feature": "vibration",
+      "id": "P-0805-vibration-old",
+      "measured": 19388,
+      "recorded": 19389,
+      "value": 73.33
+    },
+    {
+      "asset": "P-0805",
+      "feature": "vibration",
+      "id": "P-0805-vibration-raw",
+      "measured": 19394,
+      "recorded": 19397,
+      "value": 44.24
+    },
+    {
+      "asset": "P-0805",
+      "feature": "vibration",
+      "id": "P-0805-vibration-inspection",
+      "measured": 19394,
+      "recorded": 19404,
+      "value": 68.65
+    },
+    {
+      "asset": "P-0805",
+      "feature": "vibration",
+      "id": "P-0805-vibration-post",
+      "measured": 19401,
+      "recorded": 19403,
+      "value": 81.18
+    },
+    {
+      "asset": "P-0806",
+      "feature": "heat",
+      "id": "P-0806-heat-old",
+      "measured": 19412,
+      "recorded": 19413,
+      "value": 68.49
+    },
+    {
+      "asset": "P-0806",
+      "feature": "heat",
+      "id": "P-0806-heat-raw",
+      "measured": 19418,
+      "recorded": 19423,
+      "value": 23.72
+    },
+    {
+      "asset": "P-0806",
+      "feature": "heat",
+      "id": "P-0806-heat-post",
+      "measured": 19425,
+      "recorded": 19427,
+      "value": 17.35
+    },
+    {
+      "asset": "P-0806",
+      "feature": "vibration",
+      "id": "P-0806-vibration-stale",
+      "measured": 19404,
+      "recorded": 19405,
+      "value": 61.2
+    },
+    {
+      "asset": "P-0806",
+      "feature": "vibration",
+      "id": "P-0806-vibration-raw",
+      "measured": 19418,
+      "recorded": 19419,
+      "value": 24.27
+    },
+    {
+      "asset": "P-0806",
+      "feature": "vibration",
+      "id": "P-0806-vibration-post",
+      "measured": 19425,
+      "recorded": 19427,
+      "value": 5.0
+    },
+    {
+      "asset": "P-0807",
+      "feature": "heat",
+      "id": "P-0807-heat-old",
+      "measured": 19436,
+      "recorded": 19437,
+      "value": 27.34
+    },
+    {
+      "asset": "P-0807",
+      "feature": "heat",
+      "id": "P-0807-heat-raw",
+      "measured": 19442,
+      "recorded": 19443,
+      "value": 22.37
+    },
+    {
+      "asset": "P-0807",
+      "feature": "heat",
+      "id": "P-0807-heat-post",
+      "measured": 19449,
+      "recorded": 19451,
+      "value": 76.31
+    },
+    {
+      "asset": "P-0807",
+      "feature": "vibration",
+      "id": "P-0807-vibration-old",
+      "measured": 19436,
+      "recorded": 19437,
+      "value": 51.97
+    },
+    {
+      "asset": "P-0807",
+      "feature": "vibration",
+      "id": "P-0807-vibration-raw",
+      "measured": 19442,
+      "recorded": 19443,
+      "value": 54.89
+    },
+    {
+      "asset": "P-0807",
+      "feature": "vibration",
+      "id": "P-0807-vibration-post",
+      "measured": 19449,
+      "recorded": 19451,
+      "value": 76.83
+    },
+    {
+      "asset": "P-0808",
+      "feature": "heat",
+      "id": "P-0808-heat-old",
+      "measured": 19460,
+      "recorded": 19461,
+      "value": 32.67
+    },
+    {
+      "asset": "P-0808",
+      "feature": "heat",
+      "id": "P-0808-heat-raw",
+      "measured": 19466,
+      "recorded": 19469,
+      "value": 72.56
+    },
+    {
+      "asset": "P-0808",
+      "feature": "vibration",
+      "id": "P-0808-vibration-old",
+      "measured": 19460,
+      "recorded": 19461,
+      "value": 50.0
+    },
+    {
+      "asset": "P-0808",
+      "feature": "vibration",
+      "id": "P-0808-vibration-raw",
+      "measured": 19466,
+      "recorded": 19468,
+      "value": 57.41
+    },
+    {
+      "asset": "P-0808",
+      "feature": "vibration",
+      "id": "P-0808-vibration-inspection",
+      "measured": 19466,
+      "recorded": 19476,
+      "value": 78.19
+    },
+    {
+      "asset": "P-0808",
+      "feature": "vibration",
+      "id": "P-0808-vibration-post",
+      "measured": 19473,
+      "recorded": 19475,
+      "value": 93.52
+    },
+    {
+      "asset": "P-0809",
+      "feature": "heat",
+      "id": "P-0809-heat-old",
+      "measured": 19484,
+      "recorded": 19485,
+      "value": 31.56
+    },
+    {
+      "asset": "P-0809",
+      "feature": "heat",
+      "id": "P-0809-heat-raw",
+      "measured": 19490,
+      "recorded": 19493,
+      "value": 22.68
+    },
+    {
+      "asset": "P-0809",
+      "feature": "heat",
+      "id": "P-0809-heat-inspection",
+      "measured": 19490,
+      "recorded": 19500,
+      "value": 60.59
+    },
+    {
+      "asset": "P-0809",
+      "feature": "vibration",
+      "id": "P-0809-vibration-old",
+      "measured": 19484,
+      "recorded": 19485,
+      "value": 63.39
+    },
+    {
+      "asset": "P-0809",
+      "feature": "vibration",
+      "id": "P-0809-vibration-raw",
+      "measured": 19490,
+      "recorded": 19493,
+      "value": 36.07
+    },
+    {
+      "asset": "P-0809",
+      "feature": "vibration",
+      "id": "P-0809-vibration-inspection",
+      "measured": 19490,
+      "recorded": 19500,
+      "value": 64.29
+    },
+    {
+      "asset": "P-0809",
+      "feature": "vibration",
+      "id": "P-0809-vibration-post",
+      "measured": 19497,
+      "recorded": 19499,
+      "value": 82.92
+    },
+    {
+      "asset": "P-0810",
+      "feature": "heat",
+      "id": "P-0810-heat-old",
+      "measured": 19508,
+      "recorded": 19509,
+      "value": 60.8
+    },
+    {
+      "asset": "P-0810",
+      "feature": "heat",
+      "id": "P-0810-heat-raw",
+      "measured": 19514,
+      "recorded": 19515,
+      "value": 54.24
+    },
+    {
+      "asset": "P-0810",
+      "feature": "heat",
+      "id": "P-0810-heat-inspection",
+      "measured": 19514,
+      "recorded": 19524,
+      "value": 79.2
+    },
+    {
+      "asset": "P-0810",
+      "feature": "heat",
+      "id": "P-0810-heat-post",
+      "measured": 19521,
+      "recorded": 19523,
+      "value": 58.51
+    },
+    {
+      "asset": "P-0810",
+      "feature": "vibration",
+      "id": "P-0810-vibration-old",
+      "measured": 19508,
+      "recorded": 19509,
+      "value": 63.51
+    },
+    {
+      "asset": "P-0810",
+      "feature": "vibration",
+      "id": "P-0810-vibration-raw",
+      "measured": 19514,
+      "recorded": 19519,
+      "value": 75.34
+    },
+    {
+      "asset": "P-0810",
+      "feature": "vibration",
+      "id": "P-0810-vibration-inspection",
+      "measured": 19514,
+      "recorded": 19524,
+      "value": 75.87
+    },
+    {
+      "asset": "P-0810",
+      "feature": "vibration",
+      "id": "P-0810-vibration-post",
+      "measured": 19521,
+      "recorded": 19523,
+      "value": 70.46
+    },
+    {
+      "asset": "P-0811",
+      "feature": "heat",
+      "id": "P-0811-heat-stale",
+      "measured": 19524,
+      "recorded": 19525,
+      "value": 51.79
+    },
+    {
+      "asset": "P-0811",
+      "feature": "heat",
+      "id": "P-0811-heat-raw",
+      "measured": 19538,
+      "recorded": 19539,
+      "value": 52.62
+    },
+    {
+      "asset": "P-0811",
+      "feature": "heat",
+      "id": "P-0811-heat-inspection",
+      "measured": 19538,
+      "recorded": 19548,
+      "value": 72.92
+    },
+    {
+      "asset": "P-0811",
+      "feature": "vibration",
+      "id": "P-0811-vibration-old",
+      "measured": 19532,
+      "recorded": 19533,
+      "value": 52.47
+    },
+    {
+      "asset": "P-0811",
+      "feature": "vibration",
+      "id": "P-0811-vibration-raw",
+      "measured": 19538,
+      "recorded": 19539,
+      "value": 52.7
+    },
+    {
+      "asset": "P-0811",
+      "feature": "vibration",
+      "id": "P-0811-vibration-inspection",
+      "measured": 19538,
+      "recorded": 19548,
+      "value": 80.35
+    },
+    {
+      "asset": "P-0812",
+      "feature": "heat",
+      "id": "P-0812-heat-old",
+      "measured": 19556,
+      "recorded": 19557,
+      "value": 28.01
+    },
+    {
+      "asset": "P-0812",
+      "feature": "heat",
+      "id": "P-0812-heat-raw",
+      "measured": 19562,
+      "recorded": 19565,
+      "value": 45.4
+    },
+    {
+      "asset": "P-0812",
+      "feature": "heat",
+      "id": "P-0812-heat-post",
+      "measured": 19569,
+      "recorded": 19571,
+      "value": 19.21
+    },
+    {
+      "asset": "P-0812",
+      "feature": "vibration",
+      "id": "P-0812-vibration-stale",
+      "measured": 19548,
+      "recorded": 19549,
+      "value": 29.7
+    },
+    {
+      "asset": "P-0812",
+      "feature": "vibration",
+      "id": "P-0812-vibration-raw",
+      "measured": 19562,
+      "recorded": 19564,
+      "value": 21.9
+    },
+    {
+      "asset": "P-0812",
+      "feature": "vibration",
+      "id": "P-0812-vibration-inspection",
+      "measured": 19562,
+      "recorded": 19572,
+      "value": 32.96
+    },
+    {
+      "asset": "P-0812",
+      "feature": "vibration",
+      "id": "P-0812-vibration-post",
+      "measured": 19569,
+      "recorded": 19571,
+      "value": 27.96
+    }
+  ],
+  "report": {
+    "holdout": 400,
+    "holdout_positive": 167,
+    "prevalence_baseline": {
+      "accuracy": 0.5825,
+      "brier": 0.243419,
+      "correct": 233,
+      "fn": 167,
+      "fp": 0,
+      "log_loss": 0.679932,
+      "n": 400,
+      "tn": 233,
+      "tp": 0
+    },
+    "readings": 8553,
+    "results": {
+      "available": {
+        "changed": 0,
+        "future": 0,
+        "late": 0,
+        "missing": 59,
+        "offline": {
+          "accuracy": 0.67,
+          "brier": 0.202975,
+          "correct": 268,
+          "fn": 75,
+          "fp": 57,
+          "log_loss": 0.590097,
+          "n": 400,
+          "tn": 176,
+          "tp": 92
+        },
+        "serving": {
+          "accuracy": 0.67,
+          "brier": 0.202975,
+          "correct": 268,
+          "fn": 75,
+          "fp": 57,
+          "log_loss": 0.590097,
+          "n": 400,
+          "tn": 176,
+          "tp": 92
+        }
+      },
+      "event": {
+        "changed": 652,
+        "future": 0,
+        "late": 647,
+        "missing": 12,
+        "offline": {
+          "accuracy": 0.9525,
+          "brier": 0.036486,
+          "correct": 381,
+          "fn": 11,
+          "fp": 8,
+          "log_loss": 0.134015,
+          "n": 400,
+          "tn": 225,
+          "tp": 156
+        },
+        "serving": {
+          "accuracy": 0.6725,
+          "brier": 0.220384,
+          "correct": 269,
+          "fn": 63,
+          "fp": 68,
+          "log_loss": 0.658143,
+          "n": 400,
+          "tn": 165,
+          "tp": 104
+        }
+      },
+      "latest": {
+        "changed": 772,
+        "future": 666,
+        "late": 104,
+        "missing": 6,
+        "offline": {
+          "accuracy": 0.995,
+          "brier": 0.004902,
+          "correct": 398,
+          "fn": 1,
+          "fp": 1,
+          "log_loss": 0.03472,
+          "n": 400,
+          "tn": 232,
+          "tp": 166
+        },
+        "serving": {
+          "accuracy": 0.6825,
+          "brier": 0.220837,
+          "correct": 273,
+          "fn": 56,
+          "fp": 71,
+          "log_loss": 0.655558,
+          "n": 400,
+          "tn": 162,
+          "tp": 111
+        }
+      }
+    },
+    "seed": 61453,
+    "train": 800,
+    "train_positive": 346,
+    "ttl": 12,
+    "weights": {
+      "available": [
+        -0.2390177372,
+        0.9828872176,
+        0.0343607239,
+        0.4950705195,
+        0.2072897175
+      ],
+      "event": [
+        -0.1994210481,
+        1.7719190515,
+        -0.002868377,
+        1.799602731,
+        0.0828159621
+      ],
+      "latest": [
+        -0.0810352914,
+        1.7474986635,
+        0.0047726217,
+        1.7215455775,
+        -0.0011594318
+      ]
+    }
+  }
+}

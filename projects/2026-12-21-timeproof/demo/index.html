@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeproof | Feature history audit</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><div class="mast"><a href="#top" class="brand">Timeproof<span>.</span></a><nav aria-label="Sections"><a href="#lab">Replay</a><a href="#study">Holdout study</a><a href="#method">Method</a></nav></div></header>
+<main id="top">
+<section class="intro">
+  <p class="eyebrow">Feature history audit / Synthetic pump fleet</p>
+  <h1>When did the model<br> actually know?</h1>
+  <div class="lede"><p>A sensor value can describe yesterday and still arrive tomorrow. Replay a failure forecast to see what happens when a later inspection is accidentally included in training.</p><p class="stamp">800 train<br>400 holdout<br>6-hour prediction horizon</p></div>
+</section>
+<section id="lab" aria-labelledby="replay-title">
+  <div class="section-head"><h2 id="replay-title">Reconstruct the decision</h2><span>First 12 held-out assets</span></div>
+  <div class="toolbar">
+    <label for="asset">Pump <select id="asset" disabled></select></label>
+    <div class="slider"><label for="cutoff">Knowledge cutoff <output id="offset" for="cutoff">t + 0h</output></label><input id="cutoff" type="range" min="-12" max="10" value="0" step="1" disabled><div class="scale"><span>12h before</span><span>10h after</span></div></div>
+    <button id="reset" type="button" disabled>Original decision</button>
+  </div>
+  <p id="status" role="status">Loading the study…</p>
+  <div class="replay">
+    <div class="timeline">
+      <div class="small-head"><h3>Two clocks</h3><p>Each line connects the measurement time (circle) to the time it entered history (square). The dashed line is the selected cutoff. Choose a reading to inspect it.</p></div>
+      <div class="axis" aria-hidden="true"><span>−16h</span><span>−8h</span><span>0h</span><span>+10h</span></div>
+      <div id="tracks" aria-label="Reading history"></div>
+      <div class="inspection" id="inspection" role="status">Select a reading.</div>
+    </div>
+    <aside class="comparison">
+      <h3>What each query returns</h3>
+      <p>Risk uses the model trained with that query. The last column runs the same model with the features actually available at the selected cutoff.</p>
+      <div id="policies"></div>
+      <p class="note">Interactive probabilities at altered cutoffs illustrate feature changes. Only the original decision times are used in the holdout study.</p>
+    </aside>
+  </div>
+</section>
+<section id="study" aria-labelledby="study-title">
+  <div class="section-head"><h2 id="study-title">The holdout experiment</h2><span>Same 400 outcomes for every model</span></div>
+  <div class="study-grid">
+    <div><h3>Accuracy vs. what could have been served</h3><p>Separate logistic regressions train on each retrieval policy. At serving time every model receives only the available features.</p><div class="legend"><span class="offline-key">Offline</span><span class="serve-key">Serving</span></div><div id="bars"></div></div>
+    <div class="summary"><h3>Audit trail</h3><p>Counts below use two feature slots per asset. A future measurement and a late-recorded historical measurement are disjoint categories.</p><div class="table-wrap"><table><thead><tr><th scope="col">Retrieval</th><th scope="col">Future</th><th scope="col">Late</th><th scope="col">Changed</th><th scope="col">Missing</th></tr></thead><tbody id="audit"></tbody></table></div><p id="loss" class="note"></p></div>
+  </div>
+  <p id="conclusion" class="takeaway"></p>
+</section>
+<section id="method" aria-labelledby="method-title">
+  <div class="section-head"><h2 id="method-title">What the query guarantees</h2></div>
+  <div class="method-grid">
+    <div><h3>Event and knowledge time</h3><p>For each sensor, exclude measurements after the decision, arrivals after the cutoff, and measurements older than 12 hours. Rank remaining versions before applying retractions; a retracted measurement can fall back to an older valid one.</p></div>
+    <div><h3>Frozen training split</h3><p>Use 800 earlier pumps for training and 400 later, disjoint pumps for testing. Post-outcome inspection values deliberately contain outcome information. Every label comes from a synthetic six-hour outcome.</p></div>
+    <div><h3>Reproduction</h3><p>SQLite stores the immutable versions. Python trains the linear models. This browser independently selects readings and computes the learned probabilities. <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-21-timeproof">Source, commands and limitations</a>.</p></div>
+  </div>
+</section>
+</main>
+<footer>Timeproof · Decision rehearsal on synthetic data · No production system or real pump predictions</footer>
+</body>
+</html>

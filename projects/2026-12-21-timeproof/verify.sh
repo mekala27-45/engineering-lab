@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+python3 -m unittest -v test_history
+for path in *.mjs demo/*.mjs; do node --check "$path"; done
+python3 study.py demo
+python3 study.py bundle | diff -u demo/evidence.json -
+python3 study.py parity | node parity.mjs
+python3 browser_check.py
