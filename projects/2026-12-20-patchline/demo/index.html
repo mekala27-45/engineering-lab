@@ -63,6 +63,7 @@
     <div class="controls">
       <label>Coverage <select id="pattern">
         <option value="handoff">Mid-shift handoff</option>
+        <option value="spare">Reserve a security slot</option>
         <option value="open">Both roles all shift</option>
         <option value="early">Security leaves halfway</option>
         <option value="custom" disabled>Custom</option>
@@ -79,6 +80,16 @@
     <h3>Planned shift</h3>
     <p id="outcome" role="status"></p>
     <div id="proposal"><ol class="shift" id="planned" aria-label="Planned votes by end time"></ol></div>
+    <fieldset id="disruption" hidden>
+      <legend>What if a reviewer misses a vote?</legend>
+      <p>Choose one scheduled vote to lose. Earlier slots stay locked. Try <strong>Reserve a security slot</strong> under Coverage to see a delayed finish.</p>
+      <label>Missed vote <select id="missed"></select></label>
+      <p id="impact" role="status"></p>
+      <ol class="shift" id="revised" aria-label="Revised shift after a missed vote"></ol>
+      <details><summary>How the shift recovers</summary>
+        <p>Fixed assignments skip the missed vote and cancel any finish that depended on a missed start. Replanning only changes later slots. It leaves as few urgent requests unfinished as possible, then minimizes the routine shortfall, then maximizes urgent and routine completions in that order. Changing the shift resets the missed vote.</p>
+      </details>
+    </fieldset>
     <h3>Urgent first, without looking ahead</h3>
     <p id="baseline"></p>
     <ol class="shift" id="greedy" aria-label="Greedy votes by end time"></ol>

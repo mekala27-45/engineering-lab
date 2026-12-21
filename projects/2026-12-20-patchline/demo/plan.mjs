@@ -25,10 +25,9 @@ function advance(state, action, urgent, routine) {
 
 const startState = () => ({open:0, done:0, normal:0, path:''})
 
-export function plan(calendar, urgent, routine, floor=0) {
-  valid(calendar,urgent,routine,floor)
-  let reachable = [startState()]
-  let greedy = startState()
+function search(calendar, urgent, routine, start) {
+  let reachable = [start]
+  let greedy = start
   for (const slot of calendar) {
     // Keep one witness per equivalent state. All tickets in a lane have
     // identical costs and deadlines, so their identities cannot affect feasibility.
@@ -50,6 +49,12 @@ export function plan(calendar, urgent, routine, floor=0) {
       }
     }
   }
+  return {reachable,greedy}
+}
+
+export function plan(calendar, urgent, routine, floor=0) {
+  valid(calendar,urgent,routine,floor)
+  const {reachable,greedy}=search(calendar,urgent,routine,startState())
   const complete = reachable.filter(s=>!s.open)
     .sort((a,b)=>b.done-a.done || b.normal-a.normal)
   // Sorted by descending urgent completions. Retain only nondominated pairs.
@@ -74,4 +79,33 @@ export function assign(rows, path) {
     if (!ticket) throw new Error('impossible review sequence')
     return {slot:index+1,id:ticket.id,actor:action==='V'?'security':'maint',action}
   })
+}
+
+
+// Lose one scheduled vote at the start of its slot. All earlier votes stand.
+// A missed first vote also cancels its matching second vote in the fixed plan.
+// If a second vote fails, the first vote remains on record.
+export function recover(calendar, urgent, routine, floor, lost) {
+  const {best}=plan(calendar,urgent,routine,floor)
+  if (!best) throw new Error('no feasible initial shift')
+  if (!Number.isInteger(lost) || lost<0 || lost>=calendar.length || best.path[lost]==='-')
+    throw new Error('expected a scheduled vote')
+  const missed=best.path[lost]
+  const fixed={
+    done:best.done-Number(missed!=='R'),
+    normal:best.normal-Number(missed==='R'),
+    open:Number(missed==='V')
+  }
+  let frozen=startState()
+  for (const action of best.path.slice(0,lost))
+    frozen=advance(frozen,action,urgent,routine)
+  frozen=advance(frozen,'-',urgent,routine)
+  const {reachable}=search(calendar.slice(lost+1),urgent,routine,frozen)
+  // First minimize stranded votes. Then protect the routine target before
+  // maximizing completed fixes. Never hide an impossible target.
+  const deficit=s=>Math.max(0,floor-s.normal)
+  reachable.sort((a,b)=>a.open-b.open || deficit(a)-deficit(b) ||
+    b.done-a.done || b.normal-a.normal)
+  const revised=reachable[0]
+  return {fixed,revised,shortfall:deficit(revised)}
 }
