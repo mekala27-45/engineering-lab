@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {plan,assign} from './demo/plan.mjs'
+import {plan,assign,recover} from './demo/plan.mjs'
 import {workload} from './demo/sim.mjs'
 import {queue} from './demo/policy.mjs'
 import {initial,transition} from './demo/review.mjs'
@@ -79,4 +79,80 @@ test('every proposed vote replays under the real policy on forty queues',()=>{
       }
     }
   }
+})
+
+// Brute-force the remaining votes independently, including paths with stranded
+// requests. No planner state or ranking helpers are used by this oracle.
+function enumerateSuffix(calendar, prefix, urgent, routine, minimum) {
+  const count=c=>prefix.split(c).length-1
+  const ranks=[]
+  function visit(i,starts,ends,normal) {
+    if (i===calendar.length) {
+      ranks.push([starts-ends,Math.max(0,minimum-normal),urgent-ends,routine-normal])
+      return
+    }
+    const slot=calendar[i]
+    visit(i+1,starts,ends,normal)
+    if (slot==='M'||slot==='B') {
+      if(starts<urgent) visit(i+1,starts+1,ends,normal)
+      if(normal<routine) visit(i+1,starts,ends,normal+1)
+    }
+    if ((slot==='S'||slot==='B') && ends<starts) visit(i+1,starts,ends+1,normal)
+  }
+  visit(prefix.length,count('U'),count('V'),count('R'))
+  return ranks.sort((a,b)=>a[0]-b[0] || a[1]-b[1] || a[2]-b[2] || a[3]-b[3])[0]
+}
+
+test('a missed vote cannot change a previous decision or erase an open review',()=>{
+  const spare=recover('MMSSSMMM',4,16,2,2)
+  assert.deepEqual(spare.fixed,{open:1,done:1,normal:3})
+  assert.deepEqual(spare.revised,{open:0,done:2,normal:3,path:'UU-VVRRR'})
+  const last=recover('MS',1,0,0,1)
+  assert.equal(last.revised.open,1)
+  assert.equal(last.revised.path,'U-')
+  assert.equal(recover('MS',1,0,0,0).revised.path,'--')
+  assert.equal(recover('M',0,1,1,0).shortfall,1)
+  assert.throws(()=>recover('MS',1,1,2,0),/no feasible/)
+  for(const lost of [-1,2,3,'1',1.5]) assert.throws(()=>recover('MSS',1,1,0,lost),/scheduled/)
+})
+
+test('recovery matches independent suffix enumeration for every missed vote on six-slot shifts',()=>{
+  const rows=queue(workload(1),at(0))
+  const totals={trials:0,restored:0,stranded:0,missedMinimum:0}
+  for (let n=0;n<4096;n++) {
+    const calendar=n.toString(4).padStart(6,'0').replace(/./g,c=>'BMSX'[Number(c)])
+    const initialPlan=plan(calendar,4,16,2).best
+    if (!initialPlan) continue
+    for(const [i,action] of [...initialPlan.path].entries()) {
+      if(action==='-') continue
+      const {revised,fixed,shortfall}=recover(calendar,4,16,2,i)
+      const prefix=initialPlan.path.slice(0,i)+'-'
+      assert.ok(revised.path.startsWith(prefix))
+      const before=assign(rows,initialPlan.path)
+      const after=assign(rows,revised.path)
+      assert.deepEqual(after.slice(0,i),before.slice(0,i))
+      assert.equal(after[i],null)
+      const open=new Set()
+      let done=0, normal=0
+      for (const vote of after) {
+        if (!vote) continue
+        assert.ok((vote.actor==='maint'?'BM':'BS').includes(calendar[vote.slot-1]))
+        if(vote.action==='U') open.add(vote.id)
+        if(vote.action==='R') normal++
+        if(vote.action==='V') {
+          assert.ok(open.delete(vote.id))
+          done++
+        }
+      }
+      assert.deepEqual([open.size,done,normal],[revised.open,revised.done,revised.normal])
+      const rank=[revised.open,shortfall,4-revised.done,16-revised.normal]
+      assert.deepEqual(rank,enumerateSuffix(calendar,prefix,4,16,2),calendar+' slot '+i)
+      totals.trials++
+      if(revised.done>fixed.done) totals.restored++
+      if(revised.open) totals.stranded++
+      if(shortfall) totals.missedMinimum++
+    }
+  }
+  assert.deepEqual(totals,{trials:13760,restored:2018,stranded:1014,missedMinimum:5742})
+  console.log('Single missed vote, routine minimum two',totals)
 })

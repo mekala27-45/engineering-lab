@@ -88,8 +88,40 @@ through the review rules on all 40 queues.
 This bounded study assumes known availability, one shared slot, equal
 approval times and a maintainer vote before security. Pauses between votes
 are allowed. The separate benchmark above assumes consecutive approvals.
-An unexpected absence would require a new plan. No simulated vote changes
-the interactive review record.
+No simulated vote changes the interactive review record.
+
+## Recover after a missed vote
+
+Under **Coverage**, choose **Reserve a security slot** at 15 minutes per vote
+with the routine minimum set to two. The first two maintainer votes are
+already recorded when security misses slot three. Keeping assignments fixed
+leaves one urgent fix unfinished. Moving the two security votes into slots
+four and five restores both fixes and keeps all three routine completions.
+
+The recovery search replays the exact prefix, consumes the lost slot and
+searches only the time left. It minimizes unfinished reviews, then the routine
+shortfall, then maximizes completed urgent and routine requests in that order.
+An outstanding vote stays visible when no later reviewer can finish it.
+The fixed comparison drops the missed vote and skips any finish that depended
+on a missed start. Neither strategy borrows time beyond the deadline.
+
+Run `node --test plan.test.mjs` to reproduce the stress test. For each of
+4,096 six-slot calendars, take the selected plan if two routine completions
+are feasible. Remove each scheduled vote separately. The test enumerates all
+legal continuations independently and checks earlier ticket IDs.
+
+| Outcome | Single missed votes |
+| --- | ---: |
+| More urgent completions than fixed assignments | 2,018 / 13,760 |
+| An urgent review still unfinished after replanning | 1,014 / 13,760 |
+| Routine target still missed after replanning | 5,742 / 13,760 |
+
+These counts measure separate outcomes on synthetic shifts. Longer plans
+contribute more trials. The experiment models a single lost slot with known
+future coverage and no cost for moving later votes. It does not estimate
+real absence rates. [Timefold's replanning guide](https://docs.timefold.ai/employee-shift-scheduling/latest/real-time-planning)
+discusses fixing assignments during a disruption. [OR-Tools scheduling examples](https://developers.google.com/optimization/scheduling/employee_scheduling)
+illustrate coverage constraints. This implementation uses neither library.
 
 ## Scope and credit
 

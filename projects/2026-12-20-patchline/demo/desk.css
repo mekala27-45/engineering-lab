@@ -105,3 +105,10 @@ progress::-webkit-progress-value{background:var(--green)}
  .planner .controls label{width:100%}
 }
 @media(max-width:350px){.shift{grid-template-columns:1fr}}
+
+#disruption{background:#f7f8ef;border-left:4px solid var(--ink)}
+#missed{max-width:22rem}
+#impact{font-weight:650}
+#revised li[data-phase=locked]{background:#eeeede;border-color:#766e4d}
+#revised li[data-phase=missed]{border:2px dashed var(--red);color:var(--red);background:var(--paper)}
+#revised li{overflow-wrap:anywhere}
