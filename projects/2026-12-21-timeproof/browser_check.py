@@ -100,10 +100,15 @@ function test(){
   get('next').click();state(5,'66','66')
   get('next').click();state(7,'36','66')
   get('next').click();state(8,'Missing','36')
+  check(get('explanation').textContent.includes('falls back to A2, measured at h1'),'retraction fallback')
   get('prev').click();state(7,'36','66')
   const buttons=get('log').querySelectorAll('button')
   buttons[5].click();state(12,'68','57')
   buttons[6].click();state(21,'Missing','57')
+  const reason=get('explanation').textContent
+  check(reason.includes('B3 was measured at h5 and has expired')&&
+        reason.includes('C was measured at h9 and is still valid at age 12 hours'),'expiry boundary')
+  fits()
   get('next').click();state(22,'Missing','Missing')
   check(get('next').disabled,'last boundary')
   check(buttons[7].getAttribute('aria-pressed')==='true','ledger selection')

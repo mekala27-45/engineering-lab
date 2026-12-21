@@ -7,7 +7,7 @@ export function stateAt(frames, index, ttl=12) {
   const online=select(rows,'pump',cutoff,'available',ttl).vibration
   const last=rows.slice().sort((a,b)=>b.recorded-a.recorded||b.measured-a.measured||b.id.localeCompare(a.id))[0]
   const naive=last&&last.value!==null&&last.measured>=cutoff-ttl?last:null
-  return {online,naive}
+  return {online,naive,last}
 }
 
 const get=id=>document.getElementById(id)
@@ -18,11 +18,16 @@ function renderValue(id,row) {
   get(id).textContent=row?String(row.value):'Missing'
   get(id+'-info').textContent=row?'Source '+row.id+' · measured h'+row.measured+' · recorded h'+row.recorded:'No selected reading'
 }
-function explanation(frame,online,naive) {
+function explanation(frame,online,naive,last) {
   if ((online?.id??null)===(naive?.id??null)) {
     return online?'Both methods select the same source at this cutoff.':'Both methods return missing after expiration or retraction.'
   }
-  if (!naive&&online) return 'The last write retracts or expires one measurement. A version-aware lookup preserves an older, still-valid measurement.'
+  if (!naive&&online) {
+    if (last.value===null) {
+      return last.id+' retracts the reading measured at h'+last.measured+'. The lookup falls back to '+online.id+', measured at h'+online.measured+'.'
+    }
+    return last.id+' was measured at h'+last.measured+' and has expired. '+online.id+' was measured at h'+online.measured+' and is still valid at age '+(frame.cutoff-online.measured)+' hours.'
+  }
   if (online&&naive) return 'A recently recorded revision describes an older measurement. A version-aware lookup keeps the newer measured value.'
   return 'The latest eligible measurement has no surviving value in the TTL window.'
 }
@@ -47,14 +52,14 @@ async function start() {
     button.addEventListener('click',()=>{index=i;render()})
   }
   function render() {
-    const frame=frames[index],{online,naive}=stateAt(frames,index,metrics.ttl_hours)
+    const frame=frames[index],{online,naive,last}=stateAt(frames,index,metrics.ttl_hours)
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
     get('hour').textContent='Hour '+frame.cutoff
     get('prev').disabled=index===0
     get('next').disabled=index===frames.length-1
     get('arrival').textContent=frame.arrivals.map(rowText).join(', ')||'No new readings. The clock advances.'
     renderValue('naive',naive);renderValue('online',online)
-    get('explanation').textContent=explanation(frame,online,naive)
+    get('explanation').textContent=explanation(frame,online,naive,last)
   }
   get('prev').addEventListener('click',()=>{if(index>0){index--;render()}})
   get('next').addEventListener('click',()=>{if(index<frames.length-1){index++;render()}})
