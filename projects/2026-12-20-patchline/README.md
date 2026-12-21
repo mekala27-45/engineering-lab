@@ -48,6 +48,49 @@ Urgent first meets the two-hour target at 15 minutes per approval. At 20 minutes
 
 **Acceptance checks.** A mixed request cannot skip the wait. Same-role votes cannot complete an urgent review. Of two competing processes at one revision, only one commits. Exiting after insertion and before commit leaves zero votes. Reopening and retrying 1,000 requests in reverse order leaves exactly 1,000 events. The deterministic tests passed in the cloud workspace.
 
+## Can the review team finish what it starts?
+
+Open **Capacity test**, keep the 15-minute slots and scroll to **Plan a two-hour shift**.
+In the handoff example, only a maintainer is available for the first two slots.
+Either reviewer can take the third. Only security is available for the next three.
+The maintainer takes the last two.
+
+| Schedule | Urgent complete | Routine complete | Urgent still waiting for a second vote |
+| --- | ---: | ---: | ---: |
+| Greedy, finish a waiting fix first | 2 | 0 | 2 |
+| Plan ahead with a minimum of two routine completions | 3 | 2 | 0 |
+
+The difference is the third slot. Starting another fix then uses all three
+upcoming security slots. Finishing a fix early leaves security with too little
+work and the maintainer with no way to finish late starts.
+
+Try **Both roles all shift**. With eight slots, four urgent fixes use every
+vote. Reserving two routine completions lowers the best urgent count to three.
+Choose a combination to inspect the actual request IDs. Close a slot or
+increase the minimum to see an infeasible target.
+
+The [planner](demo/plan.mjs) uses the first synthetic queue. It tracks counts
+of pending security votes, finished urgent requests and finished routine
+requests after each slot. Schedules reaching the same counts have identical
+remaining choices, so the search keeps one witness for each state. It discards
+partial jobs at the deadline, removes dominated completion pairs and chooses
+the most urgent completions compatible with the routine minimum. Ties favor
+more routine work. The request IDs come from the existing queue in lane order.
+
+Run `node --test plan.test.mjs`. An independent pairing search checks all
+4,096 six-slot calendars with four availability choices per slot. Without a
+routine minimum, planning completes more urgent requests on 220 calendars.
+At equal urgent throughput, it finishes more routine requests on 2,636.
+The remaining 1,240 tie on both counts. These are equally enumerated cases,
+not estimates of how often shifts occur. The tests also replay proposed votes
+through the review rules on all 40 queues.
+
+This bounded study assumes known availability, one shared slot, equal
+approval times and a maintainer vote before security. Pauses between votes
+are allowed. The separate benchmark above assumes consecutive approvals.
+An unexpected absence would require a new plan. No simulated vote changes
+the interactive review record.
+
 ## Scope and credit
 
 All names, paths, proof labels, fix records and workloads are synthetic. This is a decision simulator. It never fetches packages, checks signatures, authenticates people, installs changes or updates a repository. Actor names are test inputs. A real integration would need trusted identity, authenticated registry evidence and an independently protected log. The 72-hour policy is illustrative. Time alone cannot establish safety.
