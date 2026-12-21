@@ -1,0 +1,129 @@
+{
+  "faults": [
+    {
+      "accepted_receipt": 1,
+      "recovered": true,
+      "reopened_cutoff": -1,
+      "replayed": false,
+      "stage": "after_log"
+    },
+    {
+      "accepted_receipt": 1,
+      "recovered": true,
+      "reopened_cutoff": -1,
+      "replayed": false,
+      "stage": "before_commit"
+    },
+    {
+      "accepted_receipt": 1,
+      "recovered": true,
+      "reopened_cutoff": 1,
+      "replayed": true,
+      "stage": "after_commit"
+    }
+  ],
+  "summary": {
+    "baseline_stale_rejected": 16,
+    "changed_payload_status": 409,
+    "final_cutoff": 17,
+    "final_snapshot_parity": true,
+    "receipt_matches": 16,
+    "retained_identities": 17,
+    "stale_retries": 16
+  },
+  "trace": [
+    {
+      "key": "batch-01",
+      "kind": "original",
+      "request": {
+        "cutoff": 1,
+        "readings": [
+          {
+            "asset": "pump",
+            "feature": "vibration",
+            "id": "v-1",
+            "measured": 1,
+            "recorded": 1,
+            "value": 21
+          }
+        ]
+      },
+      "response": {
+        "accepted": 1,
+        "cutoff": 1,
+        "replayed": false,
+        "request_id": "batch-01"
+      },
+      "status": 200
+    },
+    {
+      "key": "batch-17",
+      "kind": "newer",
+      "request": {
+        "cutoff": 17,
+        "readings": [
+          {
+            "asset": "pump",
+            "feature": "vibration",
+            "id": "v-17",
+            "measured": 17,
+            "recorded": 17,
+            "value": 37
+          }
+        ]
+      },
+      "response": {
+        "accepted": 1,
+        "cutoff": 17,
+        "replayed": false,
+        "request_id": "batch-17"
+      },
+      "status": 200
+    },
+    {
+      "key": "batch-01",
+      "kind": "retry",
+      "request": {
+        "cutoff": 1,
+        "readings": [
+          {
+            "asset": "pump",
+            "feature": "vibration",
+            "id": "v-1",
+            "measured": 1,
+            "recorded": 1,
+            "value": 21
+          }
+        ]
+      },
+      "response": {
+        "accepted": 1,
+        "cutoff": 1,
+        "replayed": true,
+        "request_id": "batch-01"
+      },
+      "status": 200
+    },
+    {
+      "key": "batch-01",
+      "kind": "conflict",
+      "request": {
+        "cutoff": 1,
+        "readings": [
+          {
+            "asset": "pump",
+            "feature": "vibration",
+            "id": "v-1",
+            "measured": 1,
+            "recorded": 1,
+            "value": 99
+          }
+        ]
+      },
+      "response": {
+        "error": "request ID already committed with a different payload"
+      },
+      "status": 409
+    }
+  ]
+}

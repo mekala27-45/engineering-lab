@@ -28,7 +28,7 @@ class Reading:
         if not 0 <= self.measured <= self.recorded <= 10**9:
             raise ValueError("impossible timestamps")
         if self.value is not None and (type(self.value) not in (int, float) or
-                not math.isfinite(self.value) or not 0 <= self.value <= 100):
+                not 0 <= self.value <= 100 or not math.isfinite(self.value)):
             raise ValueError("invalid sensor value")
         return self
 

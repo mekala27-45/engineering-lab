@@ -93,34 +93,39 @@ class DurableMaterializer:
             raise ValueError("invalid frontier")
         # Validate the whole iterable before taking the write lock.
         batch = [r.validate() for r in arrivals]
-        accepted = []
         with self._transaction(write=True):
-            previous = self._cutoff()
-            if cutoff < previous:
-                raise ValueError("regressing frontier")
-            for row in batch:
-                incoming = values(row)
-                known = self._db.execute(
-                    "SELECT * FROM identity_log WHERE id=?", (row.id,)
-                ).fetchone()
-                if known is not None:
-                    if known != incoming:
-                        raise ValueError("conflicting replay: " + row.id)
-                    continue
-                if not previous < row.recorded <= cutoff:
-                    raise ValueError("unseen arrival outside committed frontier")
-                try:
-                    self._db.execute("INSERT INTO identity_log VALUES (?, ?, ?, ?, ?, ?)", incoming)
-                except sqlite3.IntegrityError as exc:
-                    raise ValueError("ambiguous revision") from exc
-                accepted.append(row)
-            self._checkpoint("after_log")
-            oldest = cutoff - self.ttl
-            self._db.execute("DELETE FROM active_versions WHERE measured < ?", (oldest,))
-            self._db.executemany(UPSERT, (values(row) for row in accepted if row.measured >= oldest))
-            self._db.execute("UPDATE frontier SET cutoff=? WHERE singleton=1", (cutoff,))
+            count = self._apply_batch(cutoff, batch)
             self._checkpoint("before_commit")
         self._checkpoint("after_commit")
+        return count
+
+    def _apply_batch(self, cutoff, batch):
+        """Apply a validated batch inside the caller's immediate transaction."""
+        accepted = []
+        previous = self._cutoff()
+        if cutoff < previous:
+            raise ValueError("regressing frontier")
+        for row in batch:
+            incoming = values(row)
+            known = self._db.execute(
+                "SELECT * FROM identity_log WHERE id=?", (row.id,)
+            ).fetchone()
+            if known is not None:
+                if known != incoming:
+                    raise ValueError("conflicting replay: " + row.id)
+                continue
+            if not previous < row.recorded <= cutoff:
+                raise ValueError("unseen arrival outside committed frontier")
+            try:
+                self._db.execute("INSERT INTO identity_log VALUES (?, ?, ?, ?, ?, ?)", incoming)
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("ambiguous revision") from exc
+            accepted.append(row)
+        self._checkpoint("after_log")
+        oldest = cutoff - self.ttl
+        self._db.execute("DELETE FROM active_versions WHERE measured < ?", (oldest,))
+        self._db.executemany(UPSERT, (values(row) for row in accepted if row.measured >= oldest))
+        self._db.execute("UPDATE frontier SET cutoff=? WHERE singleton=1", (cutoff,))
         return len(accepted)
 
     def snapshot(self, assets):
