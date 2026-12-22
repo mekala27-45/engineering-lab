@@ -57,10 +57,10 @@ for(const mode of ['browser','SQLite'])for(const width of [360,1280]){
   server.removeListener('request',handler)
   server.on('request',(req,res)=>{
     if(req.url==='/test'){
-      res.setHeader('Content-Type','text/html')
+      res.setHeader('Content-Type','text/html; charset=utf-8')
       res.end('<body data-store="'+mode+'"><output>waiting</output><iframe width="'+width+'" height="1100" src="/"></iframe><script>('+exercise.toString()+')()</script>')
     }else if(req.url==='/'&&mode==='browser'){
-      res.setHeader('Content-Type','text/html')
+      res.setHeader('Content-Type','text/html; charset=utf-8')
       res.end(readFileSync('demo/index.html'))
     }else handler(req,res)
   })
