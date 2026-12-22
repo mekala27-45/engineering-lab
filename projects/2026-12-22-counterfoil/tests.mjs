@@ -1,0 +1,76 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {audit,period,roundCents} from './demo/engine.mjs'
+import {sample} from './demo/samples.mjs'
+import {service} from './server.mjs'
+
+test('split source rows and offsetting errors',()=>{
+  const x=audit(sample())
+  assert.deepEqual(x.totals,{expected:6835,billed:6835,over:120,under:120,exceptions:2,net:0})
+  assert.deepEqual([x.duplicates,x.superseded,x.voids],[1,2,1])
+  assert.equal(x.rows.find(r=>r.key==='Atlas/swift/0/input').lines.length,2)
+  assert.deepEqual(x.rows.filter(r=>r.delta).map(r=>[r.volume,r.pricing]),[[0,120],[-120,0]])
+})
+test('missing, extra, mixed and exact',()=>{
+  assert.equal(audit(sample('clean')).totals.exceptions,0)
+  assert.equal(audit(sample('gap')).totals.under,240)
+  assert.deepEqual(audit(sample('mixed')).rows.filter(r=>r.delta).map(r=>r.reason),['Quantity + price','Unbacked line'])
+})
+test('inclusive first day and exclusive next rate',()=>{
+  assert.equal(period('2026-12-15'),0);assert.equal(period('2026-12-16'),1)
+  for(const d of ['2026-12-00','2026-12-32','2027-01-01'])assert.throws(()=>period(d))
+})
+test('aggregate before half-up rounding',()=>{
+  assert.equal(roundCents(499999n),0);assert.equal(roundCents(500000n),1)
+  const d=sample();d.lines=[];d.usage=['A','B'].map(id=>({...d.usage[0],id,input:1250,cached:0,output:0}))
+  assert.equal(audit(d).totals.expected,1)
+})
+test('replays and order preserve totals',()=>{
+  const d=sample();d.lines.push({...d.lines[0]});d.usage.reverse();d.lines.reverse()
+  assert.deepEqual(audit(d).totals,audit(sample()).totals)
+})
+test('conflicts in old versions also fail closed',()=>{
+  const d=sample();d.usage.push({...d.usage[1],cached:1});assert.throws(()=>audit(d),/Conflicting/)
+  const q=sample();q.lines.push({...q.lines[0],tokens:0});assert.throws(()=>audit(q),/Conflicting/)
+})
+test('invalid imports fail before producing totals',()=>{
+  for(const change of [{cached:9e6},{input:-1},{output:0.5},{model:'missing'},{rev:0},{void:1},{team:'a/b'}]){
+    const d=sample();Object.assign(d.usage[0],change);assert.throws(()=>audit(d))
+  }
+  assert.throws(()=>audit({...sample(),currency:'EUR'}))
+})
+test('quantity change under a cent remains visible',()=>{
+  const d=sample('clean');d.lines[0].tokens++;assert.equal(audit(d).totals.exceptions,1)
+})
+test('review transactions, competing writes, restart and origin boundaries',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'counterfoil-'))
+  let server,url
+  async function open(){
+    server=service(join(dir,'review.db'));server.listen(0,'127.0.0.1');await once(server,'listening')
+    url='http://127.0.0.1:'+server.address().port
+  }
+  const close=()=>new Promise(resolve=>server.close(resolve))
+  await open()
+  try{
+    const item='Atlas/swift/1/input'
+    const write=(action,version=0,origin=url,key=item)=>fetch(url+'/review/offset',{method:'POST',
+      headers:{'content-type':'application/json',origin},body:JSON.stringify({item:key,version,action})})
+    assert.equal((await write('query',0,'https://example.org')).status,403)
+    assert.equal((await write('accept',0,url,'Atlas/swift/0/input')).status,400)
+    assert.equal((await write('unknown')).status,400)
+    const replies=await Promise.all(Array.from({length:12},()=>write('query')))
+    assert.equal(replies.filter(x=>x.status===200).length,1)
+    assert.equal(replies.filter(x=>x.status===409).length,11)
+    await close();await open()
+    const log=await (await fetch(url+'/review/offset')).json()
+    assert.deepEqual(log,[{item,version:1,action:'query'}])
+    assert.equal((await write('open',1)).status,200)
+    assert.deepEqual(await (await fetch(url+'/review/gap')).json(),[])
+    assert.equal((await fetch(url+'/server.mjs')).status,404)
+    assert.equal((await fetch(url+'/')).status,200)
+  }finally{await close();rmSync(dir,{recursive:true,force:true})}
+})

@@ -1,0 +1,11 @@
+{
+  "seed": 22612,
+  "invoices": 120,
+  "usageRows": 31080,
+  "decimalComparisons": 5760,
+  "clean": 20,
+  "altered": 100,
+  "baseline": 40,
+  "flagged": 100,
+  "falseAlerts": 0
+}

@@ -1,0 +1,186 @@
+{
+  "invoice": "SIM-offset",
+  "currency": "USD",
+  "usage": [
+    {
+      "id": "run-21",
+      "team": "Atlas",
+      "model": "swift",
+      "day": "2026-12-07",
+      "input": 3500000,
+      "cached": 500000,
+      "output": 400000,
+      "rev": 1,
+      "void": false
+    },
+    {
+      "id": "run-22",
+      "team": "Atlas",
+      "model": "swift",
+      "day": "2026-12-15",
+      "input": 2700000,
+      "cached": 700000,
+      "output": 600000,
+      "rev": 1,
+      "void": false
+    },
+    {
+      "id": "run-22",
+      "team": "Atlas",
+      "model": "swift",
+      "day": "2026-12-15",
+      "input": 3000000,
+      "cached": 1000000,
+      "output": 600000,
+      "rev": 2,
+      "void": false
+    },
+    {
+      "id": "run-22",
+      "team": "Atlas",
+      "model": "swift",
+      "day": "2026-12-15",
+      "input": 3000000,
+      "cached": 1000000,
+      "output": 600000,
+      "rev": 2,
+      "void": false
+    },
+    {
+      "id": "run-23",
+      "team": "Atlas",
+      "model": "swift",
+      "day": "2026-12-16",
+      "input": 5000000,
+      "cached": 2000000,
+      "output": 2000000,
+      "rev": 1,
+      "void": false
+    },
+    {
+      "id": "run-24",
+      "team": "Orbit",
+      "model": "deep",
+      "day": "2026-12-21",
+      "input": 8000000,
+      "cached": 3000000,
+      "output": 1000000,
+      "rev": 1,
+      "void": false
+    },
+    {
+      "id": "run-25",
+      "team": "Orbit",
+      "model": "deep",
+      "day": "2026-12-22",
+      "input": 4000000,
+      "cached": 1000000,
+      "output": 500000,
+      "rev": 1,
+      "void": false
+    },
+    {
+      "id": "run-25",
+      "team": "Orbit",
+      "model": "deep",
+      "day": "2026-12-22",
+      "input": 4000000,
+      "cached": 1000000,
+      "output": 500000,
+      "rev": 2,
+      "void": true
+    }
+  ],
+  "lines": [
+    {
+      "id": "L01",
+      "team": "Atlas",
+      "model": "swift",
+      "period": 0,
+      "meter": "input",
+      "tokens": 3000000,
+      "cents": 600
+    },
+    {
+      "id": "L02",
+      "team": "Atlas",
+      "model": "swift",
+      "period": 0,
+      "meter": "input",
+      "tokens": 2000000,
+      "cents": 400
+    },
+    {
+      "id": "L03",
+      "team": "Atlas",
+      "model": "swift",
+      "period": 0,
+      "meter": "cache",
+      "tokens": 1500000,
+      "cents": 75
+    },
+    {
+      "id": "L04",
+      "team": "Atlas",
+      "model": "swift",
+      "period": 0,
+      "meter": "output",
+      "tokens": 1000000,
+      "cents": 800
+    },
+    {
+      "id": "L05",
+      "team": "Atlas",
+      "model": "swift",
+      "period": 1,
+      "meter": "input",
+      "tokens": 3000000,
+      "cents": 600
+    },
+    {
+      "id": "L06",
+      "team": "Atlas",
+      "model": "swift",
+      "period": 1,
+      "meter": "cache",
+      "tokens": 2000000,
+      "cents": 80
+    },
+    {
+      "id": "L07",
+      "team": "Atlas",
+      "model": "swift",
+      "period": 1,
+      "meter": "output",
+      "tokens": 2000000,
+      "cents": 1280
+    },
+    {
+      "id": "L08",
+      "team": "Orbit",
+      "model": "deep",
+      "period": 1,
+      "meter": "input",
+      "tokens": 5000000,
+      "cents": 1600
+    },
+    {
+      "id": "L09",
+      "team": "Orbit",
+      "model": "deep",
+      "period": 1,
+      "meter": "cache",
+      "tokens": 1500000,
+      "cents": 120
+    },
+    {
+      "id": "L10",
+      "team": "Orbit",
+      "model": "deep",
+      "period": 1,
+      "meter": "output",
+      "tokens": 1000000,
+      "cents": 1280
+    }
+  ]
+}

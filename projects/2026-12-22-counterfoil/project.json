@@ -1,0 +1,6 @@
+{
+  "title": "Counterfoil",
+  "area": "AI infrastructure and FinOps",
+  "summary": "Reprice model usage, uncover offsetting invoice errors and trace each review decision back to its source lines.",
+  "stack": "Java · Node.js · SQLite · Browser JavaScript"
+}

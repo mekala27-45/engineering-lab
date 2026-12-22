@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Counterfoil · AI invoice review</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><b><i aria-hidden="true"></i>Counterfoil</b><a href="#study">Test results ↓</a></header>
+<main>
+<div class="intro">
+<div><small>AI INVOICE REVIEW / DEC 2026</small>
+<h1>Does the bill add up?</h1></div>
+<label>Synthetic invoice<select id="scenario">
+<option value="offset">Offsetting charges</option><option value="gap">Missing cache line</option>
+<option value="mixed">Extra workspace</option><option value="clean">Clean control</option></select></label>
+</div>
+<div class="desk">
+<section class="paper" aria-label="Repriced invoice">
+<div class="between"><strong id="invoice"></strong><small>USD / 01–31 DEC</small></div>
+<div class="summary"><div>Billed<b id="billed"></b></div><div>Repriced<b id="expected"></b></div><div>Net<b id="net"></b></div></div>
+<p id="finding"></p>
+<div class="between tools"><h2>Charge groups</h2><label><input type="checkbox" id="all"> Show matched</label></div>
+<div class="line headings"><span>Usage</span><span>Expected</span><span>Billed</span><span>Gap</span></div>
+<div id="items"></div>
+<p id="counts"></p>
+</section>
+<section class="inspect" aria-label="Source reconciliation">
+<small id="tag"></small>
+<h2 id="selection" tabindex="-1"></h2>
+<p id="period"></p>
+<div id="sources"></div>
+<div id="actions">
+<h3>Review decision</h3>
+<div id="buttons"><button id="query">Flag for inquiry</button><button id="accept">Accept variance</button><button id="open">Reopen</button></div>
+<p id="status" role="status"></p>
+</div>
+<button id="back">↑ Back to charges</button>
+</section>
+</div>
+<div class="between journal">
+<div><strong id="progress"></strong><p id="storage"></p></div>
+<button id="export">Export review ↓</button>
+</div>
+<details><summary>Review history and contract</summary>
+<ol id="history"></ol>
+<p>Input includes cached tokens. Separate cache reads before pricing. Use the latest request revision, remove voids and round each workspace, model, rate period and meter group once to the nearest cent, half up. Price variance includes invoice rounding. All prices and records are fictional. Decisions only annotate this review.</p>
+</details>
+<section id="study"><small>CONTROLLED EXPERIMENT</small><h2>What does a total miss?</h2>
+<p id="result"></p>
+<p>The altered invoices include equal and opposite errors, missing lines with redistributed charges, a one-token difference, excess amounts and unexpected workspaces. The synthetic mix is deliberately balanced across six cases.</p>
+<a href="./results.json">Benchmark data</a> · <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-22-counterfoil">Source and methods</a></section>
+</main></body></html>
