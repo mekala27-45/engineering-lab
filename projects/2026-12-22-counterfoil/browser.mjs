@@ -1,3 +1,4 @@
+import {verifyReview} from './cli.mjs'
 import {service} from './server.mjs'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
@@ -82,6 +83,47 @@ function exercise(){
     check([get,other].filter(view=>view('storage').textContent.includes('newer review')).length===1,'single conflict')
     check(get('history').textContent===other('history').textContent,'identical histories')
     check(get('status').textContent===other('status').textContent,'same winner')
+    // Capture the exact download bytes without writing a browser download.
+    const win=frame.contentWindow, exports=[], blobs=new Map()
+    const create=win.URL.createObjectURL.bind(win.URL)
+    win.URL.createObjectURL=blob=>{
+      const url=create(blob)
+      blobs.set(url,blob)
+      return url
+    }
+    win.HTMLAnchorElement.prototype.click=function(){
+      exports.push({name:this.download,bytes:blobs.get(this.href).text()})
+    }
+    other('items').lastElementChild.click()
+    other('accept').click()
+    await wait(()=>other('history').children.length===7)
+    check(get('history').children.length===6,'stale view setup')
+    get('export').click()
+    await wait(()=>!get('export').disabled)
+    check(exports.length===0&&get('history').children.length===7,'stale export blocked')
+    check(get('history').closest('details').open&&get('storage').textContent.includes('export again'),'show new decisions')
+    get('export').click()
+    await wait(()=>exports.length===1)
+    check(get('query').disabled||get('open').disabled,'preserve current action lock')
+    check(exports[0].name==='SIM-offset.json','export name')
+    const raw=await exports[0].bytes
+    const last=JSON.parse(raw).history.at(-1)
+    check(last.item==='Orbit/deep/1/cache'&&last.action==='accept'&&last.version===4,'exported decision')
+    const verified=await fetch('/test-export',{method:'POST',body:raw})
+    check(verified.ok&&(await verified.json()).decisions===7,'verify exported bytes')
+    // A failed read must never silently fall back to a cached download.
+    const target=browser?win.IDBFactory.prototype:win
+    const method=browser?'open':'fetch'
+    const saved=target[method]
+    target[method]=()=>{throw Error('simulated store failure')}
+    try{
+      get('export').click()
+      await wait(()=>get('storage').textContent.includes('Export stopped'))
+      check(exports.length===1&&get('export').disabled&&get('query').disabled,'no fallback on failure')
+    }finally{target[method]=saved}
+    get('refresh').click()
+    await wait(()=>!get('export').disabled)
+    check(get('history').children.length===7,'restore after failed export')
     fits()
     out.textContent='pass'
   }
@@ -97,6 +139,16 @@ for(const mode of ['browser','SQLite'])for(const width of [360,1280]){
   // can exhaust the polling budget while IndexedDB is still doing real I/O.
   let pending,finished=false
   server.on('request',(req,res)=>{
+    if(req.url==='/test-export'&&req.method==='POST'){
+      let body=''
+      req.setEncoding('utf8')
+      req.on('data',s=>{if(body.length<65536)body+=s})
+      req.on('end',()=>{
+        try{res.end(JSON.stringify(verifyReview(JSON.parse(body))))}
+        catch{res.writeHead(400);res.end()}
+      })
+      return
+    }
     if(req.url==='/hold'){
       pending=res
       if(finished)res.end()
@@ -123,7 +175,7 @@ for(const mode of ['browser','SQLite'])for(const width of [360,1280]){
       ['--headless','--disable-background-networking','--user-data-dir='+profile,
        '--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:35000})
     if(!stdout.includes('<output>pass</output>'))throw Error(stdout.slice(0,480))
-    console.log('Counterfoil browser passed',mode,width)
+    console.log('Counterfoil browser passed',mode,width,'including stale export, CLI verification and recovery')
   }finally{
     server.closeAllConnections();server.close()
     rmSync(profile,{recursive:true,force:true,maxRetries:3})

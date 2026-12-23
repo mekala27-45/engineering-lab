@@ -113,3 +113,58 @@ test('all 24 orderings of four stale clients retain exactly one decision per cha
   const clients=[atlas,orbit].flatMap(item=>['query','accept'].map(action=>({item,version:0,action})))
   assert.equal(permute(clients,[]),24)
 })
+
+import {verifyReview} from './cli.mjs'
+import {spawnSync} from 'node:child_process'
+import {writeFileSync} from 'node:fs'
+
+test('all four review exports round-trip with and without decisions',()=>{
+  for(const mode of ['offset','mixed','gap','clean']){
+    const report=audit(sample(mode))
+    const history=report.rows.filter(r=>r.reason!=='Matched')
+      .map(r=>({item:r.key,version:1,action:'accept'}))
+    assert.equal(verifyReview({report,history:[]}).counts.open,report.totals.exceptions)
+    const saved=JSON.parse(JSON.stringify({report,history}))
+    assert.equal(verifyReview(saved).counts.accept,report.totals.exceptions)
+  }
+  const history=[flag,{item:orbit,action:'accept',version:1},{...flag,action:'open',version:2}]
+  assert.deepEqual(verifyReview({report,history}),{
+    invoice:'SIM-offset',decisions:3,exceptions:2,counts:{open:1,query:0,accept:1}
+  })
+})
+test('export verification rejects edited evidence, unknown fixtures and invalid histories',()=>{
+  const original={report,history:[flag]}
+  for(const corrupt of [
+    x=>x.report.invoice='SIM-unknown',
+    x=>x.report.rows[0].events[0].tokens++,
+    x=>x.report.rows[0].lines[0].cents++,
+    x=>x.report.totals.billed++,
+    x=>x.report.rows.reverse(),
+    x=>x.history[0].version++,
+    x=>x.history[0].item='missing',
+    x=>x.history.push(flag),
+    x=>x.meta='unexpected',
+    x=>delete x.history
+  ]){
+    const copy=structuredClone(original)
+    corrupt(copy)
+    assert.throws(()=>verifyReview(copy))
+  }
+})
+test('review CLI returns a summary or exits unsuccessfully without a partial result',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'cf-export-'))
+  const path=join(dir,'review.json')
+  const run=(...args)=>spawnSync(process.execPath,['cli.mjs','--verify-review',...args],{encoding:'utf8'})
+  try{
+    writeFileSync(path,JSON.stringify({report,history:[flag]}))
+    const valid=run(path)
+    assert.equal(valid.status,0)
+    assert.equal(JSON.parse(valid.stdout).counts.query,1)
+    writeFileSync(path,'{"bad":')
+    for(const result of [run(path),run(),run(path,path)]){
+      assert.equal(result.status,1)
+      assert.equal(result.stdout,'')
+      assert.ok(result.stderr.trim())
+    }
+  }finally{rmSync(dir,{recursive:true,force:true})}
+})

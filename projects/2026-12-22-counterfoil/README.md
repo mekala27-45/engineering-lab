@@ -22,7 +22,21 @@ SQLite. The two stores are separate. Both check the selected charge's
 revision inside a write transaction. Open the same invoice in two tabs and
 flag different charges. **Refresh history** shows both decisions. If two
 tabs change the same revision, the first write wins and the other tab shows
-the saved history. Refresh before exporting to include changes from other tabs.
+the saved history.
+
+**Export review** reads the stored history again. If another tab changed a
+decision, the history opens for inspection and the download pauses. Check the
+new entries and export again. An unavailable store blocks the download.
+The JSON reflects the last successful read. A later write belongs to a later
+snapshot.
+
+Run `node cli.mjs --verify-review SIM-offset.json` on a downloaded file.
+The command rebuilds the named invoice from the bundled synthetic fixture,
+compares the full report including source events and line amounts, then
+replays each charge's revisions. Flagging Atlas once produces one query and
+one open exception. A changed report or impossible transition exits with
+status 1. A valid sequence can still be incomplete or edited. This offline
+check cannot establish authorship or freshness against another store.
 
 The first visit to each invoice imports its previous localStorage log once,
 leaving the original intact. Reload any older tabs before reviewing. Changes
@@ -72,7 +86,8 @@ and restoration at 360 and 1280 pixels in both storage modes. Two same-origin
 frames start from a shared snapshot and race first on different groups and
 then on the same group. A separate test runs all 24 orderings of four
 decisions against two groups. The browser tests also cover malformed history
-and one-time import.
+and one-time import. The harness captures the download payload, passes it
+through the CLI verifier and simulates storage failure before another export.
 
 Seed 22612 produces 120 invoices, 31,080 usage rows including retries,
 revisions and voids, and 5,760 group prices. [Oracle.java](Oracle.java)
