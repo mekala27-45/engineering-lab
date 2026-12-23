@@ -1,0 +1,6 @@
+{
+  "title": "Shardproof",
+  "area": "Deep learning and MLOps",
+  "summary": "Train a neural network, crash it mid-run and prove whether a sharded checkpoint resumes with the same model.",
+  "stack": "Python · Neural networks · Distributed training · SHA-256 · Browser JavaScript"
+}

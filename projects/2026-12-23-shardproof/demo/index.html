@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Shardproof · Training recovery notebook</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="#top" aria-label="Shardproof home"><span aria-hidden="true">S/</span> Shardproof</a>
+  <p>Distributed training recovery study · 23 Dec 2026</p>
+  <a href="#evidence">Evidence ↓</a>
+</header>
+<main id="top">
+  <section class="hero" aria-labelledby="title">
+    <div class="run-label"><span></span> RUN 271828 / COMPLETE</div>
+    <h1 id="title">A checkpoint is more<br>than model weights.</h1>
+    <p>Crash a real neural-network training run at step 97. Compare a model-only restart with a verified checkpoint that preserves optimizer state, data position and every storage shard.</p>
+    <div class="run-facts" aria-label="Study facts"><span><b>1,200</b> train</span><span><b>400</b> holdout</span><span><b>240</b> steps</span><span><b>3 → 2</b> workers</span></div>
+  </section>
+
+  <section class="notebook" aria-labelledby="trace-title">
+    <aside aria-label="Experiment stages">
+      <ol>
+        <li class="done"><b>01</b><span>Train<br><small>3 workers</small></span></li>
+        <li class="crash"><b>02</b><span>Crash<br><small>step 97</small></span></li>
+        <li class="done"><b>03</b><span>Verify<br><small>3 shards</small></span></li>
+        <li class="done"><b>04</b><span>Resume<br><small>2 workers</small></span></li>
+      </ol>
+    </aside>
+    <div class="trace">
+      <div class="trace-head"><div><span class="eyebrow">Training trace</span><h2 id="trace-title">Follow the recovery path</h2></div><output id="stepOut" for="step">Step 240</output></div>
+      <div class="paths" role="group" aria-label="Recovery path">
+        <button data-path="uninterrupted">Uninterrupted</button>
+        <button data-path="verified" aria-pressed="true">Verified resume</button>
+        <button data-path="model_only">Model-only resume</button>
+      </div>
+      <div class="plot-wrap"><svg id="plot" role="img" aria-labelledby="plotTitle plotDesc" viewBox="0 0 840 350">
+        <title id="plotTitle">Training loss by optimizer step</title>
+        <desc id="plotDesc">Loss traces with a crash at step 97</desc>
+      </svg></div>
+      <label class="scrubber" for="step"><span>Inspect step</span><input id="step" type="range" min="1" max="240" value="240"><span>240</span></label>
+      <div class="readout" aria-live="polite"><div><span>Path</span><strong id="pathName"></strong></div><div><span>Batch loss</span><strong id="loss"></strong></div><div><span>Holdout</span><strong id="score"></strong></div><p id="verdict"></p></div>
+    </div>
+  </section>
+
+  <section class="fault-lab" aria-labelledby="fault-title">
+    <div class="section-number">02 / INTEGRITY</div>
+    <div class="fault-copy"><h2 id="fault-title">Pull one piece from the checkpoint.</h2><p>The loader accepts a generation only when the manifest, complete file set, byte counts, hashes and tensor ranges agree.</p></div>
+    <div class="fault-console">
+      <div class="disk" aria-hidden="true"><span>manifest</span><span>rank 000</span><span id="rank1">rank 001</span><span>rank 002</span><span>trainer</span></div>
+      <div class="fault-controls" role="group" aria-label="Injected checkpoint fault">
+        <button data-fault="missing-shard" aria-pressed="true">Remove shard</button>
+        <button data-fault="changed-byte">Change byte</button>
+        <button data-fault="extra-file">Add file</button>
+        <button data-fault="partial-save">Interrupt save</button>
+      </div>
+      <p class="terminal"><span id="faultIcon">■</span> <strong id="faultVerdict">HELD</strong><br><code id="faultDetail"></code></p>
+    </div>
+  </section>
+
+  <section id="evidence" class="evidence" aria-labelledby="evidence-title">
+    <div class="section-number">03 / EVIDENCE</div><h2 id="evidence-title">The denominator stays visible.</h2>
+    <table><thead><tr><th>Run</th><th>Holdout</th><th>Loss</th><th>Model identity</th></tr></thead><tbody id="results"></tbody></table>
+    <div class="stress"><div><h3>Crash matrix</h3><p>Twenty-five crash steps, one to five storage shards, and one to four resume workers.</p></div><div id="matrix" aria-label="25 exact recovery trials"></div><strong id="stressScore"></strong></div>
+    <details><summary>Limits and scope</summary><ul id="limits"></ul></details>
+  </section>
+</main>
+<footer><p>CPU study · Synthetic data · No service credentials</p><a href="./results.json">Raw results</a></footer>
+<output id="selfTest" hidden>waiting</output>
+</body>
+</html>
