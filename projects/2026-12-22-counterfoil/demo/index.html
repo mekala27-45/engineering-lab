@@ -7,9 +7,10 @@
 <title>Counterfoil · AI invoice review</title>
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.mjs"></script>
+<script type="module" src="./intake.mjs"></script>
 </head>
 <body>
-<header><b><i aria-hidden="true"></i>Counterfoil</b><a href="#study">Test results ↓</a></header>
+<header><b><i aria-hidden="true"></i>Counterfoil</b><nav><a href="#delivery">Check delivery</a> · <a href="#study">Test results ↓</a></nav></header>
 <main>
 <div class="intro">
 <div><small>AI INVOICE REVIEW / DEC 2026</small>
@@ -50,6 +51,27 @@
 <ol id="history"></ol>
 <p>Input includes cached tokens. Separate cache reads before pricing. Use the latest request revision, remove voids and round each workspace, model, rate period and meter group once to the nearest cent, half up. Price variance includes invoice rounding. All prices and records are fictional. Decisions only annotate this review.</p>
 </details>
+<section id="delivery" aria-labelledby="deliveryTitle">
+<div>
+<small>IMPORT REPLAY / CLEAN CONTROL</small>
+<h2 id="deliveryTitle">Is the whole bill here?</h2>
+<p>Two missing files can leave a smaller bill in perfect balance. Recover the December export before accepting its total. This replay leaves your review unchanged.</p>
+<label>Simulate delivery<select disabled id="fault">
+<option value="missing">Both Orbit files missing</option>
+<option value="stale">File from a previous run</option>
+<option value="changed">One amount changed</option>
+<option value="retry">Reverse order and retry</option>
+</select></label>
+<p id="deliveryResult"></p>
+<a href="./delivery-study.json">Delivery results</a> · <a href="./delivery.json">Synthetic files</a>
+</div>
+<div class="manifest">
+<div class="between"><b>DEC-final</b><small id="meter">Checking</small></div>
+<ul id="files"></ul>
+<p id="receipt" role="status">Checking delivery…</p>
+<button id="recover" disabled>Restore file</button>
+<button id="restart" disabled>Reset replay</button>
+</div></section>
 <section id="study"><small>CONTROLLED EXPERIMENT</small><h2>What does a total miss?</h2>
 <p id="result"></p>
 <p>The altered invoices include equal and opposite errors, missing lines with redistributed charges, a one-token difference, excess amounts and unexpected workspaces. The synthetic mix is deliberately balanced across six cases.</p>

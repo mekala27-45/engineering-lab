@@ -1,3 +1,4 @@
+import {inspectDelivery} from './demo/delivery.mjs'
 import {parseDocument} from './demo/json.mjs'
 import {readFileSync} from 'node:fs'
 import {isDeepStrictEqual} from 'node:util'
@@ -26,11 +27,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const read = path => parseDocument(readFileSync(path,'utf8'))
   try {
     const verify = args[0] === '--verify-review'
-    if (verify ? args.length !== 2 : args.length > 1) {
-      throw Error('Usage: node cli.mjs [invoice.json] | --verify-review export.json')
+    const delivery = args[0] === '--delivery'
+    if ((verify || delivery) ? args.length !== 2 : args.length > 1) {
+      throw Error('Usage: node cli.mjs [invoice.json] | --verify-review export.json | --delivery batch.json')
     }
-    const result = verify ? verifyReview(read(args[1])) : audit(args.length ? read(args[0]) : sample())
-    console.log(JSON.stringify(result,null,2))
+    if (delivery) {
+      const receipt = await inspectDelivery(read(args[1]))
+      if (!receipt.report) {
+        const issues = receipt.slots.filter(s=>s.status!=='Verified').map(s=>s.id+' '+s.status)
+        throw Error('Delivery held. '+issues.join(', '))
+      }
+      console.log(JSON.stringify(receipt,null,2))
+    } else {
+      const result = verify ? verifyReview(read(args[1])) : audit(args.length ? read(args[0]) : sample())
+      console.log(JSON.stringify(result,null,2))
+    }
   } catch (error) {
     console.error(error instanceof SyntaxError ? 'Invalid JSON' : error.message)
     process.exitCode = 1

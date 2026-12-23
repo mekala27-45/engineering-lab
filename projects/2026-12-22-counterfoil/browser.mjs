@@ -140,6 +140,32 @@ function exercise(){
     await wait(()=>!get('export').disabled)
     check(get('history').children.length===7,'restore after failed export')
     fits()
+    await wait(()=>get('deliveryResult').textContent.includes('384'))
+    const receipt = value=>get('receipt').textContent.includes(value)
+    check(receipt('$37.15 with no group exceptions')&&receipt('On hold'),'paired loss')
+    check(get('meter').textContent==='2 / 4 verified','incomplete')
+    fits()
+    get('recover').click()
+    await wait(()=>get('meter').textContent==='3 / 4 verified')
+    check(receipt('On hold'),'still missing one file')
+    get('recover').click()
+    await wait(()=>receipt('Verified · $68.35'))
+    check(get('recover').hidden,'no more files')
+    get('restart').click()
+    await wait(()=>receipt('On hold'))
+    for(const [fault,reason] of [['stale','Wrong run'],['changed','Changed bytes'],['retry','1 repeated']]){
+      get('fault').value=fault
+      get('fault').dispatchEvent(new Event('change'))
+      await wait(()=>!get('fault').disabled)
+      if(fault==='retry')check(receipt(reason),'ignore replay')
+      else {
+        check(receipt('On hold')&&get('files').textContent.includes(reason),fault)
+        get('recover').click()
+        await wait(()=>receipt('Verified · $68.35'))
+      }
+      fits()
+    }
+    check(get('history').children.length===7,'delivery leaves decisions intact')
     out.textContent='pass'
   }
   run().catch(e=>{
@@ -190,7 +216,7 @@ for(const mode of ['browser','SQLite'])for(const width of [360,1280]){
       ['--headless','--disable-background-networking','--user-data-dir='+profile,
        '--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:35000})
     if(!stdout.includes('<output>pass</output>'))throw Error(stdout.slice(0,480))
-    console.log('Counterfoil browser passed',mode,width,'including split review, stale export, CLI verification and recovery')
+    console.log('Counterfoil browser passed',mode,width,'including file loss, wrong run, altered amount and replay')
   }finally{
     server.closeAllConnections();server.close()
     rmSync(profile,{recursive:true,force:true,maxRetries:3})

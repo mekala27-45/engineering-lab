@@ -49,6 +49,43 @@ fixtures only. Fields are strict, dates are UTC service days in December 2026,
 counts and cents are nonnegative integers up to one billion per row. Each
 source is capped at 100,000 rows. Normalize the provider format before import.
 
+## Catch a missing workspace
+
+Open [Check delivery](https://mekala27-45.github.io/engineering-lab/2026-12-22-counterfoil/#delivery).
+The Atlas files balance at $37.15. Both Orbit files are missing, so the
+review silently loses $31.20 if it only compares available groups. Restore
+one file at a time. The check releases the $68.35 invoice only after all
+four files verify. Try an old run, a changed amount or a retry. The replay
+runs separately from saved review decisions.
+
+Run `node cli.mjs --delivery demo/delivery.json` for the complete receipt.
+On an incomplete batch the CLI exits with status 1 and leaves stdout empty.
+Use the original single-document command only for already assembled inputs.
+
+The synthetic [source](make-delivery.mjs) writes a manifest before transport.
+Each entry lists a unique file ID, source, row count and SHA-256 digest of
+the exact UTF-8 JSON text in the part's body. The [reader](demo/delivery.mjs)
+checks the run ID and digest, validates counts, parses exact integers and
+assembles rows in manifest order. A repeated file counts once. A conflicting
+copy holds the whole batch, even if another copy was good. Replace bad files
+and recheck the batch. Only then does reconciliation run.
+
+This mode takes one USD invoice with both sources present, at most 256
+nonempty files, 1,024 delivered copies and 100,000 rows per source. It
+uses ordinary group pricing. The inner texts are limited to 67,108,864
+UTF-16 code units in total, including retries. The whole envelope is
+loaded into memory. The demo bundles the manifest and the files for
+reproducibility. In practice the manifest must come from a trusted source.
+A digest cannot identify a missing file omitted by the producer, prove
+that a run is current or authenticate a replaced manifest.
+
+Run `node delivery-study.mjs` to repeat the [delivery study](demo/delivery-study.json).
+Across the 15 proper subsets of four files, group checks missed three
+incomplete inputs, including the empty batch. The manifest held all 15.
+All 24 arrival orders with 16 retry subsets each reproduced the same
+report. All 36 cases with a stale, truncated or changed file were held.
+These are exhaustive cases for the stated small fixture and fault model.
+
 ## Find a misplaced cent
 
 Select **Misallocated cent**. Every group balances. Three Atlas lines cost
@@ -165,12 +202,17 @@ increase and extra workspace. The fixture deliberately isolates these cases.
 The result measures detection under known mutations, without estimating real
 billing error rates or savings.
 
-Without an allocation policy, group totals hide offsetting line changes. Credits, tax, tiered pricing, incomplete exports and foreign
+Without an allocation policy, group totals hide offsetting line changes. Credits, tax, tiered pricing and foreign
 exchange are outside the contract. Browser history is local to the current origin and
 browser profile. Clearing site data can erase it. The loopback server has no authentication or tenant
 isolation. Keep it local. Use a separate database if changing fixtures.
 
 ## References
+
+[Azure Cost Management](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-improved-exports?tabs=azure-portal)
+describes reassembling every partition listed in an export manifest.
+[AWS report versioning](https://docs.aws.amazon.com/cur/latest/userguide/understanding-report-versions.html)
+describes per-assembly manifests. The delivery fixture uses its own schema.
 
 [Stripe's rounding examples](https://docs.stripe.com/tax/tax-rates)
 illustrate how rounding at different levels changes a total.
