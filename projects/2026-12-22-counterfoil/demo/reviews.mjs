@@ -1,3 +1,4 @@
+import {parseDocument} from './json.mjs'
 // Replay trusted transitions only. A revision belongs to one charge group.
 export function replay(report, history) {
   if (!Array.isArray(history)) throw Error('Expected review history')
@@ -50,7 +51,7 @@ export async function browserReview(mode, report, change) {
         try {
           const first = read.result === undefined
           const history = first
-            ? JSON.parse(localStorage.getItem('counterfoil:v1:' + mode) ?? '[]')
+            ? parseDocument(localStorage.getItem('counterfoil:v1:' + mode) ?? '[]')
             : read.result
           if (change) result = append(report, history, change)
           else {

@@ -168,3 +168,93 @@ test('review CLI returns a summary or exits unsuccessfully without a partial res
     }
   }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+import {parseDocument} from './demo/json.mjs'
+
+test('exact decimal and exponent forms remain valid through safe integer boundaries',()=>{
+  for(const raw of ['0','0.00e-9999','6e2','0.600e+3','600.0000','60000e-2',
+    '9007199254740991','-9007199254740991.0','-1.200e1','1'+'0'.repeat(500)+'e-500']){
+    assert.equal(parseDocument(raw),Number(raw))
+  }
+  for(const raw of ['600.00000000000001','-119.99999999999999999','1e-400','-1e-400',
+    '0.1','6e-1','1e99999','9007199254740992','-9007199254740992','90071992547409910.1e-1']){
+    assert.throws(()=>parseDocument(raw),/exact safe integer/)
+  }
+})
+
+test('duplicate names are scoped to each object and compared after unescaping',()=>{
+  for(const raw of ['{"cents":0,"cents":0}','[{"cents":600,"\\u0063ents":0}]',
+    '{"item":{"id":1},"item":2}','{"__proto__":1,"__proto__":2}',
+    '{"a\\"b":true,"a\\u0022b" :false}']){
+    assert.throws(()=>parseDocument(raw),/Duplicate JSON field/)
+  }
+  const fixture={id:'literal "cents": 1e-400, braces {} and \\',nested:[{id:1},{id:2}],zero:false}
+  assert.deepEqual(parseDocument(JSON.stringify(fixture,null,2)),fixture)
+  for(const bad of ['{','1e+','"unfinished','[1,]'])assert.throws(()=>parseDocument(bad),SyntaxError)
+})
+
+test('a rounded amount or overwritten field cannot pass either CLI input path',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'cf-exact-'))
+  const path=join(dir,'raw.json')
+  try{
+    for(const [source,args] of [[sample(),[]],[{report,history:[flag]},['--verify-review']]]){
+      for(const raw of ['600.00000000000001','0,"\\u0063ents":600']){
+        const text=JSON.stringify(source).replace('"cents":600','"cents":'+raw)
+        assert.notEqual(text,JSON.stringify(source))
+        assert.deepEqual(JSON.parse(text),source)
+        writeFileSync(path,text)
+        const result=spawnSync(process.execPath,['cli.mjs',...args,path],{encoding:'utf8'})
+        assert.equal(result.status,1)
+        assert.equal(result.stdout,'')
+        assert.match(result.stderr,/exact safe integer|Duplicate JSON field/)
+      }
+    }
+  }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('invalid raw revisions and duplicate actions leave the SQLite history unchanged',async()=>{
+  const server=service(':memory:')
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  try{
+    const url='http://127.0.0.1:'+server.address().port+'/review/offset'
+    const write=fields=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:'{"item":"Atlas/swift/1/input","action":"query",'+fields+'}'})
+    for(const invalid of ['"version":1e-400','"version":0,"action":"accept"','"version":1,"\\u0076ersion":0']){
+      assert.equal((await write(invalid)).status,400)
+    }
+    assert.deepEqual(await (await fetch(url)).json(),[])
+    assert.equal((await write('"version":0.0')).status,200)
+    assert.equal((await write('"version":1.00000000000000001')).status,400)
+    assert.deepEqual(await (await fetch(url)).json(),[flag])
+  }finally{await new Promise(resolve=>server.close(resolve))}
+})
+
+test('integer admission agrees with exact rational arithmetic over a decimal grid',()=>{
+  let accepted=0, rounded=0, checked=0
+  const limit=BigInt(Number.MAX_SAFE_INTEGER)
+  for(let i=1;i<=1024;i++){
+    const sign=i%2?'-':''
+    for(const suffix of ['0','5','00000000000000001','99999999999999999']){
+      const digits=BigInt(String(i)+suffix)
+      for(const exponent of [-400,-2,0,1,10,18]){
+        const token=sign+i+'.'+suffix+'e'+exponent
+        const places=suffix.length-exponent
+        const scale=10n**BigInt(Math.abs(places))
+        const numerator=places<0?digits*scale:digits
+        const denominator=places<0?1n:scale
+        const expected=numerator%denominator===0n&&numerator<=limit*denominator
+        if(expected){
+          assert.equal(BigInt(parseDocument(token)),(sign?-1n:1n)*numerator/denominator)
+          accepted++
+        }else{
+          if(Number.isSafeInteger(JSON.parse(token)))rounded++
+          assert.throws(()=>parseDocument(token),/exact safe integer/)
+        }
+        checked++
+      }
+    }
+  }
+  assert.deepEqual([checked,accepted,rounded],[24576,5130,10260])
+  console.log({checked,accepted,rounded})
+})
