@@ -166,6 +166,21 @@ function exercise(){
       fits()
     }
     check(get('history').children.length===7,'delivery leaves decisions intact')
+    if(!browser){
+      const original=win.fetch
+      for(const control of ['export','refresh']){
+        win.fetch=async()=>new win.Response('{"error":"invalid review history"}',{status:503})
+        try{
+          get(control).click()
+          await wait(()=>get('storage').textContent.includes('Invalid review history'))
+          check(get('export').disabled&&get('query').disabled&&get('accept').disabled&&
+            get('open').disabled&&exports.length===1,'freeze invalid invoice')
+          fits()
+        }finally{win.fetch=original}
+        get('refresh').click()
+        await wait(()=>!get('export').disabled&&get('history').children.length===7)
+      }
+    }
     out.textContent='pass'
   }
   run().catch(e=>{

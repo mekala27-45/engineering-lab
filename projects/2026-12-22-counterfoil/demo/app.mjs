@@ -1,5 +1,5 @@
 import {parseDocument} from './json.mjs'
-import {browserReview,replay} from './reviews.mjs'
+import {browserReview,replay,InvalidHistory} from './reviews.mjs'
 import {audit} from './engine.mjs'
 import {sample} from './samples.mjs'
 const el=id=>document.getElementById(id)
@@ -79,7 +79,10 @@ function inspect(){
   for(const k of Object.keys(labels)) el(k).disabled=busy||decision(r).action===k
   el('status').textContent=labels[decision(r).action]+' · revision '+decision(r).version
 }
-function readOnly(message){
+function readOnly(error,message){
+  if(error instanceof InvalidHistory){
+    message='Invalid review history. This invoice is read-only. Check the saved decisions before refreshing.'
+  }
   lock(true)
   el('storage').textContent=message
   el('scenario').disabled=false
@@ -90,7 +93,15 @@ function readOnly(message){
 async function readHistory(){
   if(!api)return (await browserReview(mode,report)).history
   const response=await fetch('./review/'+mode)
-  if(!response.ok)throw Error()
+  return checkedHistory(response)
+}
+async function checkedHistory(response){
+  if(!response.ok){
+    if(response.status===503 && (await response.json()).error==='invalid review history'){
+      throw new InvalidHistory()
+    }
+    throw Error()
+  }
   const history=parseDocument(await response.text())
   replay(report,history)
   return history
@@ -105,8 +116,8 @@ async function load(keepSelection=false){
     log=await readHistory()
     el('storage').textContent=api?'SQLite review history · loopback':'Saved in this browser · synthetic data only'
     lock(false)
-  }catch{
-    readOnly('History unavailable. Review is read-only. Refresh history to retry.')
+  }catch(error){
+    readOnly(error,'History unavailable. Review is read-only. Refresh history to retry.')
     return false
   }
   el('all').disabled=!report.totals.exceptions
@@ -125,18 +136,15 @@ async function decide(action){
         if(await load(true))el('storage').textContent=conflict
         return
       }
-      if(!response.ok)throw Error()
-      const history=parseDocument(await response.text())
-      replay(report,history)
-      log=history
+      log=await checkedHistory(response)
       el('storage').textContent='Saved to SQLite · loopback'
     }else{
       const result=await browserReview(mode,report,change)
       log=result.history
       el('storage').textContent=result.conflict?conflict:'Saved in this browser · synthetic data only'
     }
-  }catch{
-    readOnly('Save unconfirmed. Last known history shown. Refresh history before continuing.')
+  }catch(error){
+    readOnly(error,'Save unconfirmed. Last known history shown. Refresh history before continuing.')
     return
   }
   lock(false);el('all').disabled=!report.totals.exceptions;draw()
@@ -152,8 +160,8 @@ el('export').onclick=async()=>{
   let snapshot
   try{
     snapshot=await readHistory()
-  }catch{
-    readOnly('Export stopped. Could not verify saved decisions. Refresh history to retry.')
+  }catch(error){
+    readOnly(error,'Export stopped. Could not verify saved decisions. Refresh history to retry.')
     return
   }
   const changed=log.length!==snapshot.length||snapshot.some((entry,i)=>
