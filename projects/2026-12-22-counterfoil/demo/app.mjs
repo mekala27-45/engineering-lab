@@ -74,6 +74,14 @@ function readOnly(message){
   el('all').disabled=!report.totals.exceptions
   draw()
 }
+async function readHistory(){
+  if(!api)return (await browserReview(mode,report)).history
+  const response=await fetch('./review/'+mode)
+  if(!response.ok)throw Error()
+  const history=await response.json()
+  replay(report,history)
+  return history
+}
 async function load(keepSelection=false){
   const selected=keepSelection?current?.key:null
   lock(true);mode=el('scenario').value;report=audit(sample(mode))
@@ -81,13 +89,7 @@ async function load(keepSelection=false){
   if(!keepSelection)el('all').checked=!report.totals.exceptions
   log=[]
   try{
-    if(api){
-      const response=await fetch('./review/'+mode)
-      if(!response.ok)throw Error()
-      const history=await response.json()
-      replay(report,history)
-      log=history
-    }else log=(await browserReview(mode,report)).history
+    log=await readHistory()
     el('storage').textContent=api?'SQLite review history · loopback':'Saved in this browser · synthetic data only'
     lock(false)
   }catch{
@@ -131,10 +133,35 @@ el('all').onchange=draw
 el('scenario').onchange=()=>load()
 el('refresh').onclick=()=>load(true)
 el('back').onclick=()=>el('items').querySelector('[aria-pressed=true]').focus()
-el('export').onclick=()=>{
+el('export').onclick=async()=>{
+  if(busy)return
+  lock(true)
+  let snapshot
+  try{
+    snapshot=await readHistory()
+  }catch{
+    readOnly('Export stopped. Could not verify saved decisions. Refresh history to retry.')
+    return
+  }
+  const changed=log.length!==snapshot.length||snapshot.some((entry,i)=>
+    entry.item!==log[i].item||entry.action!==log[i].action||entry.version!==log[i].version)
+  log=snapshot
+  lock(false)
+  el('all').disabled=!report.totals.exceptions
+  if(changed){
+    draw()
+    el('history').closest('details').open=true
+    el('storage').textContent='History changed. Check the updated decisions and export again.'
+    el('export').focus()
+    return
+  }
+  inspect()
   const a=make('a','')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({report,history:log},null,2)],{type:'application/json'}))
-  a.download=report.invoice+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({report,history:snapshot},null,2)],{type:'application/json'}))
+  a.download=report.invoice+'.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  el('storage').textContent='Export snapshot · '+snapshot.length+' saved decisions · synthetic data only'
 }
 await load()
 try{

@@ -1,6 +1,37 @@
 import {readFileSync} from 'node:fs'
+import {isDeepStrictEqual} from 'node:util'
+import {pathToFileURL} from 'node:url'
 import {audit} from './demo/engine.mjs'
 import {sample} from './demo/samples.mjs'
-const input=process.argv[2]?JSON.parse(readFileSync(process.argv[2],'utf8')):sample()
-const report=audit(input)
-console.log(JSON.stringify(report,null,2))
+import {replay} from './demo/reviews.mjs'
+
+// Rebuild the report from the original fixture, never from exported totals.
+export function verifyReview(bundle) {
+  if (!bundle || !isDeepStrictEqual(Object.keys(bundle).sort(), ['history','report'])) {
+    throw Error('Expected an exported report and history')
+  }
+  const mode = ['offset','gap','mixed','clean'].find(m => bundle.report?.invoice === 'SIM-'+m)
+  if (!mode) throw Error('Unknown synthetic invoice')
+  const report = audit(sample(mode))
+  if (!isDeepStrictEqual(report, bundle.report)) throw Error('Report differs from the fixture')
+  const heads = replay(report, bundle.history)
+  const counts = {open: 0, query: 0, accept: 0}
+  for (const state of heads.values()) counts[state.action]++
+  return {invoice: report.invoice, decisions: bundle.history.length, exceptions: heads.size, counts}
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2)
+  const read = path => JSON.parse(readFileSync(path,'utf8'))
+  try {
+    const verify = args[0] === '--verify-review'
+    if (verify ? args.length !== 2 : args.length > 1) {
+      throw Error('Usage: node cli.mjs [invoice.json] | --verify-review export.json')
+    }
+    const result = verify ? verifyReview(read(args[1])) : audit(args.length ? read(args[0]) : sample())
+    console.log(JSON.stringify(result,null,2))
+  } catch (error) {
+    console.error(error instanceof SyntaxError ? 'Invalid JSON' : error.message)
+    process.exitCode = 1
+  }
+}
