@@ -16,7 +16,7 @@
 <h1>Does the bill add up?</h1></div>
 <label>Synthetic invoice<select id="scenario">
 <option value="offset">Offsetting charges</option><option value="gap">Missing cache line</option>
-<option value="mixed">Extra workspace</option><option value="clean">Clean control</option></select></label>
+<option value="split">Misallocated cent</option><option value="mixed">Extra workspace</option><option value="clean">Clean control</option></select></label>
 </div>
 <div class="desk">
 <section class="paper" aria-label="Repriced invoice">
@@ -53,5 +53,8 @@
 <section id="study"><small>CONTROLLED EXPERIMENT</small><h2>What does a total miss?</h2>
 <p id="result"></p>
 <p>The altered invoices include equal and opposite errors, missing lines with redistributed charges, a one-token difference, excess amounts and unexpected workspaces. The synthetic mix is deliberately balanced across six cases.</p>
-<a href="./results.json">Benchmark data</a> · <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-22-counterfoil">Source and methods</a></section>
+<h3>What if all the groups balance?</h3>
+<p id="splitResult"></p>
+<p>Select <strong>Misallocated cent</strong> above to inspect the split. Only this fixture requires largest-remainder rounding.</p>
+<a href="./allocation.json">Split results</a> · <a href="./results.json">Benchmark data</a> · <a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-22-counterfoil">Source and methods</a></section>
 </main></body></html>

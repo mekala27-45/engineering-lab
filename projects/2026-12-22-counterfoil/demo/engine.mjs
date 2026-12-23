@@ -47,8 +47,30 @@ function unique(rows,kind) {
   }
   return [...seen.values()]
 }
+// A reconciled group fixes the budget, but a tie at the cutoff may
+// permit several distributions. Find a legal one nearest to this bill.
+function allocation(row) {
+  let remaining = row.expected
+  const parts = row.lines.map(({id, tokens, cents}) => {
+    // A line is capped at 1e9 tokens and 1600 cents per million.
+    const scaled = tokens * row.rate
+    const floor = Math.floor(scaled / 1e6)
+    remaining -= floor
+    return {id, cents, floor, remainder: scaled % 1e6, target: floor}
+  })
+  const rank = [...parts].sort((a,b) =>
+    b.remainder - a.remainder ||
+    // Adding a cent reduces absolute error exactly when cents > floor.
+    Number(b.cents > b.floor) - Number(a.cents > a.floor) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  for (let i = 0; i < remaining; i++) rank[i].target++
+  const moved = parts.reduce((n,p) => n + Math.max(0, p.cents - p.target), 0)
+  return {extraCents: remaining, moved, parts}
+}
+
 export function audit(doc) {
-  shape(doc,'invoice currency usage lines')
+  const split = doc?.allocation === 'largest-remainder'
+  shape(doc, split ? 'invoice currency usage lines allocation' : 'invoice currency usage lines')
   code(doc.invoice)
   if(doc.currency!=='USD') fail('Expected USD')
   const versions=unique(doc.usage,'usage'), lines=unique(doc.lines,'line')
@@ -88,11 +110,15 @@ export function audit(doc) {
     row.reason=!row.lines.length?'Missing line':!row.events.length?'Unbacked line':
       row.expectedTokens!==row.billedTokens?(row.pricing?'Quantity + price':'Quantity'):
       row.delta?'Price':'Matched'
+    if (split && row.reason === 'Matched' && row.lines.length > 1) {
+      row.allocation = allocation(row)
+      if (row.allocation.moved) row.reason = 'Allocation'
+    }
     totals.expected+=row.expected; totals.billed+=row.billed
     totals.over+=Math.max(row.delta,0); totals.under+=Math.max(-row.delta,0)
     totals.exceptions+=Number(row.reason!=='Matched')
   }
   totals.net=totals.billed-totals.expected
-  return {invoice:doc.invoice,rows,totals,duplicates:doc.usage.length-versions.length+doc.lines.length-lines.length,
+  return {invoice:doc.invoice,...(split ? {allocation:doc.allocation} : {}),rows,totals,duplicates:doc.usage.length-versions.length+doc.lines.length-lines.length,
     superseded:versions.length-latest.size,voids:[...latest.values()].filter(r=>r.void).length}
 }
