@@ -1,3 +1,4 @@
+import {browserReview,replay} from './reviews.mjs'
 import {audit} from './engine.mjs'
 import {sample} from './samples.mjs'
 const el=id=>document.getElementById(id)
@@ -9,12 +10,11 @@ const title=r=>r.team+' · '+r.model+' / '+r.meter
 const make=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n}
 const api=location.hostname==='127.0.0.1'&&!!document.querySelector('meta[name=storage][content=sqlite]')
 let report,mode,current,log=[],busy=false
-const key=()=> 'counterfoil:v1:'+mode
 const decision=r=>log.findLast(x=>x.item===r.key)??{action:'open',version:0}
 const flagged=r=>r.reason!=='Matched'
 function lock(value){
   busy=value
-  for(const id of ['scenario','all','export','query','accept','open'])el(id).disabled=value
+  for(const id of ['scenario','all','refresh','export','query','accept','open'])el(id).disabled=value
 }
 function draw(){
   const t=report.totals
@@ -66,50 +66,70 @@ function inspect(){
   for(const k of Object.keys(labels)) el(k).disabled=busy||decision(r).action===k
   el('status').textContent=labels[decision(r).action]+' · revision '+decision(r).version
 }
-async function load(){
-  lock(true);mode=el('scenario').value;report=audit(sample(mode));current=null
-  el('all').checked=!report.totals.exceptions
-  el('all').disabled=true
+function readOnly(message){
+  lock(true)
+  el('storage').textContent=message
+  el('scenario').disabled=false
+  el('refresh').disabled=false
+  el('all').disabled=!report.totals.exceptions
+  draw()
+}
+async function load(keepSelection=false){
+  const selected=keepSelection?current?.key:null
+  lock(true);mode=el('scenario').value;report=audit(sample(mode))
+  current=report.rows.find(r=>r.key===selected)
+  if(!keepSelection)el('all').checked=!report.totals.exceptions
   log=[]
   try{
     if(api){
       const response=await fetch('./review/'+mode)
       if(!response.ok)throw Error()
-      log=await response.json()
-    }else log=JSON.parse(localStorage.getItem(key())||'[]')
-    if(!Array.isArray(log)||log.some(d=>!d||!Object.hasOwn(labels,d.action)||!Number.isSafeInteger(d.version)||!report.rows.some(r=>flagged(r)&&r.key===d.item)))throw Error()
+      const history=await response.json()
+      replay(report,history)
+      log=history
+    }else log=(await browserReview(mode,report)).history
     el('storage').textContent=api?'SQLite review history · loopback':'Saved in this browser · synthetic data only'
     lock(false)
   }catch{
-    log=[];el('storage').textContent='History unavailable. Review is read-only. Reload to retry.'
-    el('scenario').disabled=false
+    readOnly('History unavailable. Review is read-only. Refresh history to retry.')
+    return false
   }
   el('all').disabled=!report.totals.exceptions
   draw()
+  return true
 }
 async function decide(action){
   if(busy)return
-  const item=current.key,version=decision(current).version
+  const change={item:current.key,version:decision(current).version,action}
   lock(true)
-  let message=''
+  const conflict='A newer review exists. History refreshed. Check the decision before retrying.'
   try{
     if(api){
-      const response=await fetch('./review/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item,action,version})})
-      if(response.status===409){await load();el('storage').textContent='A newer review exists. History refreshed.';return}
+      const response=await fetch('./review/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)})
+      if(response.status===409){
+        if(await load(true))el('storage').textContent=conflict
+        return
+      }
       if(!response.ok)throw Error()
-      log=await response.json()
+      const history=await response.json()
+      replay(report,history)
+      log=history
+      el('storage').textContent='Saved to SQLite · loopback'
     }else{
-      if((localStorage.getItem(key())||'[]')!==JSON.stringify(log)){await load();el('storage').textContent='History refreshed. Check the current decision.';return}
-      const next=[...log,{item,action,version:version+1}]
-      localStorage.setItem(key(),JSON.stringify(next));log=next
+      const result=await browserReview(mode,report,change)
+      log=result.history
+      el('storage').textContent=result.conflict?conflict:'Saved in this browser · synthetic data only'
     }
-  }catch{message='Save unconfirmed. Reload before retrying.'}
+  }catch{
+    readOnly('Save unconfirmed. Last known history shown. Refresh history before continuing.')
+    return
+  }
   lock(false);el('all').disabled=!report.totals.exceptions;draw()
-  if(message)el('status').textContent=message
 }
 for(const a of Object.keys(labels))el(a).onclick=()=>decide(a)
 el('all').onchange=draw
-el('scenario').onchange=load
+el('scenario').onchange=()=>load()
+el('refresh').onclick=()=>load(true)
 el('back').onclick=()=>el('items').querySelector('[aria-pressed=true]').focus()
 el('export').onclick=()=>{
   const a=make('a','')
