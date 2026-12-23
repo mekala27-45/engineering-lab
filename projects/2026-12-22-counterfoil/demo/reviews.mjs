@@ -1,7 +1,9 @@
 import {parseDocument} from './json.mjs'
+export class InvalidHistory extends Error {}
+
 // Replay trusted transitions only. A revision belongs to one charge group.
 export function replay(report, history) {
-  if (!Array.isArray(history)) throw Error('Expected review history')
+  if (!Array.isArray(history)) throw new InvalidHistory('Expected review history')
   const heads = new Map(report.rows.filter(r => r.reason !== 'Matched')
     .map(r => [r.key, {version: 0, action: 'open'}]))
   for (const entry of history) {
@@ -9,7 +11,7 @@ export function replay(report, history) {
     if (!prior || Object.keys(entry).sort().join(',') !== 'action,item,version' ||
         !['open','query','accept'].includes(entry.action) ||
         entry.version !== prior.version + 1 || entry.action === prior.action) {
-      throw Error('Invalid review history')
+      throw new InvalidHistory('Invalid review history')
     }
     heads.set(entry.item, entry)
   }

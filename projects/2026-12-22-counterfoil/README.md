@@ -166,6 +166,31 @@ values. These counts describe parser behavior, not real invoice prevalence.
    revision before appending a decision. Stale and repeated actions return
    409. Unrecognized or matched items return 400.
 
+## When a saved review is inconsistent
+
+A reviewer can be looking at revision 2 of one charge while a different
+charge skips straight to revision 2. Checking just the selected charge
+allowed a read and another write in all seven damaged test databases.
+Run `node --test history.test.mjs` to reproduce the cases.
+
+The service now replays every decision on that invoice in insertion order.
+A gap, repeated action, reversed revision, matched charge, fractional
+revision, null action or initial reopen stops both requests (HTTP 503).
+All seven histories stayed unchanged. The other invoice remained editable.
+The interface disables decisions and export. Preserve the database for
+inspection and refresh after restoring a known good copy.
+
+The write path holds a [SQLite writer lock](https://www.sqlite.org/lang_transaction.html)
+through replay and insertion. It returns the committed snapshot. A failed
+insert leaves the revision available for retry. SQLite's
+[type affinity](https://www.sqlite.org/datatype3.html) alone does not ensure
+whole revisions. The tests also change revision 3 after 10,001 decisions
+and confirm that both reads and writes stop.
+
+Replay takes linear time per request and holds the writer lock longer.
+This fits small review logs. It cannot authenticate reviewers or detect
+an edit or truncation that still leaves a valid sequence.
+
 ## Reproduce
 
 Run `./verify.sh` with Bash, Node, JDK 17+ and Chrome (set CHROME to the

@@ -1,3 +1,4 @@
+import {InvalidHistory,append,replay} from './demo/reviews.mjs'
 import {parseDocument} from './demo/json.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {createServer} from 'node:http'
@@ -21,16 +22,20 @@ export function service(path) {
     if(!data||Object.keys(data).sort().join(',')!=='action,item,version'||
       !Number.isSafeInteger(data.version)||data.version<0||
       !['query','accept','open'].includes(data.action)||
-      !reports.get(mode).rows.some(r=>r.key===data.item&&r.reason!=='Matched')) return 400
+      !reports.get(mode).rows.some(r=>r.key===data.item&&r.reason!=='Matched')) return {code:400}
     db.exec('BEGIN IMMEDIATE')
     try {
-      const previous=db.prepare('SELECT version,action FROM decisions WHERE scenario=? AND item=? ORDER BY version DESC LIMIT 1').get(mode,data.item)
-      if((previous?.version??0)!==data.version||(previous?.action??'open')===data.action){
-        db.exec('ROLLBACK');return 409
+      // Replay and insert under one writer lock. Another charge on this
+      // invoice may be inconsistent even if the requested revision matches.
+      const result=append(reports.get(mode),history.all(mode),data)
+      if(result.conflict){
+        db.exec('ROLLBACK')
+        return {code:409}
       }
-      insert.run(mode,data.item,data.version+1,data.action)
+      const entry=result.history.at(-1)
+      insert.run(mode,entry.item,entry.version,entry.action)
       db.exec('COMMIT')
-      return 200
+      return {code:200,entries:result.history}
     } catch(e){db.exec('ROLLBACK');throw e}
   }
   const assets=new Map(['index.html','style.css','app.mjs','reviews.mjs','json.mjs','engine.mjs','samples.mjs','results.json','allocation.json','delivery.json','delivery.mjs','intake.mjs','delivery-study.json'].map(n=>['/'+n,n]))
@@ -53,7 +58,11 @@ export function service(path) {
       }
       const mode=/^\/review\/([a-z]+)$/.exec(url)?.[1]
       if(!reports.has(mode))return send(404,{error:'unknown fixture'})
-      if(req.method==='GET')return send(200,history.all(mode))
+      if(req.method==='GET'){
+        const entries=history.all(mode)
+        replay(reports.get(mode),entries)
+        return send(200,entries)
+      }
       if(req.method!=='POST')return send(405,{error:'method'})
       if(req.headers['content-type']!=='application/json')return send(415,{error:'JSON required'})
       if(!req.headers['content-length']||Number(req.headers['content-length'])>2048)return send(413,{error:'body limit'})
@@ -62,9 +71,11 @@ export function service(path) {
       for await(const part of req) raw+=part
       let data
       try{data=parseDocument(raw)}catch{return send(400,{error:'invalid JSON'})}
-      const code=decide(mode,data)
-      send(code,code===200?history.all(mode):{error:code===409?'stale or repeated decision':'invalid decision'})
-    }catch{send(503,{error:'store unavailable'})}
+      const {code,entries}=decide(mode,data)
+      send(code,code===200?entries:{error:code===409?'stale or repeated decision':'invalid decision'})
+    }catch(error){
+      send(503,{error:error instanceof InvalidHistory?'invalid review history':'store unavailable'})
+    }
   })
   server.requestTimeout=5000
   server.on('close',()=>db.close())
