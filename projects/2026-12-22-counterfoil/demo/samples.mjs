@@ -1,4 +1,5 @@
 // All usage, rates, teams and identifiers are fictional.
+export const scenarios = ['offset','gap','mixed','clean','split']
 export function sample(mode='offset') {
   const usage=[],lines=[]
   function request(id,team,model,day,input,cached,output,rev=1,deleted=false){
@@ -33,5 +34,13 @@ export function sample(mode='offset') {
     lines[0].cents+=250
     line('L12','Vale','swift',0,'input',1000000,200)
   }
-  return {invoice:'SIM-'+mode,currency:'USD',usage,lines}
+  const doc = {invoice:'SIM-'+mode,currency:'USD',usage,lines}
+  if (mode === 'split') {
+    doc.allocation = 'largest-remainder'
+    // 400.8, 300.3 and 298.9 cents. The second line took the first's cent.
+    Object.assign(lines[0], {tokens:2004000,cents:400})
+    Object.assign(lines[1], {tokens:1501500,cents:301})
+    a('L11',0,'input',1494500,299)
+  }
+  return doc
 }

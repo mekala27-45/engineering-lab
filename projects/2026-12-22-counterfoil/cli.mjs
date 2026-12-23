@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {isDeepStrictEqual} from 'node:util'
 import {pathToFileURL} from 'node:url'
 import {audit} from './demo/engine.mjs'
-import {sample} from './demo/samples.mjs'
+import {sample,scenarios} from './demo/samples.mjs'
 import {replay} from './demo/reviews.mjs'
 
 // Rebuild the report from the original fixture, never from exported totals.
@@ -11,7 +11,7 @@ export function verifyReview(bundle) {
   if (!bundle || !isDeepStrictEqual(Object.keys(bundle).sort(), ['history','report'])) {
     throw Error('Expected an exported report and history')
   }
-  const mode = ['offset','gap','mixed','clean'].find(m => bundle.report?.invoice === 'SIM-'+m)
+  const mode = scenarios.find(m => bundle.report?.invoice === 'SIM-'+m)
   if (!mode) throw Error('Unknown synthetic invoice')
   const report = audit(sample(mode))
   if (!isDeepStrictEqual(report, bundle.report)) throw Error('Report differs from the fixture')

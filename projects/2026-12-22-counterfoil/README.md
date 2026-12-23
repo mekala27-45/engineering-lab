@@ -49,6 +49,45 @@ fixtures only. Fields are strict, dates are UTC service days in December 2026,
 counts and cents are nonnegative integers up to one billion per row. Each
 source is capped at 100,000 rows. Normalize the provider format before import.
 
+## Find a misplaced cent
+
+Select **Misallocated cent**. Every group balances. Three Atlas lines cost
+400.8, 300.3 and 298.9 cents before rounding. Their whole cents add to 998.
+The two largest fractions, 0.9 and 0.8, earn the two remaining cents.
+Move one cent from L02 to L01 to get $4.01, $3.00 and $2.99. The invoice
+stays at $68.35. A reviewer can flag this group and verify the exported
+decision with `node cli.mjs --verify-review SIM-split.json`.
+
+Add `"allocation": "largest-remainder"` at the root of a synthetic invoice
+only when that rule is part of the contract. Without it, split lines are
+checked in aggregate. First resolve quantity and pricing differences.
+Only groups with matching tokens and amounts enter the allocation check.
+
+The engine sorts exact fractional remainders. At the cutoff, ties go to
+lines already billed above their floor first, then to line IDs for stability.
+This minimizes the cents moved because another cent on such a line reduces
+absolute error by one, while adding it elsewhere increases error by one.
+The transfer is the sum of excess cents. A second pass over the shortfalls
+would count the same money twice. Sorting costs O(n log n) per split group.
+
+Run `node allocation-study.mjs`. For 1,000 three-line groups with exact prices
+from 1.0 to 1.9 cents in tenths, the [study](allocation-study.mjs) enumerates
+every nonnegative whole-cent split of the rounded budget. It minimizes
+squared rounding error independently, then checks the target and minimum
+transfer for each candidate. Rounding a line up instead of down changes
+squared error by one minus twice its fractional part. This favors the largest
+fractions. There were 97 groups with multiple valid answers.
+
+| Check | Invalid splits flagged | Valid splits flagged |
+| --- | ---: | ---: |
+| Group totals | 0/16,341 | 0/1,104 |
+| Largest remainder | 16,341/16,341 | 0/1,104 |
+
+Rounding each line separately flagged 444 valid splits. These [results](demo/allocation.json)
+cover a constructed grid. They do not estimate vendor accuracy or identify
+which request belongs on a split line. The separate stress test shifts
+15 cents between the first and last of 100,000 lines.
+
 ## Exact JSON imports
 
 A charge of `600.00000000000001` cents rounds to 600 in JavaScript. A revision
@@ -85,7 +124,7 @@ values. These counts describe parser behavior, not real invoice prevalence.
 4. The client and service share [the engine](demo/engine.mjs). GET
    `/review/offset` returns the decision log. POST the JSON object
    `{"item":"Atlas/swift/1/input","version":0,"action":"query"}` to the same
-   endpoint. Other fixture IDs are gap, clean and mixed. Actions are query,
+   endpoint. Other fixture IDs are gap, clean, split and mixed. Actions are query,
    accept and open. An immediate SQLite transaction checks the current
    revision before appending a decision. Stale and repeated actions return
    409. Unrecognized or matched items return 400.
@@ -126,13 +165,19 @@ increase and extra workspace. The fixture deliberately isolates these cases.
 The result measures detection under known mutations, without estimating real
 billing error rates or savings.
 
-Grouping handles split lines but loses differences that cancel inside the
-same group. Credits, tax, tiered pricing, incomplete exports and foreign
+Without an allocation policy, group totals hide offsetting line changes. Credits, tax, tiered pricing, incomplete exports and foreign
 exchange are outside the contract. Browser history is local to the current origin and
 browser profile. Clearing site data can erase it. The loopback server has no authentication or tenant
 isolation. Keep it local. Use a separate database if changing fixtures.
 
 ## References
+
+[Stripe's rounding examples](https://docs.stripe.com/tax/tax-rates)
+illustrate how rounding at different levels changes a total.
+[MoneyPHP's allocator](https://github.com/moneyphp/money/blob/master/src/Money.php)
+distributes a budget by weights. Counterfoil checks an existing allocation
+against exact token prices and accepts tied alternatives. The synthetic
+rule is specific to this example.
 
 [RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259.html#section-6)
 describes JSON number precision limits. [RFC 7493, section 2.3](https://www.rfc-editor.org/rfc/rfc7493.html#section-2.3)

@@ -42,6 +42,16 @@ function exercise(){
     }
     await choose('clean')
     check(get('actions').hidden&&get('all').disabled,'clean')
+    await choose('split')
+    check(get('splitResult').textContent.includes('16,341'),'split evidence')
+    check(get('tag').textContent==='ALLOCATION'&&get('net').textContent==='$0.00','hidden split')
+    check(get('sources').textContent.includes('$4.00 → $4.01')&&get('sources').textContent.includes('$3.01 → $3.00'),'redistribution')
+    fits()
+    get('query').click()
+    await wait(()=>get('progress').textContent.startsWith('1 of 1'))
+    await choose('clean')
+    await choose('split')
+    check(get('history').children.length===1&&get('query').disabled,'restore split')
     await choose('gap')
     check(get('tag').textContent==='MISSING LINE','missing')
     const browser=document.body.dataset.store==='browser'
@@ -180,7 +190,7 @@ for(const mode of ['browser','SQLite'])for(const width of [360,1280]){
       ['--headless','--disable-background-networking','--user-data-dir='+profile,
        '--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:35000})
     if(!stdout.includes('<output>pass</output>'))throw Error(stdout.slice(0,480))
-    console.log('Counterfoil browser passed',mode,width,'including stale export, CLI verification and recovery')
+    console.log('Counterfoil browser passed',mode,width,'including split review, stale export, CLI verification and recovery')
   }finally{
     server.closeAllConnections();server.close()
     rmSync(profile,{recursive:true,force:true,maxRetries:3})

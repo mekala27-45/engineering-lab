@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {audit,period,roundCents} from './demo/engine.mjs'
-import {sample} from './demo/samples.mjs'
+import {sample,scenarios} from './demo/samples.mjs'
 import {service} from './server.mjs'
 
 test('split source rows and offsetting errors',()=>{
@@ -118,8 +118,8 @@ import {verifyReview} from './cli.mjs'
 import {spawnSync} from 'node:child_process'
 import {writeFileSync} from 'node:fs'
 
-test('all four review exports round-trip with and without decisions',()=>{
-  for(const mode of ['offset','mixed','gap','clean']){
+test('all review exports round-trip with and without decisions',()=>{
+  for(const mode of scenarios){
     const report=audit(sample(mode))
     const history=report.rows.filter(r=>r.reason!=='Matched')
       .map(r=>({item:r.key,version:1,action:'accept'}))
@@ -257,4 +257,53 @@ test('integer admission agrees with exact rational arithmetic over a decimal gri
   }
   assert.deepEqual([checked,accepted,rounded],[24576,5130,10260])
   console.log({checked,accepted,rounded})
+})
+
+test('split checks require a declared policy and matching group economics',()=>{
+  const doc=sample('split')
+  const {allocation,...legacy}=doc
+  assert.equal(audit(legacy).totals.exceptions,0)
+  assert.throws(()=>audit({...doc,allocation:'other'}))
+  const report=audit(doc)
+  const row=report.rows.find(r=>r.reason==='Allocation')
+  assert.equal(report.totals.net,0)
+  assert.equal(row.allocation.moved,1)
+  assert.deepEqual(row.allocation.parts.map(x=>x.target),[401,300,299])
+  row.allocation.parts[0].target++
+  assert.throws(()=>verifyReview({report,history:[]}),/differs/)
+  doc.lines[0].tokens++
+  assert.equal(audit(doc).rows.find(r=>r.reason==='Quantity').allocation,undefined)
+  doc.lines[0].tokens--
+  doc.lines[1].cents++
+  assert.equal(audit(doc).rows.find(r=>r.reason==='Price').allocation,undefined)
+})
+
+test('tied fractions accept either winner across line order and replay',()=>{
+  const doc=sample('split')
+  doc.lines.pop()
+  doc.lines[0].tokens=3002500
+  doc.lines[1].tokens=1997500
+  for(const first of [600,601]){
+    doc.lines[0].cents=first
+    doc.lines[1].cents=1000-first
+    const copy={...doc,lines:[...doc.lines, {...doc.lines[0]}].reverse()}
+    assert.equal(audit(copy).totals.exceptions,0)
+  }
+})
+
+test('100,000 split lines conserve cents above the safe integer product limit',()=>{
+  const n=100000
+  const doc=sample('split')
+  const event={...doc.usage[0],input:0,cached:0,output:1000000000,model:'deep'}
+  const line={...doc.lines[0],model:'deep',meter:'output',tokens:event.output,cents:1600000}
+  doc.usage=Array.from({length:n},(_,i)=>({...event,id:'r'+i}))
+  doc.lines=Array.from({length:n},(_,i)=>({...line,id:'l'+i}))
+  doc.lines[0].cents-=15
+  doc.lines.at(-1).cents+=15
+  const {rows,totals}=audit(doc)
+  assert.equal(totals.expected,160000000000)
+  assert.equal(totals.net,0)
+  assert.equal(rows[0].allocation.moved,15)
+  doc.lines.push(line)
+  assert.throws(()=>audit(doc),/oversized/)
 })

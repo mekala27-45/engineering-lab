@@ -1,0 +1,10 @@
+{
+  "groups": 1000,
+  "valid": 1104,
+  "invalid": 16341,
+  "groupFlags": 0,
+  "detected": 16341,
+  "falseAlerts": 0,
+  "tiedGroups": 97,
+  "lineRoundingFalseAlerts": 444
+}

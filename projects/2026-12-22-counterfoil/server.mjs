@@ -4,9 +4,9 @@ import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {audit} from './demo/engine.mjs'
-import {sample} from './demo/samples.mjs'
+import {sample,scenarios} from './demo/samples.mjs'
 
-export const modes=['offset','gap','mixed','clean']
+export const modes=scenarios
 const reports=new Map(modes.map(m=>[m,audit(sample(m))]))
 export function service(path) {
   const db=new DatabaseSync(path)
@@ -33,7 +33,7 @@ export function service(path) {
       return 200
     } catch(e){db.exec('ROLLBACK');throw e}
   }
-  const assets=new Map(['index.html','style.css','app.mjs','reviews.mjs','json.mjs','engine.mjs','samples.mjs','results.json'].map(n=>['/'+n,n]))
+  const assets=new Map(['index.html','style.css','app.mjs','reviews.mjs','json.mjs','engine.mjs','samples.mjs','results.json','allocation.json'].map(n=>['/'+n,n]))
   const server=createServer(async(req,res)=>{
     const send=(status,obj,type='application/json')=>{
       res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',

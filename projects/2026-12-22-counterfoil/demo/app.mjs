@@ -22,6 +22,8 @@ function draw(){
   el('invoice').textContent=report.invoice.toUpperCase()
   for(const k of ['expected','billed','net']) el(k).textContent=money(t[k])
   el('finding').textContent=t.exceptions?t.exceptions+' exceptions · '+money(t.over)+' above and '+money(t.under)+' below expected.':'All groups match usage and contract rates.'
+  const split = report.rows.find(r=>r.reason==='Allocation')
+  if(split) el('finding').textContent='All group totals balance. Check the rounding split on '+split.team+' / '+split.meter+'.'
   el('counts').textContent=report.rows.length+' groups · '+report.duplicates+' replay ignored · '+report.superseded+' prior revisions · '+report.voids+' void'
   const rows=report.rows.filter(r=>el('all').checked||flagged(r))
   if(!rows.includes(current))current=rows[0]
@@ -63,6 +65,16 @@ function inspect(){
   pair('Token difference',num(r.billedTokens-r.expectedTokens))
   pair('Quantity effect',signed(r.volume))
   pair('Price and rounding effect',signed(r.pricing))
+  if(r.allocation){
+    const {extraCents,moved,parts}=r.allocation
+    s.append(make('h3','Where the rounding cents belong'))
+    s.append(make('p','Start with whole cents. Give the '+extraCents+' remaining cents to the lines with the largest fractions. Ties can go either way.'))
+    for(const p of parts){
+      const fraction=(p.remainder/1e6).toFixed(6).replace(/0+$/,'').replace(/\.$/,'')
+      pair(p.id+' · '+fraction+'¢ remainder',money(p.cents)+' → '+money(p.target))
+    }
+    s.append(make('p',moved ? 'Minimum to move between lines: '+money(moved)+'. The invoice total stays the same.' : 'This split follows the contract.'))
+  }
   el('actions').hidden=!flagged(r)
   for(const k of Object.keys(labels)) el(k).disabled=busy||decision(r).action===k
   el('status').textContent=labels[decision(r).action]+' · revision '+decision(r).version
@@ -165,6 +177,13 @@ el('export').onclick=async()=>{
   el('storage').textContent='Export snapshot · '+snapshot.length+' saved decisions · synthetic data only'
 }
 await load()
+try{
+  const a=await (await fetch('./allocation.json')).json()
+  el('splitResult').textContent='Across '+num(a.groups)+' synthetic three-line groups, the group check flagged '+a.groupFlags+
+    ' invalid splits. The allocation check caught '+num(a.detected)+' of '+num(a.invalid)+
+    '. It flagged '+a.falseAlerts+' of '+num(a.valid)+' valid splits. Rounding each line separately would flag '+
+    a.lineRoundingFalseAlerts+' valid splits.'
+}catch{el('splitResult').textContent='Split results unavailable.'}
 try{
   const r=await (await fetch('./results.json')).json()
   el('result').textContent='Total check: '+r.baseline+'/'+r.altered+' altered bills detected. Line audit: '+r.flagged+'/'+r.altered+'. False alarms: '+r.falseAlerts+'/'+r.clean+' clean controls. Java verified '+num(r.decimalComparisons)+' prices.'
