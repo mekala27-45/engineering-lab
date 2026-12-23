@@ -85,16 +85,32 @@ function exercise(){
     fits()
     out.textContent='pass'
   }
-  run().catch(e=>{out.textContent=e.message})
+  run().catch(e=>{
+    out.textContent=e.message+' / '+get('storage')?.textContent+' / '+get('status')?.textContent
+  }).finally(()=>fetch('/finished'))
 }
 for(const mode of ['browser','SQLite'])for(const width of [360,1280]){
   const server=service(':memory:')
   const handler=server.listeners('request')[0]
   server.removeListener('request',handler)
+  // Hold the parent load event until the frames finish. A virtual clock
+  // can exhaust the polling budget while IndexedDB is still doing real I/O.
+  let pending,finished=false
   server.on('request',(req,res)=>{
+    if(req.url==='/hold'){
+      pending=res
+      if(finished)res.end()
+      return
+    }
+    if(req.url==='/finished'){
+      finished=true
+      pending?.end()
+      res.end()
+      return
+    }
     if(req.url==='/test'){
       res.setHeader('Content-Type','text/html; charset=utf-8')
-      res.end('<body data-store="'+mode+'"><output>waiting</output><iframe width="'+width+'" height="1100" src="/"></iframe><script>('+exercise.toString()+')()</script>')
+      res.end('<body data-store="'+mode+'"><output>waiting</output><img hidden src="/hold"><iframe width="'+width+'" height="1100" src="/"></iframe><script>('+exercise.toString()+')()</script>')
     }else if(req.url==='/'&&mode==='browser'){
       res.setHeader('Content-Type','text/html; charset=utf-8')
       res.end(readFileSync('demo/index.html'))
@@ -105,7 +121,7 @@ for(const mode of ['browser','SQLite'])for(const width of [360,1280]){
     server.listen(0,'127.0.0.1');await once(server,'listening')
     const {stdout}=await promisify(execFile)(process.env.CHROME||'google-chrome',
       ['--headless','--disable-background-networking','--user-data-dir='+profile,
-       '--virtual-time-budget=15000','--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:35000})
+       '--dump-dom','http://127.0.0.1:'+server.address().port+'/test'],{timeout:35000})
     if(!stdout.includes('<output>pass</output>'))throw Error(stdout.slice(0,480))
     console.log('Counterfoil browser passed',mode,width)
   }finally{
