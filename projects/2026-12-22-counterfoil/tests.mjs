@@ -74,3 +74,42 @@ test('review transactions, competing writes, restart and origin boundaries',asyn
     assert.equal((await fetch(url+'/')).status,200)
   }finally{await close();rmSync(dir,{recursive:true,force:true})}
 })
+
+import {append,replay} from './demo/reviews.mjs'
+
+const report=audit(sample())
+const [atlas,orbit]=report.rows.filter(r=>r.reason!=='Matched').map(r=>r.key)
+const flag={item:atlas,action:'query',version:1}
+test('replay rejects malformed and impossible decisions, including old revisions',()=>{
+  for(const bad of [null,{},[null],[{...flag,item:'Atlas/swift/0/input'}],
+    [{...flag,version:0}],[{...flag,version:2}],[{...flag,action:'open'}],
+    [{...flag,action:'other'}],[{...flag,unexpected:true}],[flag,flag],
+    [flag,{...flag,version:2}],[flag,{...flag,item:orbit,version:2}]])
+    assert.throws(()=>replay(report,bad),/history/)
+  assert.equal(replay(report,[flag,{...flag,version:2,action:'open'}]).get(atlas).version,2)
+})
+test('stale decisions return the winning log unchanged while independent changes append',()=>{
+  const original=Object.freeze([flag])
+  for(const [action,version] of [['accept',0],['query',1],['open',2]]){
+    const result=append(report,original,{item:atlas,action,version})
+    assert.equal(result.conflict,true)
+    assert.equal(result.history,original)
+  }
+  const saved=append(report,original,{item:orbit,action:'accept',version:0})
+  assert.deepEqual(saved,{history:[flag,{item:orbit,action:'accept',version:1}],conflict:false})
+  assert.throws(()=>append(report,original,{item:'missing',version:0,action:'query'}))
+})
+test('all 24 orderings of four stale clients retain exactly one decision per charge',()=>{
+  function permute(rows,history){
+    if(!rows.length){
+      const heads=replay(report,history)
+      assert.equal(history.length,2)
+      assert.equal(heads.get(atlas).version,1)
+      assert.equal(heads.get(orbit).version,1)
+      return 1
+    }
+    return rows.reduce((n,r)=>n+permute(rows.filter(x=>x!==r),append(report,history,r).history),0)
+  }
+  const clients=[atlas,orbit].flatMap(item=>['query','accept'].map(action=>({item,version:0,action})))
+  assert.equal(permute(clients,[]),24)
+})

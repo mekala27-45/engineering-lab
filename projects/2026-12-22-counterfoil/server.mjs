@@ -32,7 +32,7 @@ export function service(path) {
       return 200
     } catch(e){db.exec('ROLLBACK');throw e}
   }
-  const assets=new Map(['index.html','style.css','app.mjs','engine.mjs','samples.mjs','results.json'].map(n=>['/'+n,n]))
+  const assets=new Map(['index.html','style.css','app.mjs','reviews.mjs','engine.mjs','samples.mjs','results.json'].map(n=>['/'+n,n]))
   const server=createServer(async(req,res)=>{
     const send=(status,obj,type='application/json')=>{
       res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',

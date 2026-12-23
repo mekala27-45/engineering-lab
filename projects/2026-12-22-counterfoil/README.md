@@ -17,8 +17,18 @@ and inspect the quantity effect. Reopen a decision or export the annotated
 report as JSON. **Clean control** shows a fully matched invoice.
 Review actions record an opinion only. They never change a charge or contact a provider.
 
-The Pages build keeps decisions in browser storage. The loopback server
-uses SQLite and can coordinate multiple tabs. The two stores are separate.
+The Pages build saves decisions in IndexedDB. The loopback server uses
+SQLite. The two stores are separate. Both check the selected charge's
+revision inside a write transaction. Open the same invoice in two tabs and
+flag different charges. **Refresh history** shows both decisions. If two
+tabs change the same revision, the first write wins and the other tab shows
+the saved history. Refresh before exporting to include changes from other tabs.
+
+The first visit to each invoice imports its previous localStorage log once,
+leaving the original intact. Reload any older tabs before reviewing. Changes
+made in the old version after import stay in the old log. An invalid history
+or unavailable storage disables saves and exports. After an uncertain write,
+refresh to check what committed before trying again.
 For a command-line report run `node cli.mjs`. An optional JSON filename accepts
 the same normalized object as [the example](example.json). Use synthetic
 fixtures only. Fields are strict, dates are UTC service days in December 2026,
@@ -58,7 +68,11 @@ Acceptance requires exact agreement with the Java decimal calculation on
 all generated groups, detection of all five injected error classes, zero
 alerts on clean controls, and one successful writer out of twelve competing
 updates. Browser checks exercise selection, filtering, decisions, reopening
-and restoration at 360 and 1280 pixels in both storage modes.
+and restoration at 360 and 1280 pixels in both storage modes. Two same-origin
+frames start from a shared snapshot and race first on different groups and
+then on the same group. A separate test runs all 24 orderings of four
+decisions against two groups. The browser tests also cover malformed history
+and one-time import.
 
 Seed 22612 produces 120 invoices, 31,080 usage rows including retries,
 revisions and voids, and 5,760 group prices. [Oracle.java](Oracle.java)
@@ -81,11 +95,18 @@ billing error rates or savings.
 
 Grouping handles split lines but loses differences that cancel inside the
 same group. Credits, tax, tiered pricing, incomplete exports and foreign
-exchange are outside the contract. The browser store lacks transactional
-multi-tab guarantees. The loopback server has no authentication or tenant
+exchange are outside the contract. Browser history is local to the current origin and
+browser profile. Clearing site data can erase it. The loopback server has no authentication or tenant
 isolation. Keep it local. Use a separate database if changing fixtures.
 
 ## References
+
+The [HTML storage specification](https://html.spec.whatwg.org/multipage/webstorage.html)
+explains why a read followed by a write in localStorage can lose an update.
+[IndexedDB transaction scheduling](https://www.w3.org/TR/IndexedDB-3/#transaction-scheduling)
+serializes writes with overlapping scopes. Keeping one log per invoice makes
+review replay simple but rewrites the log on each decision. This design fits
+the small synthetic invoices here.
 
 [FOCUS 1.4 Invoice ID](https://focus.finops.org/docs/specification/v1-4/columns/cost-and-usage/invoice-id/)
 describes invoice scope. [Anthropic's usage and cost analytics documentation](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api)

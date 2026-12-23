@@ -42,10 +42,46 @@ function exercise(){
     check(get('actions').hidden&&get('all').disabled,'clean')
     await choose('gap')
     check(get('tag').textContent==='MISSING LINE','missing')
+    const browser=document.body.dataset.store==='browser'
+    const legacy='counterfoil:v1:mixed'
+    if(browser){
+      const first={item:'Atlas/swift/0/input',action:'query',version:1}
+      localStorage.setItem(legacy,JSON.stringify([first,first]))
+      await choose('mixed')
+      check(get('storage').textContent.includes('read-only')&&get('accept').disabled&&get('export').disabled,'reject corrupt history')
+      localStorage.setItem(legacy,JSON.stringify([first]))
+      get('refresh').click()
+      await wait(()=>get('history').children.length===1&&!get('accept').disabled)
+      localStorage.removeItem(legacy)
+      await choose('clean')
+    }
     await choose('mixed')
+    if(browser)check(get('history').children.length===1,'one-time import')
     check(get('net').textContent==='$4.50','mixed')
     await choose('offset')
     check(get('history').children.length===3,'restore')
+    fits()
+    // Two independent documents start with the same invoice snapshot.
+    const peer=frame.cloneNode(false)
+    document.body.append(peer)
+    const other=id=>peer.contentDocument.getElementById(id)
+    await wait(()=>other('result')?.textContent.includes('100/100'))
+    check(other('history').children.length===3,'shared start')
+    other('items').lastElementChild.click()
+    get('accept').click()
+    other('query').click()
+    await wait(()=>!get('refresh').disabled&&!other('refresh').disabled)
+    for(const view of [get,other])view('refresh').click()
+    await wait(()=>[get,other].every(view=>!view('refresh').disabled&&view('history').children.length===5))
+    check(get('status').textContent==='Accepted · revision 2','first charge')
+    check(other('status').textContent==='Flagged · revision 3','second charge')
+    other('items').firstElementChild.click()
+    get('open').click()
+    other('query').click()
+    await wait(()=>[get,other].every(view=>!view('refresh').disabled&&view('history').children.length===6))
+    check([get,other].filter(view=>view('storage').textContent.includes('newer review')).length===1,'single conflict')
+    check(get('history').textContent===other('history').textContent,'identical histories')
+    check(get('status').textContent===other('status').textContent,'same winner')
     fits()
     out.textContent='pass'
   }
