@@ -1,3 +1,4 @@
+import {parseDocument} from './json.mjs'
 import {browserReview,replay} from './reviews.mjs'
 import {audit} from './engine.mjs'
 import {sample} from './samples.mjs'
@@ -78,7 +79,7 @@ async function readHistory(){
   if(!api)return (await browserReview(mode,report)).history
   const response=await fetch('./review/'+mode)
   if(!response.ok)throw Error()
-  const history=await response.json()
+  const history=parseDocument(await response.text())
   replay(report,history)
   return history
 }
@@ -113,7 +114,7 @@ async function decide(action){
         return
       }
       if(!response.ok)throw Error()
-      const history=await response.json()
+      const history=parseDocument(await response.text())
       replay(report,history)
       log=history
       el('storage').textContent='Saved to SQLite · loopback'

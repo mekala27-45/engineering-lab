@@ -1,3 +1,4 @@
+import {parseDocument} from './demo/json.mjs'
 import {verifyReview} from './cli.mjs'
 import {service} from './server.mjs'
 import {execFile} from 'node:child_process'
@@ -50,6 +51,10 @@ function exercise(){
       localStorage.setItem(legacy,JSON.stringify([first,first]))
       await choose('mixed')
       check(get('storage').textContent.includes('read-only')&&get('accept').disabled&&get('export').disabled,'reject corrupt history')
+      localStorage.setItem(legacy,JSON.stringify([first]).replace('"version":1','"version":1.00000000000000001'))
+      get('refresh').click()
+      await wait(()=>!get('refresh').disabled)
+      check(get('export').disabled&&get('history').children.length===0,'reject rounded legacy version')
       localStorage.setItem(legacy,JSON.stringify([first]))
       get('refresh').click()
       await wait(()=>get('history').children.length===1&&!get('accept').disabled)
@@ -144,7 +149,7 @@ for(const mode of ['browser','SQLite'])for(const width of [360,1280]){
       req.setEncoding('utf8')
       req.on('data',s=>{if(body.length<65536)body+=s})
       req.on('end',()=>{
-        try{res.end(JSON.stringify(verifyReview(JSON.parse(body))))}
+        try{res.end(JSON.stringify(verifyReview(parseDocument(body))))}
         catch{res.writeHead(400);res.end()}
       })
       return

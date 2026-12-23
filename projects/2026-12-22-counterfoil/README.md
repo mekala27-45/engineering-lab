@@ -49,6 +49,24 @@ fixtures only. Fields are strict, dates are UTC service days in December 2026,
 counts and cents are nonnegative integers up to one billion per row. Each
 source is capped at 100,000 rows. Normalize the provider format before import.
 
+## Exact JSON imports
+
+A charge of `600.00000000000001` cents rounds to 600 in JavaScript. A revision
+of `1e-400` becomes zero. Both can pass an integer check after decoding.
+The [input reader](demo/json.mjs) checks the original number tokens and rejects
+repeated keys within an object, including escaped spellings of the same key.
+It accepts exact integer equivalents such as `600.0` and `6e2`. The CLI,
+review API and browser history import share this check. The extra pass costs
+a scan of the document and a set of field names per open object. Already
+rounded data from an upstream exporter cannot be recovered.
+
+Run `node --test tests.mjs` to repeat the decimal comparison. On 24,576
+synthetic tokens, exact rational arithmetic identified 5,130 safe integers
+and 19,446 invalid values. Checking only the decoded number let 10,260 of
+the invalid values through. The input reader agreed with the reference on
+every token. The grid intentionally includes underflow and near-integer
+values. These counts describe parser behavior, not real invoice prevalence.
+
 ## Reconciliation contract
 
 1. Validate both sources. Collapse identical replays by request ID and revision
@@ -115,6 +133,11 @@ browser profile. Clearing site data can erase it. The loopback server has no aut
 isolation. Keep it local. Use a separate database if changing fixtures.
 
 ## References
+
+[RFC 8259, section 6](https://www.rfc-editor.org/rfc/rfc8259.html#section-6)
+describes JSON number precision limits. [RFC 7493, section 2.3](https://www.rfc-editor.org/rfc/rfc7493.html#section-2.3)
+defines duplicate names after escape processing. Counterfoil applies those
+checks to its own integer-only schema.
 
 The [HTML storage specification](https://html.spec.whatwg.org/multipage/webstorage.html)
 explains why a read followed by a write in localStorage can lose an update.

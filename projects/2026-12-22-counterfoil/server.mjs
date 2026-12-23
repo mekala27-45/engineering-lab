@@ -1,3 +1,4 @@
+import {parseDocument} from './demo/json.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
@@ -32,7 +33,7 @@ export function service(path) {
       return 200
     } catch(e){db.exec('ROLLBACK');throw e}
   }
-  const assets=new Map(['index.html','style.css','app.mjs','reviews.mjs','engine.mjs','samples.mjs','results.json'].map(n=>['/'+n,n]))
+  const assets=new Map(['index.html','style.css','app.mjs','reviews.mjs','json.mjs','engine.mjs','samples.mjs','results.json'].map(n=>['/'+n,n]))
   const server=createServer(async(req,res)=>{
     const send=(status,obj,type='application/json')=>{
       res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
@@ -60,7 +61,7 @@ export function service(path) {
       req.setEncoding('utf8')
       for await(const part of req) raw+=part
       let data
-      try{data=JSON.parse(raw)}catch{return send(400,{error:'invalid JSON'})}
+      try{data=parseDocument(raw)}catch{return send(400,{error:'invalid JSON'})}
       const code=decide(mode,data)
       send(code,code===200?history.all(mode):{error:code===409?'stale or repeated decision':'invalid decision'})
     }catch{send(503,{error:'store unavailable'})}

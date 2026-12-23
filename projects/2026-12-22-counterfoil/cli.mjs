@@ -1,3 +1,4 @@
+import {parseDocument} from './demo/json.mjs'
 import {readFileSync} from 'node:fs'
 import {isDeepStrictEqual} from 'node:util'
 import {pathToFileURL} from 'node:url'
@@ -22,7 +23,7 @@ export function verifyReview(bundle) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2)
-  const read = path => JSON.parse(readFileSync(path,'utf8'))
+  const read = path => parseDocument(readFileSync(path,'utf8'))
   try {
     const verify = args[0] === '--verify-review'
     if (verify ? args.length !== 2 : args.length > 1) {
