@@ -26,6 +26,17 @@ class StudyTests(unittest.TestCase):
             self.assertEqual(result["total"], 400)
             self.assertGreaterEqual(result["correct"], 330)
 
+    def test_input_trials_compare_one_control_and_five_changes(self):
+        control, *changed = self.result["input_trials"]
+        self.assertEqual(control["input"], self.result["training_input"])
+        self.assertTrue(control["count_accepts"] and control["resume_accepts"])
+        self.assertEqual(control["step_after"], 98)
+        self.assertEqual(len(changed), 5)
+        self.assertEqual(sum(t["count_accepts"] for t in changed), 4)
+        for trial in changed:
+            self.assertFalse(trial["resume_accepts"])
+            self.assertEqual(trial["step_after"], 97)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,11 +4,46 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import dataclass
+import hashlib
 import math
 import random
+import struct
 
 
 PARAMETERS = ("w1", "b1", "w2", "b2")
+EPOCH_STRIDE = 104729
+
+
+class DataMismatch(ValueError):
+    """A checkpoint and the supplied training rows describe different inputs."""
+
+
+def training_identity(rows: list) -> dict:
+    """Fingerprint ordered finite feature pairs and binary labels in a fixed encoding."""
+    if not rows:
+        raise ValueError("empty training data")
+    digest = hashlib.sha256(b"shardproof/ordered-f64-f64-u8/v1\0")
+    for row in rows:
+        if not isinstance(row, (tuple, list)) or len(row) != 3:
+            raise ValueError("expected a pair of features and a label")
+        a, b, label = row
+        for feature in (a, b):
+            if not ((type(feature) is float and math.isfinite(feature))
+                    or (type(feature) is int and abs(feature) <= 2**53)):
+                raise ValueError("invalid training feature")
+        if type(label) is not int or label not in (0, 1):
+            raise ValueError("invalid binary label")
+        digest.update(struct.pack(">ddB", a, b, label))
+    return {"rows": len(rows), "sha256": digest.hexdigest()}
+
+
+def training_position(step: int, size: int, batch_size: int) -> tuple[int, int]:
+    """A completed final batch belongs to its old epoch until the next step."""
+    if step == 0:
+        return 0, 0
+    batches = (size + batch_size - 1) // batch_size
+    epoch, batch = divmod(step - 1, batches)
+    return epoch, min(size, (batch + 1) * batch_size)
 
 
 @dataclass(frozen=True)
@@ -48,6 +83,7 @@ def initial_state(config: Config = Config()) -> dict:
         "step": 0,
         "epoch": 0,
         "cursor": 0,
+        "data_id": None,
         "history": [],
         "config": config.__dict__.copy(),
     }
@@ -133,7 +169,7 @@ def reduce_gradients(worker_results: list[tuple[dict, float, int]], method: str)
 
 def _epoch_order(size: int, seed: int, epoch: int) -> list[int]:
     order = list(range(size))
-    random.Random(seed + 104729 * epoch).shuffle(order)
+    random.Random(seed + EPOCH_STRIDE * epoch).shuffle(order)
     return order
 
 
@@ -141,8 +177,19 @@ def train_to(state: dict, rows: list[tuple[float, float, int]], target_step: int
              workers: int = 3, reduction: str = "weighted") -> dict:
     """Advance a mutable state to an absolute optimizer step."""
     config = Config(**state["config"])
+    if type(target_step) is not int or type(config.batch_size) is not int or config.batch_size < 1:
+        raise ValueError("invalid target step or batch size")
+    if type(workers) is not int or workers < 1 or reduction not in {"weighted", "rank_mean"}:
+        raise ValueError("invalid worker count or reduction")
     if target_step < state["step"]:
         raise ValueError("cannot train backwards")
+    identity = training_identity(rows)
+    if state["data_id"] != identity and (state["step"] != 0 or state["data_id"] is not None):
+        raise DataMismatch("training data mismatch")
+    if (state["epoch"], state["cursor"]) != training_position(state["step"], len(rows), config.batch_size):
+        raise ValueError("inconsistent training position")
+    if target_step > state["step"]:
+        state["data_id"] = identity
     while state["step"] < target_step:
         order = _epoch_order(len(rows), config.seed, state["epoch"])
         if state["cursor"] >= len(rows):

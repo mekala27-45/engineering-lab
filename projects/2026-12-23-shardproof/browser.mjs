@@ -24,6 +24,22 @@ function exercise(){
     doc.querySelector('[data-fault="partial-save"]').click()
     if(!get('faultDetail').textContent.includes('manifest'))throw Error('partial flow')
     if(doc.querySelectorAll('#matrix i').length!==25||get('results').children.length!==3)throw Error('evidence flow')
+    const picker=get('inputCase')
+    if(picker.options.length!==6||!get('countDecision').textContent.includes('allow')
+      ||!get('inputDecision').textContent.includes('held at step 97'))throw Error('initial comparison')
+    for(const [index,option] of Array.from(picker.options).entries()){
+      picker.selectedIndex=index;picker.dispatchEvent(new Event('change'))
+      const match=option.text==='Identical copy',short=option.text==='Drop the last row'
+      if(!get('inputDecision').textContent.includes(match?'advanced to step 98':'held at step 97')
+        ||!get('countDecision').textContent.includes(short?'block':'allow')
+        ||(get('savedHash').textContent===get('nextHash').textContent)!==match
+        ||get('nextRows').textContent!==(short?'1199':'1200'))throw Error('input trial '+index)
+    }
+    if(get('restartTrace').children.length!==3||!get('restartDecision').textContent.includes('93 steps'))throw Error('restart evidence')
+    get('latestStrategy').click()
+    if(get('restartTrace').children.length!==1||!get('restartDecision').textContent.includes('stopped at step 140'))throw Error('baseline restart')
+    get('verifiedStrategy').click()
+    if(get('restartTrace').children.length!==3||!get('restartDecision').textContent.includes('Full state matched'))throw Error('verified restart')
     if(doc.documentElement.scrollWidth>frame.clientWidth)throw Error('interaction overflow')
     out.textContent='pass';fetch('/finished')
   }
@@ -52,7 +68,7 @@ for(const width of [360,1280]){
     const address='http://127.0.0.1:'+server.address().port+'/test'
     const {stdout}=await promisify(execFile)(process.env.CHROME||'google-chrome',['--headless','--disable-gpu','--disable-background-networking','--no-sandbox','--user-data-dir='+profile,'--dump-dom',address],{timeout:35000,maxBuffer:2_000_000})
     if(!stdout.includes('<output>pass</output>'))throw Error(stdout.slice(0,600))
-    console.log('Shardproof browser passed at '+width+'px with recovery, fault and evidence flows')
+    console.log('Shardproof browser passed at '+width+'px with recovery, faults, six input trials, restart selection and evidence')
   }finally{
     server.closeAllConnections();server.close();rmSync(profile,{recursive:true,force:true,maxRetries:3})
   }

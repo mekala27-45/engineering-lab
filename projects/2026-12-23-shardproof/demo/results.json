@@ -1,6 +1,6 @@
 {
   "checkpoint": {
-    "bytes": 8570,
+    "bytes": 8670,
     "exact_resume": true,
     "resume_workers": 2,
     "storage_shards": 3,
@@ -27,6 +27,68 @@
     }
   ],
   "holdout_examples": 400,
+  "input_trials": [
+    {
+      "count_accepts": true,
+      "input": {
+        "rows": 1200,
+        "sha256": "011112e8c8a4b8e1fd013efb2e917bdbd17f938060187f086ad3843a3898460f"
+      },
+      "name": "Identical copy",
+      "resume_accepts": true,
+      "step_after": 98
+    },
+    {
+      "count_accepts": true,
+      "input": {
+        "rows": 1200,
+        "sha256": "4c72b12befd5a1516300f4bf429332b6d4764924da8697d3d18ed27a802cd5e0"
+      },
+      "name": "Reverse row order",
+      "resume_accepts": false,
+      "step_after": 97
+    },
+    {
+      "count_accepts": true,
+      "input": {
+        "rows": 1200,
+        "sha256": "d6db3cda1c6b5177493751d1d70e9e22ccd8a7847d9b31243e7c39c2be1bbc6f"
+      },
+      "name": "Flip one label",
+      "resume_accepts": false,
+      "step_after": 97
+    },
+    {
+      "count_accepts": true,
+      "input": {
+        "rows": 1200,
+        "sha256": "c38208eb407b4263c897abef748e26ba5ca5d46cfea27adda7bb0ca844d5d58a"
+      },
+      "name": "Edit one feature",
+      "resume_accepts": false,
+      "step_after": 97
+    },
+    {
+      "count_accepts": false,
+      "input": {
+        "rows": 1199,
+        "sha256": "8bf9b397c70ea94c2159033984a73973185abac1ea9d6240c834fd3b98bf84de"
+      },
+      "name": "Drop the last row",
+      "resume_accepts": false,
+      "step_after": 97
+    },
+    {
+      "count_accepts": true,
+      "input": {
+        "rows": 1200,
+        "sha256": "2979fa3e66f4d7ef547f6fb7c2bcf81f8436b4902aae516eb4dd2f2f60ca2dbc"
+      },
+      "name": "Replace the split",
+      "resume_accepts": false,
+      "step_after": 97
+    }
+  ],
   "limits": [
     "CPU simulation with a small neural network, not a GPU collective benchmark.",
     "Deterministic equality is scoped to this Python runtime and implementation.",
@@ -70,6 +132,41 @@
       "loss": 0.44483656,
       "total": 400
     }
+  },
+  "restart": {
+    "attempts": [
+      {
+        "reason": "unpublished-staging",
+        "step": null
+      },
+      {
+        "reason": "invalid-generation",
+        "step": 140
+      },
+      {
+        "reason": "selected",
+        "step": 97
+      }
+    ],
+    "baseline_resumed": false,
+    "full_state_exact": true,
+    "holdout": {
+      "accuracy": 0.73,
+      "correct": 292,
+      "loss": 0.60319529,
+      "total": 400
+    },
+    "input_preserved": true,
+    "newest_step": 140,
+    "published": "step-000000000190",
+    "reference_sha256": "87bc48b192a67ca7e4642bf340127c21c5725599ebef462b60a63a17457d3b4a",
+    "replayed_steps": 93,
+    "source": "step-000000000097",
+    "source_step": 97,
+    "staging_generations": 1,
+    "state_sha256": "87bc48b192a67ca7e4642bf340127c21c5725599ebef462b60a63a17457d3b4a",
+    "target_step": 190,
+    "writer_exit": 73
   },
   "seed": 271828,
   "steps": 240,
@@ -713,5 +810,9 @@
       }
     ]
   },
-  "train_examples": 1200
+  "train_examples": 1200,
+  "training_input": {
+    "rows": 1200,
+    "sha256": "011112e8c8a4b8e1fd013efb2e917bdbd17f938060187f086ad3843a3898460f"
+  }
 }

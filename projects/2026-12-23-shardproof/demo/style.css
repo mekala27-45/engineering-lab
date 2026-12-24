@@ -7,3 +7,26 @@
 .evidence{padding-block:62px}.evidence h2{margin:12px 0 34px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--line)}th{font:10px ui-monospace,monospace;text-transform:uppercase;color:var(--muted)}td:nth-child(n+2){font-family:ui-monospace,monospace}td:last-child{font-size:11px;word-break:break-all}.stress{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:28px;margin-top:36px;padding:25px 0;border-block:1px solid var(--line)}.stress h3{margin-bottom:4px}.stress p{margin:0;color:var(--muted)}#matrix{display:grid;grid-template-columns:repeat(5,15px);gap:5px}#matrix i{display:block;width:15px;height:15px;background:var(--green)}.stress>strong{font:700 27px ui-monospace,monospace}details{margin-top:25px}summary{cursor:pointer;font-weight:bold}details li{margin:7px 0;color:var(--muted)}footer{border-top:1px solid var(--ink);min-height:80px;display:flex;justify-content:space-between;align-items:center;font:11px ui-monospace,monospace;text-transform:uppercase}footer p{margin:0}
 @media(max-width:780px){header{grid-template-columns:1fr auto}header p{display:none}h1 br{display:none}.notebook{display:block}aside{border-right:0;border-bottom:1px solid var(--ink);padding:23px 0}aside ol{grid-template-columns:repeat(4,1fr);gap:8px}aside li{display:block}aside li:not(:last-child):after{display:none}aside b{margin-bottom:7px}.trace{padding:36px 0}.fault-lab{grid-template-columns:1fr}.disk{grid-template-columns:repeat(3,1fr)}.readout{grid-template-columns:1fr 1fr}.readout>div:nth-child(3){grid-column:1/-1}.stress{grid-template-columns:1fr auto}.stress>strong{grid-column:1/-1}.run-facts{display:grid;grid-template-columns:1fr 1fr}.run-facts span{border-right:0;margin:0}.plot-wrap{margin-inline:-16px}.evidence{overflow:hidden}table{font-size:12px}th,td{padding:10px 5px}td:last-child{max-width:100px}.hero{padding-top:38px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,1.1fr);gap:clamp(24px,6vw,90px);border-bottom:1px solid var(--ink);padding:50px 0;align-items:center}
+.inputs h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.045em;line-height:1;margin-bottom:16px}
+.inputs label{display:block;font-size:14px;font-weight:700;margin:20px 0 6px}
+.inputs select{width:100%;max-width:340px;padding:11px;background:#fffdf8;color:var(--ink);font:inherit;border:1px solid var(--ink)}
+.inputs select:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.comparison{min-width:0;font:14px/1.6 ui-monospace,monospace}
+.comparison>div{display:grid;grid-template-columns:1fr .7fr 1.4fr;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
+.comparison>div:first-child{font-size:12px;border-color:var(--ink)}
+.comparison p{margin:14px 0 0}
+#inputDecision{border-left:4px solid var(--green);background:#dce9de;padding:12px}
+#inputDecision.held{border-color:#ab381c;background:#f9dfd4}
+@media(max-width:780px){.inputs{grid-template-columns:minmax(0,1fr);padding-block:36px}.comparison{font-size:13px}.comparison code{overflow-wrap:anywhere}}
+.restart{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,6vw,90px);padding:50px 0;border-bottom:1px solid var(--ink);align-items:start}
+.restart h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.045em;line-height:1;margin-bottom:16px}
+.restart .paths{margin-top:18px}
+.restart-log{background:#f9f7f1;border-top:1px solid var(--ink);padding:16px 20px;min-width:0;font:14px/1.5 ui-monospace,monospace}
+.restart-log ol{list-style:none;padding:0;margin:0}
+.restart-log li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;border-bottom:1px solid var(--line);padding:12px 0}
+.restart-log li strong{font-size:12px;text-align:right;color:var(--muted)}
+.restart-log li.selected strong{color:var(--green)}
+.restart-log p{margin:16px 0 0;border-left:4px solid var(--green);padding:12px;background:#dce9de}
+.restart-log p.held{border-color:#ab381c;background:#f9dfd4}
+@media(max-width:780px){.restart{grid-template-columns:minmax(0,1fr);padding-block:36px}.restart-log{padding:12px;font-size:13px}}

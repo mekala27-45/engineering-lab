@@ -34,3 +34,23 @@ test('HTML connects the required accessible controls',async()=>{
   }
   assert.match(html,/aria-live="polite"/)
 })
+
+test('input decisions agree with the measured row counts and full fingerprints',()=>{
+  assert.equal(results.input_trials.length,6)
+  for(const trial of results.input_trials){
+    assert.match(trial.input.sha256,/^[0-9a-f]{64}$/)
+    assert.equal(trial.count_accepts,trial.input.rows===results.training_input.rows)
+    assert.equal(trial.resume_accepts,trial.input.sha256===results.training_input.sha256)
+    assert.equal(trial.step_after,results.crash_step+Number(trial.resume_accepts))
+  }
+})
+
+test('fresh-process restart evidence distinguishes failed baseline and exact replay',()=>{
+  const run=results.restart
+  assert.equal(run.baseline_resumed,false)
+  assert.equal(run.full_state_exact,true)
+  assert.equal(run.input_preserved,true)
+  assert.equal(run.state_sha256,run.reference_sha256)
+  assert.equal(run.replayed_steps,run.target_step-run.source_step)
+  assert.deepEqual(run.attempts.map(row=>row.reason),['unpublished-staging','invalid-generation','selected'])
+})
