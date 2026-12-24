@@ -78,6 +78,21 @@
     </div>
   </section>
 
+  <section id="restart" class="restart" aria-labelledby="restart-title">
+    <div>
+      <h2 id="restart-title">Find a usable generation.</h2>
+      <p>Replay the measured process restart. The writer exited before publishing step 160, and the latest committed generation was damaged.</p>
+      <div class="paths" role="group" aria-label="Checkpoint selection strategy">
+        <button id="latestStrategy" aria-pressed="false">Newest name</button>
+        <button id="verifiedStrategy" aria-pressed="true">Verified fallback</button>
+      </div>
+    </div>
+    <div class="restart-log" aria-live="polite" aria-atomic="true">
+      <ol id="restartTrace" aria-label="Recovery attempts"></ol>
+      <p id="restartDecision"></p>
+    </div>
+  </section>
+
   <section id="evidence" class="evidence" aria-labelledby="evidence-title">
     <div class="section-number">03 / EVIDENCE</div><h2 id="evidence-title">The denominator stays visible.</h2>
     <table><thead><tr><th>Run</th><th>Holdout</th><th>Loss</th><th>Model identity</th></tr></thead><tbody id="results"></tbody></table>

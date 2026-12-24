@@ -1,0 +1,114 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from checkpoint import CheckpointError, load_checkpoint, save_checkpoint
+from recover import NoRecovery, generation_name, select_generation, state_digest
+from restart_study import inventory, run_restart_study
+from trainer import Config, dataset, initial_state, train_to
+
+
+class RecoveryTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.rows, _ = dataset()
+
+    def save(self, name_step, actual_step=None, rows=None, config=Config()):
+        state = train_to(initial_state(config), self.rows if rows is None else rows,
+                         name_step if actual_step is None else actual_step)
+        return save_checkpoint(self.root / generation_name(name_step), state)
+
+    def test_fresh_process_replays_exact_full_state_without_mutation(self):
+        result = run_restart_study()
+        self.assertEqual(result["writer_exit"], 73)
+        self.assertFalse(result["baseline_resumed"])
+        self.assertTrue(result["full_state_exact"] and result["input_preserved"])
+        self.assertEqual(result["state_sha256"], result["reference_sha256"])
+        self.assertEqual((result["source_step"], result["target_step"], result["replayed_steps"]), (97, 190, 93))
+        self.assertEqual(result["attempts"], [{"step": None, "reason": "unpublished-staging"},
+                                              {"step": 140, "reason": "invalid-generation"},
+                                              {"step": 97, "reason": "selected"}])
+
+    def test_selection_uses_verified_step_identity_config_and_target(self):
+        good = self.save(10)
+        self.save(20, actual_step=19)
+        self.save(30, rows=dataset(452)[0])
+        self.save(40, config=Config(seed=42))
+        self.save(50)
+        (self.root / generation_name(45)).symlink_to(good, target_is_directory=True)
+        (self.root / generation_name(35)).write_text("not a checkpoint")
+        (self.root / ".partial-unpublished").mkdir()
+        (self.root / "unrelated").write_text("ignored")
+        before = inventory(self.root)
+        selected, state, attempts = select_generation(self.root, self.rows, Config(), 49)
+        self.assertEqual(selected, good)
+        self.assertEqual(state, load_checkpoint(good))
+        self.assertEqual(attempts, [{"step": None, "reason": "unpublished-staging"},
+                                    {"step": 50, "reason": "outside-target"},
+                                    {"step": 45, "reason": "invalid-generation"},
+                                    {"step": 40, "reason": "config-mismatch"},
+                                    {"step": 35, "reason": "invalid-generation"},
+                                    {"step": 30, "reason": "data-mismatch"},
+                                    {"step": 20, "reason": "step-mismatch"},
+                                    {"step": 10, "reason": "selected"}])
+        self.assertEqual(before, inventory(self.root))
+
+    def test_equal_target_selects_without_backwards_training(self):
+        path = self.save(12)
+        selected, state, _ = select_generation(self.root, self.rows, Config(), 12)
+        self.assertEqual(selected, path)
+        self.assertEqual(state["step"], 12)
+
+    def test_no_compatible_generation_never_restarts_from_scratch(self):
+        self.save(10, rows=dataset(452)[0])
+        self.save(20)
+        with self.assertRaises(NoRecovery) as raised:
+            select_generation(self.root, self.rows, Config(), 15)
+        self.assertEqual(raised.exception.attempts, [{"step": 20, "reason": "outside-target"},
+                                                     {"step": 10, "reason": "data-mismatch"}])
+        destination = self.root / "result"
+        result = self.cli("resume", str(self.root), "--step", "15", "--out-root", str(destination))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("no compatible", json.loads(result.stderr)["error"])
+        self.assertFalse(destination.exists())
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, str(Path(__file__).with_name("recover.py")), *args],
+                              capture_output=True, text=True, timeout=20)
+
+    def test_cli_write_resume_and_duplicate_output(self):
+        result = self.cli("write", str(self.root), "--step", "10")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["published"], generation_name(10))
+        output = self.root / "out"
+        args = ("resume", str(self.root), "--step", "20", "--out-root", str(output))
+        result = self.cli(*args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected = train_to(initial_state(), self.rows, 20)
+        self.assertEqual(json.loads(result.stdout)["state_sha256"], state_digest(expected))
+        before = inventory(output)
+        duplicate = self.cli(*args)
+        self.assertEqual(duplicate.returncode, 2)
+        self.assertIn("already exists", json.loads(duplicate.stderr)["error"])
+        self.assertEqual(before, inventory(output))
+
+    def test_invalid_root_and_bounded_cli(self):
+        with self.assertRaises(CheckpointError):
+            select_generation(self.root / "missing", self.rows, Config(), 30)
+        alias = self.root / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(CheckpointError):
+            select_generation(alias, self.rows, Config(), 30)
+        for step in ("0", "-1", "2001"):
+            result = self.cli("write", str(self.root), "--step", step)
+            self.assertEqual(result.returncode, 2)
+        self.assertEqual(list(self.root.glob("step-*")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

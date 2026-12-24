@@ -19,3 +19,14 @@
 #inputDecision{border-left:4px solid var(--green);background:#dce9de;padding:12px}
 #inputDecision.held{border-color:#ab381c;background:#f9dfd4}
 @media(max-width:780px){.inputs{grid-template-columns:minmax(0,1fr);padding-block:36px}.comparison{font-size:13px}.comparison code{overflow-wrap:anywhere}}
+.restart{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,6vw,90px);padding:50px 0;border-bottom:1px solid var(--ink);align-items:start}
+.restart h2{font-size:clamp(30px,4vw,52px);letter-spacing:-.045em;line-height:1;margin-bottom:16px}
+.restart .paths{margin-top:18px}
+.restart-log{background:#f9f7f1;border-top:1px solid var(--ink);padding:16px 20px;min-width:0;font:14px/1.5 ui-monospace,monospace}
+.restart-log ol{list-style:none;padding:0;margin:0}
+.restart-log li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;border-bottom:1px solid var(--line);padding:12px 0}
+.restart-log li strong{font-size:12px;text-align:right;color:var(--muted)}
+.restart-log li.selected strong{color:var(--green)}
+.restart-log p{margin:16px 0 0;border-left:4px solid var(--green);padding:12px;background:#dce9de}
+.restart-log p.held{border-color:#ab381c;background:#f9dfd4}
+@media(max-width:780px){.restart{grid-template-columns:minmax(0,1fr);padding-block:36px}.restart-log{padding:12px;font-size:13px}}

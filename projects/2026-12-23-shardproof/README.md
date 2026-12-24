@@ -73,6 +73,50 @@ visible generation and arrange a successful parent sync before treating it
 as durable. Never delete or silently overwrite it as a retry. Interrupted
 staging directories stay available for inspection and are rejected by the loader.
 
+## Recover the newest usable checkpoint
+
+Run the fresh-process experiment with `python3 restart_study.py`. A writer
+trains with three workers, saves at steps 97 and 140, then exits immediately
+before publishing step 160. The fixture appends a byte to one shard of the
+step-140 generation. A separate process runs the recovery CLI and writes a
+new generation in a separate output directory. Both processes run the real
+trainer and filesystem code. An uninterrupted run provides the reference.
+
+| Selection rule | Observed in this experiment |
+| --- | --- |
+| Highest committed-looking name | Step 140 is damaged; restart stops |
+| Highest compatible, verified step | Step 160 staging skipped, step 140 rejected, step 97 selected |
+| Recovered generation | Step 190, after replaying 93 optimizer steps |
+| Full-state identity | Exact SHA-256 and equality with the uninterrupted state |
+| Holdout at step 190 | 292/400 correct in this three-worker run |
+| Original input files | All byte hashes unchanged |
+
+Try the CLI on an empty, dedicated directory. Each command runs on synthetic
+data and uses the same run configuration and worker count by default.
+
+```bash
+root=$(mktemp -d)
+python3 recover.py write "$root/input" --step 97
+python3 recover.py write "$root/input" --step 140
+python3 recover.py resume "$root/input" --step 190 --out-root "$root/output"
+```
+
+The selector ignores unpublished stages and unknown names, considers canonical
+`step-NNNNNNNNNNNN` names at or below the requested target, validates the full
+generation, and checks the internal step, ordered training split and config.
+It returns an audit of decisions in descending candidate order. If no compatible
+checkpoint exists, it exits with status 2 without training from scratch or
+writing output. A publication with uncertain durability exits with status 3.
+Existing output is never replaced. The CLI caps the requested training run at
+2,000 optimizer steps. The catalog assumes a trusted stable directory and a
+single logical training run per root. The config does not record worker-count
+history or reduction history; exact equality here uses the same three-worker
+weighted schedule throughout. The earlier topology experiment is separate.
+
+The browser's **Find a usable generation** section compares the two measured
+selection rules. It reads the regenerated evidence and does not simulate
+training in the browser.
+
 ## Can step 98 run?
 
 In the notebook, choose **Flip one label**. Both inputs have 1,200 rows and
@@ -140,7 +184,9 @@ must remain readable and the completed staging directory must be rejected.
    verifies a generation before returning state.
 3. `study.py` runs the reference, verified and model-only paths plus 25 crash
    and topology combinations.
-4. `demo/` presents the generated evidence as a responsive training notebook.
+4. `recover.py` selects a verified generation and provides the write/resume CLI.
+   `restart_study.py` exercises the CLI in a fresh process after a writer exits.
+5. `demo/` presents the generated evidence as a responsive training notebook.
 
 ## Design tradeoff
 
@@ -190,6 +236,8 @@ ordering. They do not simulate storage-level power loss.
   explains file synchronization and why the directory entry needs its own sync.
 - [PyTorch checkpoint tutorial](https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html)
   explains why a training restart needs optimizer and other training state.
+- [TensorFlow CheckpointManager](https://www.tensorflow.org/api_docs/python/tf/train/CheckpointManager)
+  describes tracking a sequence of checkpoints and restoring a latest checkpoint.
 
 All fixtures are generated locally. The project contains no model download,
 external dataset, account data or service credential.

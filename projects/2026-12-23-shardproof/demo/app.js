@@ -57,6 +57,27 @@ function showInput(){
     : 'Fingerprint changed. Training held at step '+trial.step_after+'.'
 }
 
+function showRestart(useFallback){
+  const run=data.restart
+  $('verifiedStrategy').setAttribute('aria-pressed',String(useFallback))
+  $('latestStrategy').setAttribute('aria-pressed',String(!useFallback))
+  const list=$('restartTrace');list.replaceChildren()
+  const rows=useFallback?run.attempts:run.attempts.filter(row=>row.step===run.newest_step)
+  const reasons={'unpublished-staging':'Held · unpublished','invalid-generation':'Held · invalid','selected':'Selected'}
+  for(const attempt of rows){
+    const item=document.createElement('li'),name=document.createElement('span'),status=document.createElement('strong')
+    name.textContent=attempt.step===null?'Staging directory':'Step '+attempt.step
+    status.textContent=reasons[attempt.reason]||attempt.reason
+    if(attempt.reason==='selected')item.className='selected'
+    item.append(name,status);list.append(item)
+  }
+  const decision=$('restartDecision')
+  decision.classList.toggle('held',!useFallback)
+  decision.textContent=useFallback
+    ? 'Replayed '+run.replayed_steps+' steps to '+run.target_step+'. Full state matched the reference; all input files preserved.'
+    : 'Restart stopped at step '+run.newest_step+'. No fallback attempted.'
+}
+
 function evidence(){
   const picker=$('inputCase')
   for(const trial of data.input_trials)picker.add(new Option(trial.name))
@@ -64,6 +85,9 @@ function evidence(){
   if(picker.selectedIndex<0)throw Error('missing input comparison')
   picker.onchange=showInput
   showInput()
+  $('latestStrategy').onclick=()=>showRestart(false)
+  $('verifiedStrategy').onclick=()=>showRestart(true)
+  showRestart(true)
   const body=$('results')
   for(const key of ['uninterrupted','verified','model_only']){
     const row=data.recovery[key],tr=document.createElement('tr')
@@ -81,7 +105,8 @@ try{
   const response=await fetch('./results.json')
   if(!response.ok)throw Error('results unavailable')
   data=await response.json()
-  if(!data.checkpoint.exact_resume||data.checkpoint.stress_exact!==25||data.faults.some(row=>!row.held))throw Error('evidence failed')
+  if(!data.checkpoint.exact_resume||data.checkpoint.stress_exact!==25||data.faults.some(row=>!row.held)
+    ||!data.restart.full_state_exact||!data.restart.input_preserved||data.restart.baseline_resumed)throw Error('evidence failed')
   document.querySelectorAll('[data-path]').forEach(button=>button.onclick=selectPath)
   document.querySelectorAll('[data-fault]').forEach(button=>button.onclick=selectFault)
   $('step').oninput=draw

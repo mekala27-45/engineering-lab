@@ -133,6 +133,41 @@
       "total": 400
     }
   },
+  "restart": {
+    "attempts": [
+      {
+        "reason": "unpublished-staging",
+        "step": null
+      },
+      {
+        "reason": "invalid-generation",
+        "step": 140
+      },
+      {
+        "reason": "selected",
+        "step": 97
+      }
+    ],
+    "baseline_resumed": false,
+    "full_state_exact": true,
+    "holdout": {
+      "accuracy": 0.73,
+      "correct": 292,
+      "loss": 0.60319529,
+      "total": 400
+    },
+    "input_preserved": true,
+    "newest_step": 140,
+    "published": "step-000000000190",
+    "reference_sha256": "87bc48b192a67ca7e4642bf340127c21c5725599ebef462b60a63a17457d3b4a",
+    "replayed_steps": 93,
+    "source": "step-000000000097",
+    "source_step": 97,
+    "staging_generations": 1,
+    "state_sha256": "87bc48b192a67ca7e4642bf340127c21c5725599ebef462b60a63a17457d3b4a",
+    "target_step": 190,
+    "writer_exit": 73
+  },
   "seed": 271828,
   "steps": 240,
   "stress": [

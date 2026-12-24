@@ -10,6 +10,7 @@ import shutil
 import tempfile
 
 from checkpoint import CheckpointError, load_checkpoint, save_checkpoint
+from restart_study import run_restart_study
 from trainer import (Config, DataMismatch, EPOCH_STRIDE, clone, dataset, evaluate,
                      initial_state, parameter_vector, train_to, training_identity)
 
@@ -133,6 +134,7 @@ def run_study() -> dict:
             "crash_step": CRASH,
             "training_input": before["data_id"],
             "input_trials": input_trials(checkpoint, train),
+            "restart": run_restart_study(),
             "checkpoint": {"storage_shards": 3, "resume_workers": 2,
                            "bytes": checkpoint_bytes, "exact_resume": exact,
                            "stress_exact": sum(row["exact"] for row in stress),
