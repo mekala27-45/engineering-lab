@@ -107,7 +107,11 @@ generation, and checks the internal step, ordered training split and config.
 It returns an audit of decisions in descending candidate order. If no compatible
 checkpoint exists, it exits with status 2 without training from scratch or
 writing output. A publication with uncertain durability exits with status 3.
-Existing output is never replaced. The CLI caps the requested training run at
+Existing output is never replaced. The output root may be a sibling of input
+generations, such as `input/out`. Paths inside an input generation or staging
+directory, including aliases, are rejected before replay because adding a
+directory would invalidate the original file set.
+The CLI caps the requested training run at
 2,000 optimizer steps. Without receipts, use one trusted run per stable directory.
 
 ### When two runs share a checkpoint directory
@@ -117,7 +121,8 @@ write receipts outside the checkpoint directory in a trusted, append-only
 log for one run. Each JSON line names a generation in `published` and pins its
 full state in `state_sha256`. The optional `--receipts` filter skips unlisted
 names and mismatched states. Empty, malformed or duplicate entries stop the
-restore. A missing receipt can cost extra replay. A modified log can authorize
+restore, including `NaN` and infinite constants in optional fields.
+A missing receipt can cost extra replay. A modified log can authorize
 an unintended state. The log provides no authentication or execution history.
 
 Run `python3 -m unittest test_recover.RecoveryTests.test_mixed_runs_fall_back_to_exact_recorded_state`.

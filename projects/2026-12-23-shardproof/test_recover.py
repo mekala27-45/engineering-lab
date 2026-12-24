@@ -123,6 +123,33 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(load_checkpoint(target / generation_name(30)), expected)
         self.assertEqual(inventory(source), before)
 
+    def test_resume_preserves_selected_and_older_generations(self):
+        older = self.save(10)
+        selected = self.save(20)
+        staging = self.root / ".partial-interrupted"
+        staging.mkdir()
+        before = inventory(self.root)
+        for output in (selected, older / "child", staging, staging / ".." / selected.name):
+            with self.subTest(output=output):
+                result = self.cli("resume", str(self.root), "--step", "30", "--out-root", str(output))
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("output root", json.loads(result.stderr)["error"])
+                self.assertEqual(inventory(self.root), before)
+                self.assertEqual(load_checkpoint(older)["step"], 10)
+                self.assertEqual(load_checkpoint(selected)["step"], 20)
+                self.assertEqual(list(staging.iterdir()), [])
+
+    def test_resume_rejects_output_alias_to_a_generation(self):
+        source = self.save(10)
+        alias = self.root / "alias"
+        alias.symlink_to(source, target_is_directory=True)
+        before = inventory(self.root)
+        result = self.cli("resume", str(self.root), "--step", "20", "--out-root", str(alias / "new"))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("output root", json.loads(result.stderr)["error"])
+        self.assertEqual(inventory(self.root), before)
+        self.assertEqual(load_checkpoint(source)["step"], 10)
+
     def test_receipts_never_fall_back_to_unlisted_state(self):
         self.save(10)
         receipts = self.root / "trusted.jsonl"
@@ -145,6 +172,15 @@ class RecoveryTests(unittest.TestCase):
             with self.subTest(content=content):
                 path.write_text(content)
                 with self.assertRaises(ValueError):
+                    read_receipts(path)
+
+    def test_nonfinite_receipt_metadata_stops_recovery(self):
+        path = self.root / "receipts"
+        for constant in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(constant=constant):
+                path.write_text('{"published":"step-000000000010","state_sha256":"' + "a" * 64
+                                + '","holdout":{"loss":' + constant + '}}')
+                with self.assertRaisesRegex(ValueError, "invalid or duplicate receipt at line 1"):
                     read_receipts(path)
 
     def test_invalid_root_and_bounded_cli(self):

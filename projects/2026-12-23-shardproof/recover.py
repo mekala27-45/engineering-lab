@@ -44,11 +44,14 @@ def unique_fields(pairs):
 
 def read_receipts(path: Path) -> dict[str, str]:
     """Read a separately maintained JSONL allowlist of published state digests."""
+    def reject_constant(value: str) -> None:
+        raise ValueError(f"non-finite JSON constant: {value}")
+
     receipts = {}
     with path.open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
             try:
-                record = json.loads(line, object_pairs_hook=unique_fields)
+                record = json.loads(line, object_pairs_hook=unique_fields, parse_constant=reject_constant)
                 name, digest = record["published"], record["state_sha256"]
                 if (not isinstance(name, str) or not GENERATION.fullmatch(name)
                         or name == "step-000000000000" or name in receipts
@@ -109,6 +112,14 @@ def resume(root: Path, rows: list, holdout: list, config: Config, target: int,
            workers: int, shards: int, output_root: Path,
            receipts: dict[str, str] | None = None) -> dict:
     selected, state, attempts = select_generation(root, rows, config, target, receipts)
+    # Adding a subdirectory invalidates a checkpoint's exact file set.
+    # Use the checked path for publication as well, including through aliases.
+    output_root = output_root.resolve()
+    source_root = selected.parent.resolve()
+    if output_root.is_relative_to(source_root):
+        parts = output_root.relative_to(source_root).parts
+        if parts and (GENERATION.fullmatch(parts[0]) or parts[0].startswith(".partial-")):
+            raise CheckpointError("output root would modify an input generation")
     source_step = state["step"]
     train_to(state, rows, target, workers=workers)
     destination = output_root / generation_name(target)
