@@ -35,6 +35,14 @@ The loader refuses missing shards, changed bytes, extra files, interrupted
 saves, unsafe paths, invalid layouts and non-finite values. It never repairs or
 deletes the evidence automatically.
 
+Checksums alone are insufficient: a structurally invalid payload can still
+have a matching digest. The loader also checks exact shard filenames and
+ranges, model and optimizer tensor shapes, configuration, optimizer-step
+history and plausible cursor bounds. Duplicate JSON object keys are rejected.
+A `.partial-*` directory is never considered a committed generation, even
+if its manifest is complete. The same metadata contract is checked before
+writing a new generation.
+
 ## Acceptance criteria and observed results
 
 All numbers below come from `demo/results.json` and are regenerated during
@@ -61,6 +69,11 @@ published result denominators. Browser checks exercise recovery selection,
 the step scrubber, four fault injections and the evidence table at 360 and
 1280 pixels.
 
+The checkpoint regression suite also rehashes ten invalid trainer metadata
+variants, exercises seven malformed shard/manifest cases and runs a child
+process that exits immediately before the atomic rename. The prior generation
+must remain readable and the completed staging directory must be rejected.
+
 ## Architecture
 
 1. `trainer.py` owns deterministic data generation, forward and backward
@@ -84,7 +97,10 @@ This is a bounded CPU simulation with a small network. It does not measure GPU
 collective, object-store or multi-node performance. Exact equality is scoped
 to this Python implementation and runtime. SHA-256 detects changed local
 bytes, but the manifest is not signed and cannot prove who created it. The
-synthetic data does not estimate production model quality.
+synthetic data does not estimate production model quality. Cursor validation
+checks plausibility, not the identity or size of the original training data.
+The process-exit test does not simulate storage-level power loss, and the
+filesystem protocol is intended for one writer per generation.
 
 ## Sources
 
@@ -96,6 +112,10 @@ synthetic data does not estimate production model quality.
   explains the scope and cost of deterministic execution.
 - [MLPerf Storage checkpointing workload](https://mlcommons.org/2025/08/storage-2-checkpointing/)
   motivates complete checkpoint save and load behavior at training scale.
+- [Python JSON decoder](https://docs.python.org/3/library/json.html) documents
+  duplicate keys and non-standard numeric constants.
+- [PyTorch checkpoint tutorial](https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html)
+  explains why a training restart needs optimizer and other training state.
 
 All fixtures are generated locally. The project contains no model download,
 external dataset, account data or service credential.
