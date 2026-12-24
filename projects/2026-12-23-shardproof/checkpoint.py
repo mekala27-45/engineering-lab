@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+import ctypes
+import errno
 import json
 import math
 import os
 from pathlib import Path
 import tempfile
+import sys
 
 from trainer import PARAMETERS, training_position
 
@@ -17,6 +20,57 @@ FORMAT = "shardproof/v2"
 
 class CheckpointError(ValueError):
     pass
+
+
+class PublicationUncertainError(CheckpointError):
+    """The complete generation is visible, but its directory sync failed."""
+
+
+def _sync_directory(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _ensure_parent(path: Path) -> None:
+    """Persist any newly created ancestor entries from the top down."""
+    missing = []
+    ancestor = path
+    while not ancestor.exists():
+        missing.append(ancestor)
+        ancestor = ancestor.parent
+    for folder in reversed(missing):
+        folder.mkdir(exist_ok=True)
+        _sync_directory(folder.parent)
+
+
+def _write_synced(path: Path, data: bytes) -> None:
+    with path.open("xb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def _rename_noreplace(staging: Path, destination: Path) -> None:
+    """Publish an existing directory without replacing any destination on Linux."""
+    if sys.platform != "linux":
+        raise CheckpointError("publication requires Linux renameat2 support")
+    rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
+    if rename is None:
+        raise CheckpointError("publication requires libc renameat2 support")
+    rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    rename.restype = ctypes.c_int
+    # AT_FDCWD = -100; RENAME_NOREPLACE = 1 (Linux UAPI).
+    if rename(-100, os.fsencode(staging), -100, os.fsencode(destination), 1) == 0:
+        return
+    error = ctypes.get_errno()
+    if error in (errno.EEXIST, errno.ENOTEMPTY):
+        raise CheckpointError("checkpoint generation already exists")
+    if error in (errno.ENOSYS, errno.EINVAL, errno.EOPNOTSUPP):
+        raise CheckpointError("filesystem does not support atomic no-replace publication")
+    raise OSError(error, os.strerror(error), str(destination))
 
 
 def _canonical(value: object) -> bytes:
@@ -111,16 +165,18 @@ def _flatten(state: dict) -> tuple[list[float], list[float], dict[str, int]]:
 
 def save_checkpoint(destination: Path | str, state: dict, storage_shards: int = 3,
                     interrupt_after: int | None = None) -> Path:
-    """Write all pieces to a staging directory, then atomically publish it."""
+    """Sync a complete generation, publish without replacement, sync its parent."""
     destination = Path(destination)
     if destination.name.startswith(".partial-"):
         raise CheckpointError("reserved staging name")
     if destination.exists() or destination.is_symlink():
         raise CheckpointError("checkpoint generation already exists")
-    destination.parent.mkdir(parents=True, exist_ok=True)
     params, velocity, lengths = _flatten(state)
     if not _integer(storage_shards, 1) or storage_shards > len(params):
         raise CheckpointError("invalid storage shard count")
+    if sys.platform != "linux":
+        raise CheckpointError("publication requires Linux renameat2 support")
+    _ensure_parent(destination.parent)
     staging = Path(tempfile.mkdtemp(prefix=".partial-", dir=destination.parent))
     files = []
     try:
@@ -131,7 +187,7 @@ def save_checkpoint(destination: Path | str, state: dict, storage_shards: int = 
                        "params": params[start:end], "velocity": velocity[start:end]}
             data = _canonical(payload)
             name = f"rank-{rank:03d}.json"
-            (staging / name).write_bytes(data)
+            _write_synced(staging / name, data)
             files.append({"name": name, "sha256": _digest(data), "bytes": len(data),
                           "start": start, "end": end})
             if interrupt_after is not None and len(files) == interrupt_after:
@@ -140,17 +196,24 @@ def save_checkpoint(destination: Path | str, state: dict, storage_shards: int = 
                    "cursor": state["cursor"], "history": state["history"],
                    "config": state["config"], "lengths": lengths, "data_id": state["data_id"]}
         trainer_data = _canonical(trainer)
-        (staging / "trainer.json").write_bytes(trainer_data)
+        _write_synced(staging / "trainer.json", trainer_data)
         files.append({"name": "trainer.json", "sha256": _digest(trainer_data),
                       "bytes": len(trainer_data)})
         manifest = {"format": FORMAT, "step": state["step"], "storage_shards": storage_shards,
                     "values": len(params), "files": files}
         manifest_data = _canonical(manifest)
-        (staging / "manifest.json").write_bytes(manifest_data)
-        os.replace(staging, destination)
+        _write_synced(staging / "manifest.json", manifest_data)
+        _sync_directory(staging)
+        _rename_noreplace(staging, destination)
+        try:
+            _sync_directory(destination.parent)
+        except OSError as error:
+            # Rename succeeded. Keep the visible generation and return an
+            # unambiguous outcome to callers instead of attempting a rollback.
+            raise PublicationUncertainError("generation visible; parent sync failed") from error
         return destination
     except Exception:
-        # An interrupted staging directory is deliberately retained as evidence.
+        # Any remaining staging directory is deliberately retained as evidence.
         # Even a completed manifest is not a publication marker in staging.
         raise
 

@@ -155,9 +155,10 @@ class CheckpointTests(unittest.TestCase):
     def test_process_exit_before_publish_retains_old_generation(self):
         old = save_checkpoint(self.root / "old", self.state, 3)
         code = """import os, sys
+import checkpoint
 from checkpoint import save_checkpoint
 from trainer import initial_state
-os.replace = lambda *_: os._exit(73)
+checkpoint._rename_noreplace = lambda *_: os._exit(73)
 save_checkpoint(sys.argv[1], initial_state(), 3)
 """
         target = self.root / "new"

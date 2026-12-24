@@ -14,7 +14,8 @@ tensor ranges and SHA-256 digests.
 ./verify.sh
 ```
 
-The command needs Python 3.12+, Node 22+ and Chrome or Chromium. It installs
+The command needs Linux with a local filesystem supporting directory `fsync`
+and `renameat2(RENAME_NOREPLACE)`, Python 3.12+, Node 22+ and Chrome or Chromium. It installs
 nothing and completes on a CPU. Run the numerical study alone with
 `python3 study.py`.
 
@@ -42,6 +43,35 @@ history and the exact epoch and cursor for the stored row count. Duplicate JSON 
 A `.partial-*` directory is never considered a committed generation, even
 if its manifest is complete. The same metadata contract is checked before
 writing a new generation.
+
+## Publishing safely under contention
+
+The old writer checked the destination before staging, called `os.replace`
+and returned success without a storage synchronization call. A directory
+created at the destination during staging could be replaced if it was empty.
+The current writer flushes and syncs each of the five files, syncs the
+staging directory, then publishes with `renameat2(RENAME_NOREPLACE)` and
+syncs the parent. A successful save returns only after these operations.
+New parent entries are synced as they are created. Unsupported Linux
+filesystems fail closed without a replacing-rename fallback.
+
+Run `python3 -m unittest -v test_publication` to exercise the kernel operation
+and fault boundaries. The tests run on isolated temporary directories.
+
+| Regression | Required and observed |
+| --- | --- |
+| Two processes race for one name | Exactly one winner and one collision in each of 3 trials; committed state matches the winner |
+| Name appears after staging | All 3 late destinations (empty directory, file, symlink) preserve their original inode |
+| Sync failure before rename | All 6 injected failures leave no published generation |
+| Parent sync fails after rename | A distinct `PublicationUncertainError` preserves the complete visible generation |
+| Child exits after rename, before parent sync | The complete generation remains readable in the running OS |
+
+For three shards and an existing parent, the normal save issues seven
+`fsync` calls (five files, staging directory, parent directory) with the
+rename between the last two. On `PublicationUncertainError`, inspect the
+visible generation and arrange a successful parent sync before treating it
+as durable. Never delete or silently overwrite it as a retry. Interrupted
+staging directories stay available for inspection and are rejected by the loader.
 
 ## Can step 98 run?
 
@@ -130,8 +160,12 @@ one linear scan per training call and assumes immutable input during the call.
 This comparison covers the ordered examples, excluding preprocessing code,
 sampler implementation and the holdout. For larger corpora an authenticated
 immutable dataset snapshot could avoid repeated scans.
-The process-exit test does not simulate storage-level power loss, and the
-filesystem protocol is intended for one writer per generation.
+The protocol assumes a trusted, stable parent path and a Linux local
+filesystem with documented no-replace rename and sync semantics. It does
+not claim protection against external mutation or deletion of published
+files, network filesystem behavior, failing hardware, or real power loss.
+The sync-failure and process-exit tests verify visible state and operation
+ordering. They do not simulate storage-level power loss.
 
 ## Sources
 
@@ -150,6 +184,10 @@ filesystem protocol is intended for one writer per generation.
   motivates complete checkpoint save and load behavior at training scale.
 - [Python JSON decoder](https://docs.python.org/3/library/json.html) documents
   duplicate keys and non-standard numeric constants.
+- [Linux renameat2](https://man7.org/linux/man-pages/man2/rename.2.html)
+  describes the atomic no-replace flag and filesystem requirements.
+- [Linux fsync](https://man7.org/linux/man-pages/man2/fsync.2.html)
+  explains file synchronization and why the directory entry needs its own sync.
 - [PyTorch checkpoint tutorial](https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html)
   explains why a training restart needs optimizer and other training state.
 
