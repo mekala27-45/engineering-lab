@@ -10,7 +10,8 @@ import shutil
 import tempfile
 
 from checkpoint import CheckpointError, load_checkpoint, save_checkpoint
-from trainer import clone, dataset, evaluate, initial_state, parameter_vector, train_to
+from trainer import (Config, DataMismatch, EPOCH_STRIDE, clone, dataset, evaluate,
+                     initial_state, parameter_vector, train_to, training_identity)
 
 
 TARGET = 240
@@ -30,6 +31,35 @@ def _trace(state: dict, stride: int = 8) -> list[dict]:
     return chosen
 
 
+def input_trials(checkpoint: Path, rows: list) -> list[dict]:
+    """Compare a count-only decision with a real attempted optimizer step."""
+    x, y, label = rows[0]
+    cases = [
+        ("Identical copy", list(rows)),
+        ("Reverse row order", rows[::-1]),
+        ("Flip one label", [(x, y, 1 - label)] + rows[1:]),
+        ("Edit one feature", [(x + 0.1, y, label)] + rows[1:]),
+        ("Drop the last row", rows[:-1]),
+        ("Replace the split", dataset(452)[0]),
+    ]
+    trials = []
+    for name, candidate in cases:
+        restored = load_checkpoint(checkpoint)
+        before = clone(restored)
+        observed = training_identity(candidate)
+        try:
+            train_to(restored, candidate, before["step"] + 1, workers=2)
+            accepted = True
+        except DataMismatch:
+            if restored != before:
+                raise AssertionError("rejected input changed optimizer state")
+            accepted = False
+        trials.append({"name": name, "input": observed,
+                       "count_accepts": observed["rows"] == before["data_id"]["rows"],
+                       "resume_accepts": accepted, "step_after": restored["step"]})
+    return trials
+
+
 def run_study() -> dict:
     train, holdout = dataset()
     with tempfile.TemporaryDirectory(prefix="shardproof-") as temporary:
@@ -42,13 +72,12 @@ def run_study() -> dict:
         checkpoint = save_checkpoint(root / "step-097", before, storage_shards=3)
         recovered = train_to(load_checkpoint(checkpoint), train, TARGET, workers=2)
 
-        unsafe = initial_state()
+        # Start a separate weights-only run at the beginning of the interrupted
+        # epoch. Offset its shuffle seed to reproduce the original baseline.
+        unsafe = initial_state(Config(seed=before["config"]["seed"] + EPOCH_STRIDE * before["epoch"]))
         unsafe["params"] = clone(before)["params"]
-        unsafe["step"] = before["step"]
-        unsafe["epoch"] = before["epoch"]
-        unsafe["cursor"] = 0
-        unsafe["history"] = list(before["history"])
-        train_to(unsafe, train, TARGET, workers=2)
+        train_to(unsafe, train, TARGET - CRASH, workers=2)
+        combined = before["history"] + [dict(row, step=row["step"] + CRASH) for row in unsafe["history"]]
 
         weighted = train_to(initial_state(), train, TARGET, workers=3, reduction="weighted")
         rank_mean = train_to(initial_state(), train, TARGET, workers=3, reduction="rank_mean")
@@ -102,6 +131,8 @@ def run_study() -> dict:
             "holdout_examples": len(holdout),
             "steps": TARGET,
             "crash_step": CRASH,
+            "training_input": before["data_id"],
+            "input_trials": input_trials(checkpoint, train),
             "checkpoint": {"storage_shards": 3, "resume_workers": 2,
                            "bytes": checkpoint_bytes, "exact_resume": exact,
                            "stress_exact": sum(row["exact"] for row in stress),
@@ -119,7 +150,7 @@ def run_study() -> dict:
             "faults": faults,
             "stress": stress,
             "traces": {"uninterrupted": _trace(reference), "verified": _trace(recovered),
-                       "model_only": _trace(unsafe)},
+                       "model_only": _trace({"history": combined})},
             "limits": [
                 "CPU simulation with a small neural network, not a GPU collective benchmark.",
                 "Deterministic equality is scoped to this Python runtime and implementation.",

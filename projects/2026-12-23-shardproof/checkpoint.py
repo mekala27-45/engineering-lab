@@ -9,10 +9,10 @@ import os
 from pathlib import Path
 import tempfile
 
-from trainer import PARAMETERS
+from trainer import PARAMETERS, training_position
 
 
-FORMAT = "shardproof/v1"
+FORMAT = "shardproof/v2"
 
 
 class CheckpointError(ValueError):
@@ -31,6 +31,10 @@ def _integer(value: object, minimum: int = 0) -> bool:
     return type(value) is int and value >= minimum
 
 
+def _sha256(value: object) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
 def _finite(value: object) -> bool:
     if type(value) not in (int, float):
         return False
@@ -42,7 +46,7 @@ def _finite(value: object) -> bool:
 
 def _metadata(trainer: dict) -> dict[str, int]:
     """Validate the training contract independently of content integrity."""
-    required = {"format", "step", "epoch", "cursor", "history", "config", "lengths"}
+    required = {"format", "step", "epoch", "cursor", "history", "config", "lengths", "data_id"}
     if not isinstance(trainer, dict) or set(trainer) != required or trainer["format"] != FORMAT:
         raise CheckpointError("invalid trainer metadata")
     config = trainer["config"]
@@ -56,8 +60,17 @@ def _metadata(trainer: dict) -> dict[str, int]:
     step, epoch, cursor = (trainer[name] for name in ("step", "epoch", "cursor"))
     if not all(_integer(value) for value in (step, epoch, cursor)):
         raise CheckpointError("invalid training position")
-    if ((step == 0 and (epoch != 0 or cursor != 0)) or
-            (step > 0 and (epoch >= step or not 1 <= cursor <= (step - epoch) * config["batch_size"]))):
+    identity = trainer["data_id"]
+    if step == 0:
+        if identity is not None:
+            raise CheckpointError("unexpected binding before training")
+        expected_position = (0, 0)
+    else:
+        if (not isinstance(identity, dict) or set(identity) != {"rows", "sha256"}
+                or not _integer(identity["rows"], 1) or not _sha256(identity["sha256"])):
+            raise CheckpointError("invalid training data identity")
+        expected_position = training_position(step, identity["rows"], config["batch_size"])
+    if (epoch, cursor) != expected_position:
         raise CheckpointError("inconsistent training position")
     history = trainer["history"]
     if not isinstance(history, list) or len(history) != step:
@@ -77,7 +90,8 @@ def _metadata(trainer: dict) -> dict[str, int]:
 
 
 def _flatten(state: dict) -> tuple[list[float], list[float], dict[str, int]]:
-    if not isinstance(state, dict) or set(state) != {"params", "velocity", "step", "epoch", "cursor", "history", "config"}:
+    if not isinstance(state, dict) or set(state) != {
+            "params", "velocity", "step", "epoch", "cursor", "history", "config", "data_id"}:
         raise CheckpointError("invalid training state fields")
     for group in ("params", "velocity"):
         tensors = state[group]
@@ -87,7 +101,7 @@ def _flatten(state: dict) -> tuple[list[float], list[float], dict[str, int]]:
             raise CheckpointError("invalid tensor group")
     lengths = {name: len(state["params"][name]) for name in PARAMETERS}
     _metadata({"format": FORMAT, "lengths": lengths,
-               **{key: state[key] for key in ("step", "epoch", "cursor", "history", "config")}})
+               **{key: state[key] for key in ("step", "epoch", "cursor", "history", "config", "data_id")}})
     if any(len(state["velocity"][name]) != lengths[name] for name in PARAMETERS):
         raise CheckpointError("optimizer tensor layout mismatch")
     params = [value for name in PARAMETERS for value in state["params"][name]]
@@ -124,7 +138,7 @@ def save_checkpoint(destination: Path | str, state: dict, storage_shards: int = 
                 raise InterruptedError("synthetic checkpoint interruption")
         trainer = {"format": FORMAT, "step": state["step"], "epoch": state["epoch"],
                    "cursor": state["cursor"], "history": state["history"],
-                   "config": state["config"], "lengths": lengths}
+                   "config": state["config"], "lengths": lengths, "data_id": state["data_id"]}
         trainer_data = _canonical(trainer)
         (staging / "trainer.json").write_bytes(trainer_data)
         files.append({"name": "trainer.json", "sha256": _digest(trainer_data),
@@ -187,8 +201,7 @@ def load_checkpoint(source: Path | str) -> dict:
             raise CheckpointError("invalid manifest entry")
         name = entry["name"]
         digest = entry.get("sha256")
-        if (name in descriptors or not _integer(entry.get("bytes"), 1) or not isinstance(digest, str)
-                or len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest)):
+        if name in descriptors or not _integer(entry.get("bytes"), 1) or not _sha256(digest):
             raise CheckpointError("invalid file descriptor")
         descriptors[name] = entry
     expected = {f"rank-{rank:03d}.json" for rank in range(count)} | {"trainer.json"}
@@ -243,4 +256,4 @@ def load_checkpoint(source: Path | str) -> dict:
         offset = stop
     return {"params": output_params, "velocity": output_velocity, "step": trainer["step"],
             "epoch": trainer["epoch"], "cursor": trainer["cursor"],
-            "history": trainer["history"], "config": trainer["config"]}
+            "history": trainer["history"], "config": trainer["config"], "data_id": trainer["data_id"]}

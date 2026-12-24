@@ -38,10 +38,37 @@ deletes the evidence automatically.
 Checksums alone are insufficient: a structurally invalid payload can still
 have a matching digest. The loader also checks exact shard filenames and
 ranges, model and optimizer tensor shapes, configuration, optimizer-step
-history and plausible cursor bounds. Duplicate JSON object keys are rejected.
+history and the exact epoch and cursor for the stored row count. Duplicate JSON object keys are rejected.
 A `.partial-*` directory is never considered a committed generation, even
 if its manifest is complete. The same metadata contract is checked before
 writing a new generation.
+
+## Can step 98 run?
+
+In the notebook, choose **Flip one label**. Both inputs have 1,200 rows and
+every checkpoint file is intact. The next optimizer step is held because the
+ordered training data changed. **Identical copy** advances to step 98.
+
+Run `python3 -m unittest -v test_identity` for the boundary cases. The study
+compares the row count rule with an actual attempt to advance each restored
+state. Rejection must leave the entire state unchanged.
+
+| Input from the synthetic study | Row count permits | Verified resume permits |
+| --- | ---: | ---: |
+| Unchanged copy | 1/1 | 1/1 |
+| Reversed order, edited feature, flipped label or different split | 4/4 | 0/4 |
+| One missing row | 0/1 | 0/1 |
+
+On the first optimizer step the trainer records a row count and an ordered
+SHA-256 fingerprint. Each row uses two big-endian binary64 features and a
+one-byte binary label after a versioned domain prefix. Each `train_to` call
+validates the supplied rows before advancing. The demo displays prefixes of
+the measured digests. The trainer compares the full values.
+
+The checkpoint format is now `shardproof/v2`. Earlier v1 generations lack
+the original data identity and are rejected. Re-run the deterministic study
+to generate fresh checkpoints. A clean step-zero state has no binding until
+training starts. The step-97 generation grew from 8,570 to 8,670 bytes.
 
 ## Acceptance criteria and observed results
 
@@ -58,7 +85,8 @@ verification.
 | Sample-weighted reducer | Compare with rank mean | 340/400 vs 339/400 |
 
 The model-only restart retains weights while losing momentum and the data
-cursor. Its final parameter vector is 0.36833301 L2 away from the uninterrupted
+cursor. It starts a fresh run at the beginning of the interrupted epoch using
+that epoch's shuffle seed. Its final parameter vector is 0.36833301 L2 away from the uninterrupted
 run. Verified recovery produces the same model digest, loss and 340/400
 holdout result as the reference.
 
@@ -97,12 +125,20 @@ This is a bounded CPU simulation with a small network. It does not measure GPU
 collective, object-store or multi-node performance. Exact equality is scoped
 to this Python implementation and runtime. SHA-256 detects changed local
 bytes, but the manifest is not signed and cannot prove who created it. The
-synthetic data does not estimate production model quality. Cursor validation
-checks plausibility, not the identity or size of the original training data.
+synthetic data does not estimate production model quality. Fingerprinting adds
+one linear scan per training call and assumes immutable input during the call.
+This comparison covers the ordered examples, excluding preprocessing code,
+sampler implementation and the holdout. For larger corpora an authenticated
+immutable dataset snapshot could avoid repeated scans.
 The process-exit test does not simulate storage-level power loss, and the
 filesystem protocol is intended for one writer per generation.
 
 ## Sources
+
+- [TorchData StatefulDataLoader](https://meta-pytorch.org/data/main/torchdata.stateful_dataloader.html)
+  describes mid-epoch restart and sampler state.
+- [Hugging Face Datasets](https://huggingface.co/docs/datasets/about_cache)
+  describes fingerprints for tracking dataset changes.
 
 - [PyTorch Distributed Checkpoint](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)
   describes parallel checkpoint files and load-time resharding.

@@ -34,3 +34,13 @@ test('HTML connects the required accessible controls',async()=>{
   }
   assert.match(html,/aria-live="polite"/)
 })
+
+test('input decisions agree with the measured row counts and full fingerprints',()=>{
+  assert.equal(results.input_trials.length,6)
+  for(const trial of results.input_trials){
+    assert.match(trial.input.sha256,/^[0-9a-f]{64}$/)
+    assert.equal(trial.count_accepts,trial.input.rows===results.training_input.rows)
+    assert.equal(trial.resume_accepts,trial.input.sha256===results.training_input.sha256)
+    assert.equal(trial.step_after,results.crash_step+Number(trial.resume_accepts))
+  }
+})

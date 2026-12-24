@@ -62,6 +62,22 @@
     </div>
   </section>
 
+  <section id="inputs" class="inputs" aria-labelledby="inputs-title">
+    <div>
+      <h2 id="inputs-title">Can step 98 run?</h2>
+      <p>Keep the checkpoint intact and change the training data. Compare a row count check with the ordered fingerprint from step 97.</p>
+      <label for="inputCase">Training data on restart</label>
+      <select id="inputCase"></select>
+    </div>
+    <div class="comparison" aria-live="polite" aria-atomic="true">
+      <div><span>Dataset</span><span>Rows</span><span>SHA-256 prefix</span></div>
+      <div><b>Saved</b><span id="savedRows"></span><code id="savedHash"></code></div>
+      <div><b>Restart</b><span id="nextRows"></span><code id="nextHash"></code></div>
+      <p id="countDecision"></p>
+      <p id="inputDecision"></p>
+    </div>
+  </section>
+
   <section id="evidence" class="evidence" aria-labelledby="evidence-title">
     <div class="section-number">03 / EVIDENCE</div><h2 id="evidence-title">The denominator stays visible.</h2>
     <table><thead><tr><th>Run</th><th>Holdout</th><th>Loss</th><th>Model identity</th></tr></thead><tbody id="results"></tbody></table>

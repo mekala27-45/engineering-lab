@@ -44,7 +44,26 @@ function selectFault(event){
   $('faultDetail').textContent=faultMessage(name)
 }
 
+function showInput(){
+  const trial=data.input_trials[$('inputCase').selectedIndex]
+  for(const [prefix,source] of [['saved',data.training_input],['next',trial.input]]){
+    $(prefix+'Rows').textContent=String(source.rows)
+    $(prefix+'Hash').textContent=source.sha256.slice(0,12)+'…'
+  }
+  $('countDecision').textContent='Row count alone would '+(trial.count_accepts?'allow':'block')+' the restart.'
+  $('inputDecision').classList.toggle('held',!trial.resume_accepts)
+  $('inputDecision').textContent=trial.resume_accepts
+    ? 'Fingerprint matched. Training advanced to step '+trial.step_after+'.'
+    : 'Fingerprint changed. Training held at step '+trial.step_after+'.'
+}
+
 function evidence(){
+  const picker=$('inputCase')
+  for(const trial of data.input_trials)picker.add(new Option(trial.name))
+  picker.selectedIndex=data.input_trials.findIndex(t=>t.count_accepts&&!t.resume_accepts)
+  if(picker.selectedIndex<0)throw Error('missing input comparison')
+  picker.onchange=showInput
+  showInput()
   const body=$('results')
   for(const key of ['uninterrupted','verified','model_only']){
     const row=data.recovery[key],tr=document.createElement('tr')
