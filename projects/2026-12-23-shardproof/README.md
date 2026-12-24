@@ -96,9 +96,9 @@ data and uses the same run configuration and worker count by default.
 
 ```bash
 root=$(mktemp -d)
-python3 recover.py write "$root/input" --step 97
-python3 recover.py write "$root/input" --step 140
-python3 recover.py resume "$root/input" --step 190 --out-root "$root/output"
+python3 recover.py write "$root/input" --step 97 > "$root/run.jsonl"
+python3 recover.py write "$root/input" --step 140 >> "$root/run.jsonl"
+python3 recover.py resume "$root/input" --step 190 --out-root "$root/output" --receipts "$root/run.jsonl"
 ```
 
 The selector ignores unpublished stages and unknown names, considers canonical
@@ -108,10 +108,26 @@ It returns an audit of decisions in descending candidate order. If no compatible
 checkpoint exists, it exits with status 2 without training from scratch or
 writing output. A publication with uncertain durability exits with status 3.
 Existing output is never replaced. The CLI caps the requested training run at
-2,000 optimizer steps. The catalog assumes a trusted stable directory and a
-single logical training run per root. The config does not record worker-count
-history or reduction history; exact equality here uses the same three-worker
-weighted schedule throughout. The earlier topology experiment is separate.
+2,000 optimizer steps. Without receipts, use one trusted run per stable directory.
+
+### When two runs share a checkpoint directory
+
+A valid checkpoint can still belong to the wrong experiment. Keep successful
+write receipts outside the checkpoint directory in a trusted, append-only
+log for one run. Each JSON line names a generation in `published` and pins its
+full state in `state_sha256`. The optional `--receipts` filter skips unlisted
+names and mismatched states. Empty, malformed or duplicate entries stop the
+restore. A missing receipt can cost extra replay. A modified log can authorize
+an unintended state. The log provides no authentication or execution history.
+
+Run `python3 -m unittest test_recover.RecoveryTests.test_mixed_runs_fall_back_to_exact_recorded_state`.
+With identical data and configuration, step 20 used equal rank weights
+instead of weighting each rank by its sample count. Default selection replayed
+10 steps and missed the reference state at step 30. Checking receipts selected
+step 10 and replayed 20 steps, matching the complete reference state. Both
+replays used three workers and sample weighting. This comparison is separate
+from the topology experiment. See [MLflow checkpoint tracking](https://mlflow.org/docs/latest/ml/tracking/)
+and [PyTorch reproducibility limits](https://docs.pytorch.org/docs/2.9/notes/randomness.html).
 
 The browser's **Find a usable generation** section compares the two measured
 selection rules. It reads the regenerated evidence and does not simulate

@@ -35,7 +35,35 @@ def state_digest(state: dict) -> str:
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def select_generation(root: Path | str, rows: list, config: Config, target: int) -> tuple[Path, dict, list[dict]]:
+def unique_fields(pairs):
+    record = dict(pairs)
+    if len(record) != len(pairs):
+        raise ValueError("duplicate receipt field")
+    return record
+
+
+def read_receipts(path: Path) -> dict[str, str]:
+    """Read a separately maintained JSONL allowlist of published state digests."""
+    receipts = {}
+    with path.open(encoding="utf-8") as stream:
+        for number, line in enumerate(stream, 1):
+            try:
+                record = json.loads(line, object_pairs_hook=unique_fields)
+                name, digest = record["published"], record["state_sha256"]
+                if (not isinstance(name, str) or not GENERATION.fullmatch(name)
+                        or name == "step-000000000000" or name in receipts
+                        or not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest)):
+                    raise ValueError
+            except (KeyError, TypeError, ValueError, RecursionError) as exc:
+                raise ValueError(f"invalid or duplicate receipt at line {number}") from exc
+            receipts[name] = digest
+    if not receipts:
+        raise ValueError("empty receipt file")
+    return receipts
+
+
+def select_generation(root: Path | str, rows: list, config: Config, target: int,
+                      receipts: dict[str, str] | None = None) -> tuple[Path, dict, list[dict]]:
     """Select by step, not timestamp; report skipped candidates without modifying them."""
     generation_name(target)
     root = Path(root)
@@ -55,6 +83,9 @@ def select_generation(root: Path | str, rows: list, config: Config, target: int)
         if step == 0 or step > target:
             attempts.append({"step": step, "reason": "outside-target"})
             continue
+        if receipts is not None and path.name not in receipts:
+            attempts.append({"step": step, "reason": "unlisted-generation"})
+            continue
         try:
             state = load_checkpoint(path)
         except (CheckpointError, OSError):
@@ -66,6 +97,8 @@ def select_generation(root: Path | str, rows: list, config: Config, target: int)
             attempts.append({"step": step, "reason": "data-mismatch"})
         elif state["config"] != config.__dict__:
             attempts.append({"step": step, "reason": "config-mismatch"})
+        elif receipts is not None and receipts[path.name] != state_digest(state):
+            attempts.append({"step": step, "reason": "state-mismatch"})
         else:
             attempts.append({"step": step, "reason": "selected"})
             return path, state, attempts
@@ -73,8 +106,9 @@ def select_generation(root: Path | str, rows: list, config: Config, target: int)
 
 
 def resume(root: Path, rows: list, holdout: list, config: Config, target: int,
-           workers: int, shards: int, output_root: Path) -> dict:
-    selected, state, attempts = select_generation(root, rows, config, target)
+           workers: int, shards: int, output_root: Path,
+           receipts: dict[str, str] | None = None) -> dict:
+    selected, state, attempts = select_generation(root, rows, config, target, receipts)
     source_step = state["step"]
     train_to(state, rows, target, workers=workers)
     destination = output_root / generation_name(target)
@@ -97,6 +131,8 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--dataset-seed", type=int, default=451)
         command.add_argument("--model-seed", type=int, default=271828)
         if name == "resume":
+            command.add_argument("--receipts", type=Path,
+                                 help="only accept full states recorded in this trusted JSONL file")
             command.add_argument("--out-root", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -113,7 +149,8 @@ def main(argv: list[str] | None = None) -> int:
             result = {"published": name, "state_sha256": state_digest(state), "holdout": evaluate(state, holdout)}
         else:
             result = resume(args.root, rows, holdout, config, args.step, args.workers,
-                            args.shards, args.out_root)
+                            args.shards, args.out_root,
+                            read_receipts(args.receipts) if args.receipts else None)
     except NoRecovery as error:
         print(json.dumps({"error": str(error), "attempts": error.attempts}, sort_keys=True), file=sys.stderr)
         return 2

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from checkpoint import CheckpointError, load_checkpoint, save_checkpoint
-from recover import NoRecovery, generation_name, select_generation, state_digest
+from recover import NoRecovery, generation_name, read_receipts, select_generation, state_digest
 from restart_study import inventory, run_restart_study
 from trainer import Config, dataset, initial_state, train_to
 
@@ -96,6 +96,56 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(duplicate.returncode, 2)
         self.assertIn("already exists", json.loads(duplicate.stderr)["error"])
         self.assertEqual(before, inventory(output))
+
+    def test_mixed_runs_fall_back_to_exact_recorded_state(self):
+        source = self.root / "source"
+        receipts = self.root / "trusted.jsonl"
+        first = self.cli("write", str(source), "--step", "10")
+        second = self.cli("write", str(self.root / "reference"), "--step", "20")
+        self.assertEqual((first.returncode, second.returncode), (0, 0))
+        receipts.write_text(first.stdout + second.stdout)
+        other = train_to(initial_state(), self.rows, 20, reduction="rank_mean")
+        save_checkpoint(source / generation_name(20), other)
+        before = inventory(source)
+        expected = train_to(initial_state(), self.rows, 30)
+        args = ("resume", str(source), "--step", "30", "--out-root")
+        baseline = self.cli(*args, str(self.root / "baseline"))
+        self.assertEqual(baseline.returncode, 0, baseline.stderr)
+        self.assertEqual(json.loads(baseline.stdout)["source_step"], 20)
+        self.assertNotEqual(json.loads(baseline.stdout)["state_sha256"], state_digest(expected))
+        target = self.root / "verified"
+        checked = self.cli(*args, str(target), "--receipts", str(receipts))
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        report = json.loads(checked.stdout)
+        self.assertEqual(report["attempts"], [{"step": 20, "reason": "state-mismatch"},
+                                              {"step": 10, "reason": "selected"}])
+        self.assertEqual(report["replayed_steps"], 20)
+        self.assertEqual(load_checkpoint(target / generation_name(30)), expected)
+        self.assertEqual(inventory(source), before)
+
+    def test_receipts_never_fall_back_to_unlisted_state(self):
+        self.save(10)
+        receipts = self.root / "trusted.jsonl"
+        output = self.root / "output"
+        for content in ("", "broken", json.dumps({"published": generation_name(9),
+                                                  "state_sha256": "0" * 64})):
+            receipts.write_text(content)
+            result = self.cli("resume", str(self.root), "--step", "20", "--out-root",
+                              str(output), "--receipts", str(receipts))
+            self.assertEqual(result.returncode, 2)
+            self.assertFalse(output.exists())
+        self.assertEqual(json.loads(result.stderr)["attempts"][0]["reason"], "unlisted-generation")
+
+    def test_receipt_format_rejects_ambiguity(self):
+        path = self.root / "receipts"
+        line = json.dumps({"published": generation_name(10), "state_sha256": "a" * 64})
+        for content in (line + "\n" + line, line.replace("a" * 64, "x" * 64),
+                        line.replace(generation_name(10), "step-10"),
+                        '{"published":"other",' + line[1:], "null", "{}"):
+            with self.subTest(content=content):
+                path.write_text(content)
+                with self.assertRaises(ValueError):
+                    read_receipts(path)
 
     def test_invalid_root_and_bounded_cli(self):
         with self.assertRaises(CheckpointError):
