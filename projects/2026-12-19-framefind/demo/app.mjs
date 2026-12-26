@@ -1,3 +1,4 @@
+import {difference} from './difference.mjs'
 import {sampleFromHash, sampleLink} from './sample.mjs'
 import {run, rank} from './search.mjs'
 import {rankTrace} from './review.mjs'
@@ -92,6 +93,34 @@ function inspect(sample,ticket,scores) {
   dialog.showModal()
 }
 
+function compareLeader(sample,ticket) {
+  byId('best-id').textContent=ticket?'02 / #'+ticket.id:'02 / No hit'
+  byId('best').replaceChildren(ticket?picture(ticket.image,ticket.text):el('span','No hit'))
+  const cutoff=byId('cutoff')
+  function draw() {
+    const diff=difference(sample.image,ticket?.image,cutoff.valueAsNumber)
+    byId('sensitivity').hidden=!diff
+    byId('missing').hidden=!!diff
+    if (!diff) {
+      byId('missing').textContent=sample.image?'No ranked ticket to compare.':'No screenshot. Ranking uses the report text.'
+      byId('diff').replaceChildren(el('span','Unavailable'))
+      return
+    }
+    byId('cut').textContent=cutoff.value+' / 255'
+    const label=diff.changed+' of '+diff.total+' pixels differ by at least '+cutoff.value+' levels.'
+    const canvas=document.createElement('canvas')
+    canvas.width=64
+    canvas.height=48
+    canvas.setAttribute('role','img')
+    canvas.setAttribute('aria-label',label)
+    canvas.getContext('2d').putImageData(new ImageData(diff.rgba,64,48),0,0)
+    byId('diff').replaceChildren(canvas)
+    byId('coverage').textContent=label+' Coral marks changes. This view does not affect ranking.'
+  }
+  cutoff.oninput=draw
+  draw()
+}
+
 function refresh() {
   const sample=cases[Number(picker.value)]
   const w=sample.image ? slider.valueAsNumber/100 : 0
@@ -100,6 +129,7 @@ function refresh() {
   const sorted=rank(scores,w)
   const baseline=rank(scores,0)
   if (sorted[0]?.score===0) sorted.length=0
+  compareLeader(sample,sorted[0])
   const place=arr=>arr.findIndex(d=>d.text===sample.key)+1
   const status=byId('status')
   status.parentElement.classList.remove('bad')
@@ -159,6 +189,7 @@ function reset() {
   input.value=item.text
   slider.disabled=byId('text').disabled=!item.image
   slider.value=item.image ? report.hybrid.weight*100 : 0
+  byId("cutoff").value=32
   expanded=false
   refresh()
 }
