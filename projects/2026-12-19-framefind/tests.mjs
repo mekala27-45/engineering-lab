@@ -366,3 +366,5 @@ test('offline builder rejects unexpected assets, dependencies and missing marker
   assert.throws(mutate('demo/replay.mjs','{run,rank}','{unknown,rank}'),/unknown dependency/)
   assert.throws(mutate('demo/replay.css',':root','@import "extra.css"; :root'),/unsupported embedded/)
 })
+
+import './difference.test.mjs'

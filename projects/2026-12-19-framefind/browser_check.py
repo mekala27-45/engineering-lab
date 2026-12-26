@@ -22,6 +22,11 @@ window.onload=()=>{
     check(links.some(a=>a.href==='https://mekala27-45.github.io/writing/framefind-screenshot-search'),'case study link')
     check(links.some(a=>a.href==='https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-19-framefind'),'source link')
     check(doc.querySelector('a[href="./ties.html"]'),'tie study link')
+    check(get('diff').querySelector('canvas'),'difference map')
+    const initial=get('status').textContent
+    get('cutoff').value='220'
+    get('cutoff').dispatchEvent(new doc.defaultView.Event('input'))
+    check(get('coverage').textContent.includes('220 levels') && get('status').textContent===initial,'visual threshold independent of rank')
     check(get('example').options.length===180,'case count')
     check(doc.querySelectorAll('article').length===3,'initial ranking')
     get('text').click()
@@ -60,6 +65,7 @@ window.onload=()=>{
     checkLinks()
     get('example').selectedIndex=2
     get('example').dispatchEvent(new Event('change'))
+    check(get('sensitivity').hidden && !get('diff').querySelector('canvas'),'clear stale map')
     check(get('weight').disabled,'missing image')
     doc.querySelector('article button').click()
     check(get('inspect').open && get('trial').disabled && get('apply').disabled,'missing inspection')

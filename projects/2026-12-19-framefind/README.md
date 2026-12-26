@@ -2,6 +2,8 @@
 
 A tester writes “Inventory • Popup will not close when returning.” The existing ticket says “Dialog stuck over results.” With text alone, the ticket ranks fourth. Adding the screenshot moves it to first.
 
+[Compare the report with the highest-ranked screenshot](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/). The third frame marks pixels whose absolute grayscale difference reaches the threshold. Raise the threshold to suppress small changes. This diagnostic is independent of the retrieval score. The frames are aligned synthetic images, so the map cannot establish that two bugs have the same cause.
+
 [Try a 12-report practice round](https://mekala27-45.github.io/engineering-lab/2026-12-19-framefind/practice.html). Decide whether to link a ticket, mark the report new or hold it for more evidence. The answer key appears after the last decision.
 
 ![FrameFind compares the incoming screenshot with a ranked ticket and shows five selectable previews](review.png)
