@@ -115,7 +115,7 @@ function compareLeader(sample,ticket) {
     canvas.setAttribute('aria-label',label)
     canvas.getContext('2d').putImageData(new ImageData(diff.rgba,64,48),0,0)
     byId('diff').replaceChildren(canvas)
-    byId('coverage').textContent=label+' Coral marks changes. This view does not affect ranking.'
+    byId('coverage').textContent=label+diff.summary+' Coral marks changes. This view does not affect ranking.'
   }
   cutoff.oninput=draw
   draw()

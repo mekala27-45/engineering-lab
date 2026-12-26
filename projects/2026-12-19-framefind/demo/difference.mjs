@@ -1,14 +1,19 @@
-// Intensity is measured in the same 8-bit units drawn on the two canvases.
+import {compareScreens} from './pixel.mjs'
+
+// Summarize the same coral marks used by the archive viewer. The remaining
+// pixels are grayscale, so red and green differ only for a marked pixel.
 export function difference(a,b,cutoff) {
   if (!a || !b) return null
-  if (a.length!==b.length || !a.length) throw Error('Mismatched frames')
-  if (!Number.isInteger(cutoff) || cutoff<1 || cutoff>255) throw RangeError('Invalid threshold')
-  const rgba=new Uint8ClampedArray(a.length*4)
-  let changed=0
+  const {pixels,changed}=compareScreens(a,b,cutoff)
+  const counts=[0,0,0,0]
   for (let i=0;i<a.length;i++) {
-    const d=Math.abs(a[i]-b[i])
-    if (d>=cutoff) changed++
-    rgba.set(d>=cutoff ? [255,190-Math.floor(d/2),95,255] : [14,28,38,255],4*i)
+    if (pixels[4*i]!==pixels[4*i+1]) counts[(i>=1536?2:0)+(i%64>=32?1:0)]++
   }
-  return {rgba,changed,total:a.length}
+  const max=Math.max(...counts)
+  const regions=['top left','top right','bottom left','bottom right']
+  const leaders=regions.filter((_,i)=>counts[i]===max)
+  const summary=!changed?'':leaders.length===1
+    ? ' Highest count in the '+leaders[0]+' quadrant ('+max+').'
+    : ' '+leaders.length+' quadrants tie at '+max+' changed pixels each.'
+  return {rgba:pixels,changed,total:a.length,summary}
 }
