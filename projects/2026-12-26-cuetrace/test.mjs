@@ -28,6 +28,13 @@ test('no matches have no timing estimate and WER can exceed one',()=>{
   assert.equal(r.median,null)
   assert.equal(r.wer,2)
 })
+test('character references cannot become extra spoken words',()=>{
+  const plain=track('A & B')
+  assert.equal(audit(plain,track('A B')).wer,0)
+  for(const entity of ['&#x26;','&#X26;','&#x1F4a1;','&#38;','&amp;']){
+    assert.throws(()=>audit(plain,track('A '+entity+' B')),/without tags or entities/,entity)
+  }
+})
 test('invalid or oversized input',()=>{
   for(const x of ['WEBVTT',track('...'),track('a '.repeat(1601)),track('<i>bad</i>'),track('hi').replace('02.000','00.000'),track('hi').replace('02.000','62.000')])
     assert.throws(()=>parse(x))
