@@ -26,3 +26,9 @@ The optional comparison minimizes edits first, maximizes exact matches second, t
 - Minimize word substitutions, deletions and insertions globally. Rolling score rows and one byte of traceback per cell keep memory bounded. The time and traceback space are O(reference words × candidate words). Tests compare every pair of binary strings of length zero through five against a recursive oracle.
 - By default, prefer diagonal steps, then deletions, then insertions for ties. Repeated words can have ambiguous timing. Exact matches contribute one signed candidate minus reference cue-start difference each. A long cue therefore carries more weight. This measures caption placement, not audio latency or word timestamps.
 - Plain WebVTT only, up to 400 cues and 1,600 words per track. Use short excerpts. The tool does not transcribe audio, infer speaker identities or certify accessibility.
+
+## When a perfect word score hides a changed amount
+
+Paste `Change −5%` and `Change 5%` into otherwise equal cues. Both yield the tokens change and 5. WER stays zero. A separate warning shows the first differing written number, both cue numbers and the original signs. The JSON field `firstNumberDifference` stores zero-based cue IDs and start times in milliseconds, or null for equal sequences.
+
+The check compares ASCII digit sequences in reading order across cue boundaries. It keeps decimal and grouping punctuation, optional leading signs, dollar, euro or pound symbols and trailing percent or per mille marks. It normalizes a Unicode minus and simple spacing. It does not infer locale, distinguish ranges from negative values, compare spelled numbers or convert units. A missing number can shift every later position, so only the first discrepancy is reported.

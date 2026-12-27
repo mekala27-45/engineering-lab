@@ -62,12 +62,13 @@ input{accent-color:var(--acid);vertical-align:middle;max-width:100%}
 <div class="stats"><div>Word error rate<b id="wer"></b><small id="edits"></small></div><div>Median offset<b id="median"></b><small>Matching words only</small></div><div>Outside tolerance<b id="outside"></b><small>Matched word occurrences</small></div></div>
 <section class="deck" aria-label="Alignment inspector">
 <div class="row"><h2>Alignment tape</h2><label>Tolerance <input id="limit" type="range" min="0" max="2000" value="500" step="50"> <output for="limit" id="ms"></output></label></div>
+<p id="quantity" role="status" style="border-left:4px solid var(--acid);padding:12px;background:#20262d;color:white;overflow-wrap:anywhere" hidden></p>
 <div id="ribbon" role="group" aria-label="Aligned words"></div>
 <div class="legend"><span class="err">× Word edit</span>　<span class="time">↔ Timing</span>　· Match　<span style="color:var(--acid)">■ Selected</span></div>
 <div class="grid viewer"><div><small id="rt"></small><p id="rtext"></p></div><div><small id="ht"></small><p id="htext"></p></div></div>
 <div class="row"><strong id="detail" role="status"></strong><div><button id="back">← Previous</button> <button class="primary" id="next">Next issue →</button></div></div>
 </section>
-<p id="notes">Word error rate counts substitutions, deletions and insertions per reference word. Positive offsets mean the candidate cue starts later. A cue split can change the offset even for correct text. Repeated words can have several equally good alignments.</p>
+<p id="notes">The number check separately flags the first difference in written amounts, including signs and percentages. Word error rate counts substitutions, deletions and insertions per reference word. Positive offsets mean the candidate cue starts later. A cue split can change the offset even for correct text. Repeated words can have several equally good alignments.</p>
 </section><noscript>Enable JavaScript for local comparison.</noscript></main>
 <footer>Local processing · Synthetic example<a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-26-cuetrace">Method and tests ↗</a></footer>
 <script type="module" src="ui.js?v=ties1"></script></body></html>

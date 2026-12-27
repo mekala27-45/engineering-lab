@@ -70,6 +70,10 @@ function compare(){
   catch(e){$('result').hidden=true;$('message').textContent=e.message;return}
   $('result').hidden=false
   $('source').textContent=$('ref').value===reference&&$('hyp').value===candidate?'SAMPLE / STATION ANNOUNCEMENT':$('ref').value===twice&&$('hyp').value===once?'SAMPLE / REPEATED WORD':'LOCAL / PASTED TRACKS'
+  const n=data.numbers
+  const show=x=>x?'“'+x.value+'” (cue '+(x.id+1)+')':'absent'
+  $('quantity').hidden=!n
+  $('quantity').textContent=n?'Review number '+n.position+' · Reference '+show(n.reference)+' / Candidate '+show(n.candidate)+'. Check punctuation and context. This warning is separate from WER.':''
   const c=data.counts
   $('wer').textContent=(100*data.wer).toFixed(1)+'%'
   $('edits').textContent=c.changed+' changed · '+c.missing+' missing · '+c.extra+' extra'
@@ -120,7 +124,7 @@ $('next').onclick=()=>advance(1)
 $('back').onclick=()=>advance(-1)
 $('save').onclick=()=>{
   const {counts,wer,median,rows}=data
-  const report={alignment:$('nearest').checked?'nearest':'text',counts,wer,medianCueOffsetMs:median,toleranceMs:limit(),rows}
+  const report={firstNumberDifference:data.numbers,alignment:$('nearest').checked?'nearest':'text',counts,wer,medianCueOffsetMs:median,toleranceMs:limit(),rows}
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
   link.download='cuetrace.json'
