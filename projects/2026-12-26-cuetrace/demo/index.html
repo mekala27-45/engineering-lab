@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CueTrace · Caption review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#101017;--panel:#1b1a24;--bright:#f4f2fa;--dim:#b8b5cc;--acid:#cefa64;--pink:#ff9da5;--purple:#b7a2ff;--line:#3c394b}
+body{margin:0;background:var(--paper);color:var(--bright);font:16px/1.5 system-ui,sans-serif}
+main,header,footer{width:min(1160px,92%);margin:auto}
+header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid var(--line)}
+header strong{font-size:24px;letter-spacing:-1px}
+.logo{background:var(--acid);color:var(--paper);padding:2px 8px;border-radius:6px;margin-right:8px}
+small,label,.tag,footer,summary,output{font:13px/1.55 ui-monospace,Consolas,monospace;color:var(--dim)}
+a,summary,output{color:var(--acid)}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,5vw,62px);letter-spacing:-.055em;line-height:1.08;margin:30px 0 10px}
+p{color:var(--dim);max-width:74ch}h2{font-size:19px}
+button,textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+button,summary,input{cursor:pointer}button{min-height:44px;padding:9px 16px;font-weight:600}button:hover{border-color:var(--acid)}
+:focus-visible{outline:3px solid var(--purple);outline-offset:3px}
+.primary{background:var(--acid);color:var(--paper)}
+summary{padding:12px 0;font-weight:bold}
+details{margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+textarea{width:100%;display:block;padding:14px;min-height:200px;font:14px/1.5 monospace;margin:6px 0 12px;resize:vertical}
+#message{color:var(--pink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:20px 0;margin:20px 0;gap:14px}
+.stats b{font:500 clamp(26px,4vw,46px)/1.35 system-ui;letter-spacing:-.05em;display:block}
+.stats div:nth-child(2) b{color:var(--purple)}
+.deck{background:var(--panel);padding:clamp(14px,3vw,28px);border-radius:16px}
+input{accent-color:var(--acid);vertical-align:middle;max-width:100%}
+#ribbon{display:flex;gap:3px;margin:26px 0 14px;overflow:auto;padding:5px 4px 10px}
+#ribbon button{flex:1 0 38px;padding:6px 0;font:13px monospace;background:#292935;border-top:5px solid var(--dim);border-radius:3px}
+#ribbon .changed,#ribbon .missing,#ribbon .extra{border-color:var(--pink);color:var(--pink)}
+#ribbon .late{border-color:var(--purple);color:var(--purple)}
+#ribbon button[aria-pressed=true]{background:var(--acid);border-color:var(--acid);color:#171820}
+.legend{font-size:13px;color:var(--dim)}.err{color:var(--pink)}.time{color:var(--purple)}
+.viewer{margin:25px 0 18px}
+.viewer div{min-width:0;border-left:2px solid var(--line);padding-left:16px}
+.viewer p{font-size:clamp(18px,2vw,26px);color:var(--bright);line-height:1.42;overflow-wrap:anywhere;margin:8px 0}
+#detail{color:var(--acid);overflow-wrap:anywhere}
+#notes{margin:24px 0}footer{padding:24px 0 36px;border-top:1px solid var(--line)}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stats div:last-child{grid-column:1/-1}.stats small{display:block}button{padding:8px 12px}header{padding:16px 0}}
+</style></head>
+<body><header><strong><span class="logo">CC</span>CueTrace</strong><small>CAPTION REVIEW / 01</small></header>
+<main>
+<h1>What did the captions miss?</h1>
+<p>Compare a transcript with machine captions. Follow the word edits, then check which matching words appear in a different time window.</p>
+<details id="editor"><summary>Compare your own WebVTT tracks</summary>
+<p>Paste two plain WebVTT excerpts, up to 1,600 words and 400 cues each. Text stays in this tab. No formatting tags, positioning or metadata.</p>
+<div class="grid"><label>Reference<textarea id="ref" spellcheck="false"></textarea></label><label>Candidate<textarea id="hyp" spellcheck="false"></textarea></label></div>
+<div class="row"><button class="primary" id="run">Compare tracks</button><button id="reset">Restore example</button></div></details>
+<p role="alert" id="message"></p>
+<section id="result" hidden>
+<div class="row"><span class="tag" id="source"></span><button id="save">Export audit ↓</button></div>
+<div class="stats"><div>Word error rate<b id="wer"></b><small id="edits"></small></div><div>Median offset<b id="median"></b><small>Matching words only</small></div><div>Outside tolerance<b id="outside"></b><small>Matched word occurrences</small></div></div>
+<section class="deck" aria-label="Alignment inspector">
+<div class="row"><h2>Alignment tape</h2><label>Tolerance <input id="limit" type="range" min="0" max="2000" value="500" step="50"> <output for="limit" id="ms"></output></label></div>
+<div id="ribbon" role="group" aria-label="Aligned words"></div>
+<div class="legend"><span class="err">× Word edit</span>　<span class="time">↔ Timing</span>　· Match　<span style="color:var(--acid)">■ Selected</span></div>
+<div class="grid viewer"><div><small id="rt"></small><p id="rtext"></p></div><div><small id="ht"></small><p id="htext"></p></div></div>
+<div class="row"><strong id="detail" role="status"></strong><div><button id="back">← Previous</button> <button class="primary" id="next">Next issue →</button></div></div>
+</section>
+<p id="notes">Word error rate counts substitutions, deletions and insertions per reference word. Positive offsets mean the candidate cue starts later. A cue split can change the offset even for correct text. Repeated words can have several equally good alignments.</p>
+</section><noscript>Enable JavaScript for local comparison.</noscript></main>
+<footer>Local processing · Synthetic example<a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-26-cuetrace">Method and tests ↗</a></footer>
+<script type="module" src="ui.js"></script></body></html>
