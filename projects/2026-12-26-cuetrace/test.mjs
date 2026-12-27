@@ -90,3 +90,24 @@ test('compare the complete objective with exhaustive paths',()=>{
     assert.deepEqual(cost(align(a,b,true)),oracle(a,b))
   }
 })
+
+test('a lost minus sign can hide behind perfect WER',()=>{
+  for (const nearest of [true,false]) {
+    const r=audit(track('change −5%'),track('change 5%'),nearest)
+    assert.equal(r.wer,0)
+    assert.deepEqual(r.numbers,{position:1,reference:{value:'-5%',id:0,start:0},candidate:{value:'5%',id:0,start:0}})
+  }
+})
+test('number review preserves literal precision and explicit symbols',()=>{
+  for(const [a,b] of [['$1,200','€1,200'],['5%','5'],['+4','4'],['3.50','3,50'],['9007199254740992','9007199254740993']])
+    assert.ok(audit(track(a),track(b)).numbers)
+  assert.equal(audit(track('−5 %'),track('-5%')).numbers,null)
+  assert.equal(audit(track('no digits'),track('two')).numbers,null)
+})
+test('number review locates a missing or added cue after a shared prefix',()=>{
+  const a=track('gate 6')
+  const b=a+'\n\n00:03.000 --> 00:04.000\nplatform 9'
+  assert.deepEqual(audit(a,b).numbers,{position:2,reference:null,candidate:{value:'9',id:1,start:3000}})
+  assert.equal(audit(b,a).numbers.candidate,null)
+  assert.equal(audit(b,track('gate 6 platform 9')).numbers,null)
+})

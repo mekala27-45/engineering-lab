@@ -85,6 +85,28 @@ export function align(a,b,nearest=false) {
   return rows.reverse()
 }
 
+// Compare literal numeric sequences independently of word tokenization.
+// A positional mismatch is a review prompt, not an extra word edit.
+function quantities(cues) {
+  const values=[]
+  const pattern=/(?:[+\-−][ \t]?)?(?:[$€£][ \t]?)?\d+(?:[.,]\d+)*(?:[ \t]?[%‰])?/gu
+  for (const [id,cue] of cues.entries()) {
+    for (const m of cue.text.matchAll(pattern)) {
+      const value=m[0].replace(/[\t ]/g,'').replace('−','-')
+      values.push({value,id,start:cue.start})
+    }
+  }
+  return values
+}
+
+export function numberReview(a,b) {
+  const left=quantities(a),right=quantities(b)
+  const index=left.findIndex((x,i)=>x.value!==right[i]?.value)
+  if(index<0 && left.length===right.length) return null
+  const i=index<0?left.length:index
+  return {position:i+1,reference:left[i]??null,candidate:right[i]??null}
+}
+
 export function audit(reference,candidate,nearest=false) {
   const a=parse(reference),b=parse(candidate)
   const rows=align(a.tokens,b.tokens,nearest)
@@ -93,7 +115,7 @@ export function audit(reference,candidate,nearest=false) {
   const lags=rows.filter(r=>r.op==='match').map(r=>r.lag).sort((x,y)=>x-y)
   const k=lags.length>>1
   const median=lags.length?(lags[k]+lags[(lags.length-1)>>1])/2:null
-  return {a,b,rows,counts,median,wer:(counts.changed+counts.missing+counts.extra)/a.tokens.length}
+  return {a,b,rows,counts,median,numbers:numberReview(a.cues,b.cues),wer:(counts.changed+counts.missing+counts.extra)/a.tokens.length}
 }
 export function flagged(rows,tolerance) {
   return rows.filter(r=>r.op!=='match'||Math.abs(r.lag)>tolerance)
