@@ -21,7 +21,7 @@ export function parse(input) {
     const [start,end] = parts.map(millis)
     if (end <= start || start < (cues.at(-1)?.start ?? 0)) throw Error('Check cue order and duration at '+(id+1))
     const text = lines.join(' ').trim()
-    if (!text || /[<>]|&(?:#\d+|\w+);/.test(text)) throw Error('Use plain text without tags or entities at cue '+(id+1))
+    if (!text || /[<>]|&(?:#\d+|#x[0-9a-f]+|\w+);/i.test(text)) throw Error('Use plain text without tags or entities at cue '+(id+1))
     cues.push({start,end,text})
     const words = text.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’][\p{L}\p{N}\p{M}]+)*/gu) || []
     for (const word of words) tokens.push({word:word.replaceAll('’',"'"),id,start})
