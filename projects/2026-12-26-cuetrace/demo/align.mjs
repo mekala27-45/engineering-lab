@@ -31,19 +31,48 @@ export function parse(input) {
   return {cues,tokens}
 }
 
-// Two cost rows plus one byte per traceback cell. Prefer diagonals in ties.
-export function align(a,b) {
+// The default stays independent of timestamps. The optional comparison
+// chooses the most exact matches, then the smallest total absolute lag,
+// among alignments with the same minimum edit cost.
+export function align(a,b,nearest=false) {
   const width = b.length+1, path = new Uint8Array(width*(a.length+1))
   let prev = Uint16Array.from({length:width},(_,j)=>j), next = new Uint16Array(width)
+  let hits = new Uint16Array(width), nextHits = new Uint16Array(width)
+  // 1,600 matches over a day can exceed a 32-bit millisecond sum.
+  let lag = new Float64Array(width), nextLag = new Float64Array(width)
   for (let i=1;i<=a.length;i++) {
     next[0]=i
     for (let j=1;j<width;j++) {
       const sub=prev[j-1]+Number(a[i-1].word!==b[j-1].word)
       const del=prev[j]+1, add=next[j-1]+1
       next[j]=Math.min(sub,del,add)
-      path[i*width+j]=next[j]===sub?0:next[j]===del?1:2
+      const cell = i*width+j
+      if (!nearest) {
+        path[cell]=next[j]===sub?0:next[j]===del?1:2
+        continue
+      }
+      const same = a[i-1].word === b[j-1].word
+      let step = 0
+      let best = sub === next[j] ? hits[j-1] + Number(same) : -1
+      let cost = lag[j-1] + (same ? Math.abs(a[i-1].start-b[j-1].start) : 0)
+      if (del === next[j] && (hits[j] > best || (hits[j] === best && lag[j] < cost))) {
+        step = 1
+        best = hits[j]
+        cost = lag[j]
+      }
+      if (add === next[j] && (nextHits[j-1] > best ||
+          (nextHits[j-1] === best && nextLag[j-1] < cost))) {
+        step = 2
+        best = nextHits[j-1]
+        cost = nextLag[j-1]
+      }
+      path[cell] = step
+      nextHits[j] = best
+      nextLag[j] = cost
     }
     ;[prev,next]=[next,prev]
+    ;[hits,nextHits]=[nextHits,hits]
+    ;[lag,nextLag]=[nextLag,lag]
   }
   const rows=[]
   let i=a.length,j=b.length
@@ -56,9 +85,9 @@ export function align(a,b) {
   return rows.reverse()
 }
 
-export function audit(reference,candidate) {
+export function audit(reference,candidate,nearest=false) {
   const a=parse(reference),b=parse(candidate)
-  const rows=align(a.tokens,b.tokens)
+  const rows=align(a.tokens,b.tokens,nearest)
   const counts={match:0,changed:0,missing:0,extra:0}
   for(const r of rows) counts[r.op]++
   const lags=rows.filter(r=>r.op==='match').map(r=>r.lag).sort((x,y)=>x-y)

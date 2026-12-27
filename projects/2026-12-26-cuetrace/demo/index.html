@@ -49,6 +49,13 @@ input{accent-color:var(--acid);vertical-align:middle;max-width:100%}
 <p>Paste two plain WebVTT excerpts, up to 1,600 words and 400 cues each. Text stays in this tab. No formatting tags, positioning or metadata.</p>
 <div class="grid"><label>Reference<textarea id="ref" spellcheck="false"></textarea></label><label>Candidate<textarea id="hyp" spellcheck="false"></textarea></label></div>
 <div class="row"><button class="primary" id="run">Compare tracks</button><button id="reset">Restore example</button></div></details>
+<section aria-label="Timing sensitivity">
+<div class="row">
+<label><input type="checkbox" id="nearest"> Prefer closer cues on tied alignments</label>
+<button id="repeat">Try a repeated word</button>
+</div>
+<small>Both modes minimize edits. The optional mode favors more exact matches, then closer timestamps. Its timing can look optimistic.</small>
+</section>
 <p role="alert" id="message"></p>
 <section id="result" hidden>
 <div class="row"><span class="tag" id="source"></span><button id="save">Export audit ↓</button></div>
@@ -63,4 +70,4 @@ input{accent-color:var(--acid);vertical-align:middle;max-width:100%}
 <p id="notes">Word error rate counts substitutions, deletions and insertions per reference word. Positive offsets mean the candidate cue starts later. A cue split can change the offset even for correct text. Repeated words can have several equally good alignments.</p>
 </section><noscript>Enable JavaScript for local comparison.</noscript></main>
 <footer>Local processing · Synthetic example<a href="https://github.com/mekala27-45/engineering-lab/tree/main/projects/2026-12-26-cuetrace">Method and tests ↗</a></footer>
-<script type="module" src="ui.js"></script></body></html>
+<script type="module" src="ui.js?v=ties1"></script></body></html>
