@@ -1,0 +1,6 @@
+{
+  "title": "CueTrace",
+  "area": "Speech recognition",
+  "summary": "Review a caption track word by word. Separate transcription edits from cue timing and export the alignment.",
+  "stack": "JavaScript · WebVTT · Dynamic programming"
+}
