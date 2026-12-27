@@ -4,7 +4,7 @@ import {audit,align,parse,flagged} from './demo/align.mjs'
 import {readFileSync} from 'node:fs'
 const track=s=>'WEBVTT\n\n00:00.000 --> 00:02.000\n'+s
 test('exact sample in the interface',()=>{
-  const [,a,b]=readFileSync('demo/ui.js','utf8').split('`').filter((_,i)=>i===0||i===1||i===3)
+  const [,a,b]=readFileSync(new URL('./demo/ui.js',import.meta.url),'utf8').split('`').filter((_,i)=>i===0||i===1||i===3)
   const result=audit(a,b)
   assert.deepEqual(result.counts,{match:14,missing:1,extra:1,changed:1})
   assert.equal(result.median,150)
@@ -53,5 +53,40 @@ test('all 3969 pairs of binary strings through length five',()=>{
     assert.equal(rows.filter(r=>r.op!=='match').length,distance(a,b))
     assert.equal(rows.map(r=>r.ref?.word).join(''),a)
     assert.equal(rows.map(r=>r.hyp?.word).join(''),b)
+  }
+})
+
+test('repeated words have ambiguous offsets but one edit in either mode',()=>{
+  const once=track('Wait')
+  const twice=once+'\n\n00:08.000 --> 00:09.000\nWait'
+  for(const [a,b,offset] of [[twice,once,-8000],[once,twice,8000]]) {
+    assert.equal(audit(a,b).median,offset)
+    assert.equal(audit(a,b,true).median,0)
+    assert.equal(audit(a,b,true).wer,audit(a,b).wer)
+  }
+})
+test('compare the complete objective with exhaustive paths',()=>{
+  function cost(rows){
+    return [
+      rows.filter(r=>r.op!=='match').length,
+      -rows.filter(r=>r.op==='match').length,
+      rows.reduce((sum,r)=>sum+Math.abs(r.lag),0)
+    ]
+  }
+  function oracle(a,b){
+    if(!a.length||!b.length)return [a.length+b.length,-0,0]
+    const [x,...xs]=a,[y,...ys]=b
+    const same=x.word===y.word
+    const [d,h,t]=oracle(xs,ys)
+    const choices=[[d+Number(!same),h-Number(same),t+(same?Math.abs(x.start-y.start):0)]]
+    for(const [edits,matches,time] of [oracle(xs,b),oracle(a,ys)])
+      choices.push([edits+1,matches,time])
+    return choices.sort((x,y)=>x[0]-y[0]||x[1]-y[1]||x[2]-y[2])[0]
+  }
+  const strings=Array.from({length:31},(_,i)=>(i+1).toString(2).slice(1))
+  const tokens=(s,k)=>[...s].map((word,i)=>({word,start:i*k}))
+  for(const x of strings)for(const y of strings){
+    const a=tokens(x,500), b=tokens(y,1100)
+    assert.deepEqual(cost(align(a,b,true)),oracle(a,b))
   }
 })

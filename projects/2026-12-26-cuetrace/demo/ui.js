@@ -1,4 +1,4 @@
-import {audit,flagged} from './align.mjs'
+import {audit,flagged} from './align.mjs?v=ties1'
 const $=id=>document.getElementById(id)
 const reference=`WEBVTT
 
@@ -26,7 +26,9 @@ Use the exit.
 
 00:08.100 --> 00:10.100
 Bring your paper ticket.`
-let data,index,buttons
+const once='WEBVTT\n\n00:00.000 --> 00:01.000\nWait'
+const twice=once+'\n\n00:08.000 --> 00:09.000\nWait'
+let data,index,buttons,saved
 const signed=n=>n===null?'N/A':(n>0?'+':'')+n+' ms'
 const limit=()=>Number($('limit').value)
 function select(i,scroll=true){
@@ -64,10 +66,10 @@ function advance(dir){
 }
 function compare(){
   $('message').textContent=''
-  try{data=audit($('ref').value,$('hyp').value)}
+  try{data=audit($('ref').value,$('hyp').value,$('nearest').checked)}
   catch(e){$('result').hidden=true;$('message').textContent=e.message;return}
   $('result').hidden=false
-  $('source').textContent=$('ref').value===reference&&$('hyp').value===candidate?'SAMPLE / STATION ANNOUNCEMENT':'LOCAL / PASTED TRACKS'
+  $('source').textContent=$('ref').value===reference&&$('hyp').value===candidate?'SAMPLE / STATION ANNOUNCEMENT':$('ref').value===twice&&$('hyp').value===once?'SAMPLE / REPEATED WORD':'LOCAL / PASTED TRACKS'
   const c=data.counts
   $('wer').textContent=(100*data.wer).toFixed(1)+'%'
   $('edits').textContent=c.changed+' changed · '+c.missing+' missing · '+c.extra+' extra'
@@ -83,6 +85,9 @@ function compare(){
   $('ribbon').scrollLeft=Math.max(0,buttons[index].offsetLeft-buttons[0].offsetLeft-$('ribbon').clientWidth/2)
 }
 function sample(){
+  saved=null
+  $('repeat').textContent='Try a repeated word'
+  $('nearest').checked=false
   $('ref').value=reference
   $('hyp').value=candidate
   $('limit').value=500
@@ -92,6 +97,22 @@ for(const id of ['ref','hyp']) $(id).oninput=()=>{
   $('result').hidden=true
   $('message').textContent='Tracks edited. Compare again to refresh the audit.'
 }
+$('nearest').onchange=()=>{ if (!$('result').hidden) compare() }
+$('repeat').onclick=()=>{
+  if (saved) {
+    [$('ref').value,$('hyp').value,$('nearest').checked]=saved
+    saved=null
+    $('repeat').textContent='Try a repeated word'
+    compare()
+    return
+  }
+  saved=[$('ref').value,$('hyp').value,$('nearest').checked]
+  $('repeat').textContent='Return to my tracks'
+  $('ref').value=twice
+  $('hyp').value=once
+  $('nearest').checked=false
+  compare()
+}
 $('run').onclick=compare
 $('reset').onclick=sample
 $('limit').oninput=refresh
@@ -99,7 +120,7 @@ $('next').onclick=()=>advance(1)
 $('back').onclick=()=>advance(-1)
 $('save').onclick=()=>{
   const {counts,wer,median,rows}=data
-  const report={counts,wer,medianCueOffsetMs:median,toleranceMs:limit(),rows}
+  const report={alignment:$('nearest').checked?'nearest':'text',counts,wer,medianCueOffsetMs:median,toleranceMs:limit(),rows}
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
   link.download='cuetrace.json'
